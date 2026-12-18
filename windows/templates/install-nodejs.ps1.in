@@ -1,2 +1,3 @@
-# Installs Node.js and global npm tools.
+# Installs personal npm tools after ws-dev-env provides Node.js.
+if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
 {{packages}}

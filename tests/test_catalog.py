@@ -55,10 +55,16 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn('Google.CloudSDK', winget)
         self.assertIn("scoop install 'extras/gcloud'", outputs['windows/scripts/install-apps-scoop.ps1'])
 
-    def test_node_is_installed_before_npm_even_if_catalog_is_reordered(self):
+    def test_shared_tools_are_delegated_and_never_generated_as_local_installs(self):
         outputs = self.render_modified(lambda data: data['programs'].reverse())
         node = outputs['windows/scripts/install-nodejs.ps1']
-        self.assertLess(node.index("scoop install 'nodejs-lts'"), node.index('npm i -g'))
+        self.assertNotIn("scoop install 'nodejs-lts'", node)
+        self.assertNotIn('@anthropic-ai/claude-code', node)
+        for name in ['macos/Brewfile', 'macos/Brewfile.apps', 'macos/Brewfile.dev']:
+            self.assertNotIn('node@24', outputs[name])
+            self.assertNotIn('cask "visual-studio-code"', outputs[name])
+        self.assertIn('ws-dev-env: `vscode`', outputs['docs/programs.md'])
+        self.assertIn('ws-dev-env: `ghostty`', outputs['docs/programs.md'])
 
     def test_duplicate_identity_or_package_is_rejected(self):
         self.data['programs'].append(copy.deepcopy(self.data['programs'][0]))
@@ -158,7 +164,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len([line for line in dev.splitlines() if line.startswith('npm ')]), 5)
         for package in expected:
             self.assertEqual(dev.count(f'npm "{package}"'), 1)
-            self.assertIn(f"npm i -g '{package}'", windows)
+            self.assertIn(f"npm.cmd install --global '{package}'", windows)
         self.assertNotIn('npm "', outputs['macos/Brewfile'])
 
     def test_macos_npm_cannot_run_in_base_or_carry_brew_kind(self):

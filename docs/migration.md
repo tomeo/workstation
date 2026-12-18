@@ -44,9 +44,10 @@ Three desktop replacements remain [unselected proposals](mac-alternatives.md).
 Tommy subsequently selected [mRemoteNXT](mremotenxt.md) for the Mac connection
 manager; the pinned installer is configured, while its target-Mac trial is pending.
 
-Base packages provide Git, GitHub CLI, Python, Node 24, jq and ripgrep. Desktop
-apps and extra dev tools are opt-in Brewfiles derived from current Windows lists.
-This foundation does not claim complete parity.
+Current setup delegates core development tools and shared instructions/skills to
+ws-dev-env, then applies personal configuration and private Workbench. Workstation
+base packages provide jq/ripgrep; extra apps/dev tools remain optional. See
+[setup layers](setup-layers.md). Target-machine parity is still unverified.
 
 | Area | Next verification on the Mac |
 | --- | --- |

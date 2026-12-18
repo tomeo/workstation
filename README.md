@@ -4,6 +4,9 @@ One public repository for machine setup and portable configuration. Combines
 the Windows setup from [winit](https://github.com/tomeo/winit) with a review of
 the original 2014 dotfiles. Both Git histories are retained.
 
+Order: personal apps/OS, shared `ws-dev-env`, personal configuration, then private
+`workbench`. See [ownership, access and preview behavior](docs/setup-layers.md).
+
 ```text
 shared/         Portable shell helpers and Git defaults
 catalog/        Program choices, platform mappings and editor extensions
@@ -55,7 +58,7 @@ The first command is a preview. Install [Homebrew](https://brew.sh) using its
 official instructions, review the Brewfiles, then choose:
 
 ```bash
-bash bootstrap.sh --apply                # Base tools, shell/Git configuration, Caps Lock -> Control
+bash bootstrap.sh --apply                # Shared environment, personal configuration and Caps Lock -> Control
 bash bootstrap.sh --apply --apps         # Also install optional desktop applications
 bash bootstrap.sh --apply --apps --dev   # Also install optional development tools
 python3 setup.py doctor
@@ -63,12 +66,12 @@ python3 setup.py doctor
 
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
 With `--dev`, the five selected npm tools are installed globally through npm
-using Bundle's npm entries after the base Node installation.
+using Bundle's npm entries after ws-dev-env supplies Node.
 It also configures the [shared Claude Code MCP, skill and plugins](docs/claude-code.md).
 With `--apps`, PDFgear and Azure VPN Client are installed through mas. App Store
 sign-in and authentication may be required; see [App Store setup](docs/mac-app-store.md).
-The same flag also applies [shared VS Code settings and extensions](docs/vscode.md),
-with backups and preservation of unrelated settings.
+[Personal VS Code settings and extensions](docs/vscode.md) always follow the
+shared editor installation, with backups and preservation of unrelated settings.
 Preview optional lists with `bash bootstrap.sh --apps --dev`.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 Mac setup also maps Caps Lock to left Control using native hidutil and a user

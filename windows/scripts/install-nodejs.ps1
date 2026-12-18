@@ -1,18 +1,31 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
-# Installs Node.js and global npm tools.
-scoop install 'nodejs-lts'
-npm i -g '@anthropic-ai/claude-code'
-npm i -g '@pnp/cli-microsoft365'
-npm i -g 'azure-functions-core-tools'
-npm i -g 'azurite'
-npm i -g 'diff-so-fancy'
-npm i -g 'elasticdump'
-npm i -g 'md-mermaid-to-pdf'
-npm i -g 'md-to-pdf'
-npm i -g 'playwright'
-npm i -g 'pyright'
-npm i -g 'typescript'
-npm i -g 'typescript-language-server'
-npm i -g 'tailwindcss'
-npm i -g 'wrangler'
-npm i -g 'yarn'
+# Installs personal npm tools after ws-dev-env provides Node.js.
+if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
+npm.cmd install --global '@pnp/cli-microsoft365'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'azure-functions-core-tools'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'azurite'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'diff-so-fancy'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'elasticdump'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'md-mermaid-to-pdf'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'md-to-pdf'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'playwright'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'pyright'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'typescript'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'typescript-language-server'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'tailwindcss'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'wrangler'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+npm.cmd install --global 'yarn'
+if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }

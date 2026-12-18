@@ -1,4 +1,5 @@
-# Installs VS Code, its extensions and settings.
+# Configures VS Code after ws-dev-env installs the editor and Node.js.
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
 {{packages}}
 
 $Setup = Join-Path $PSScriptRoot '../../tools/vscode'

@@ -1,7 +1,7 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
-# Installs VS Code, its extensions and settings.
-scoop install 'vscode'
-scoop install 'nodejs-lts'
+# Configures VS Code after ws-dev-env installs the editor and Node.js.
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
+
 
 $Setup = Join-Path $PSScriptRoot '../../tools/vscode'
 & npm.cmd ci --prefix $Setup --ignore-scripts --no-audit --no-fund

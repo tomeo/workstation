@@ -64,7 +64,7 @@ validation and a deliberate package-source decision.
 
 Mac npm entries use `manager: npm` and their existing npm package ID. They are
 rendered as Homebrew Bundle `npm` entries in the selected optional group. The
-base pass installs Node; the bootstrap selects Node 24's bin directory before
+shared ws-dev-env pass supplies Node before
 the optional groups, so Bundle can find that npm executable. npm tools cannot
 belong to the base group. They are installed globally by npm, with no explicit
 sudo or change to the user's npm prefix configuration.
@@ -92,6 +92,12 @@ remain separate from the catalog. For example, the VS Code package belongs here,
 its extension IDs live in `catalog/vscode-extensions.json`, and editor settings
 live in `shared/vscode-settings.json`. Both platforms use the same merging writer
 and extension installer; see [VS Code setup](vscode.md).
+
+## Delegated ownership
+
+`manager: ws-dev-env` with a package name records shared-layer ownership on
+either platform. Such targets have no local stage/provider fields and generate
+no duplicate install command. See [setup order](setup-layers.md).
 
 ## Scope of the structure change, 2026-12-18
 

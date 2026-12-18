@@ -7,16 +7,15 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "scoop",
-          "package": "git",
-          "stage": "bootstrap"
+          "manager": "ws-dev-env",
+          "package": "git"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "formula",
+          "manager": "ws-dev-env",
           "package": "git"
         }
-      }
+      },
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "sudo",
@@ -181,33 +180,15 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "scoop",
-          "package": "python",
-          "stage": "scoop"
+          "manager": "ws-dev-env",
+          "package": "python"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "formula",
+          "manager": "ws-dev-env",
           "package": "python"
         }
-      }
-    },
-    {
-      "id": "python-3-12",
-      "name": "Python 3.12",
-      "group": "dev",
-      "platforms": {
-        "windows": {
-          "manager": "scoop",
-          "package": "versions/python312",
-          "stage": "scoop"
-        },
-        "macos": {
-          "manager": "brew",
-          "kind": "formula",
-          "package": "python@3.12"
-        }
-      }
+      },
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "bind-tools",
@@ -249,16 +230,15 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "scoop",
-          "package": "nodejs-lts",
-          "stage": "node"
+          "manager": "ws-dev-env",
+          "package": "node"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "formula",
-          "package": "node@24"
+          "manager": "ws-dev-env",
+          "package": "node"
         }
-      }
+      },
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "anthropic-ai-claude-code",
@@ -266,16 +246,15 @@
       "group": "dev",
       "platforms": {
         "windows": {
-          "manager": "npm",
-          "package": "@anthropic-ai/claude-code",
-          "stage": "node"
+          "manager": "ws-dev-env",
+          "package": "claude-code"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "cask",
+          "manager": "ws-dev-env",
           "package": "claude-code"
         }
-      }
+      },
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "pnp-cli-microsoft365",
@@ -519,16 +498,15 @@
       "group": "apps",
       "platforms": {
         "windows": {
-          "manager": "scoop",
-          "package": "vscode",
-          "stage": "vscode"
+          "manager": "ws-dev-env",
+          "package": "vscode"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "cask",
-          "package": "visual-studio-code"
+          "manager": "ws-dev-env",
+          "package": "vscode"
         }
-      }
+      },
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "fira-code-nerd-font",
@@ -769,16 +747,15 @@
       "group": "apps",
       "platforms": {
         "windows": {
-          "manager": "winget",
-          "package": "Anthropic.Claude",
-          "stage": "winget"
+          "manager": "ws-dev-env",
+          "package": "claude-desktop"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "cask",
-          "package": "claude"
+          "manager": "ws-dev-env",
+          "package": "claude-desktop"
         }
-      }
+      },
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "azure-vpn-client",
@@ -838,16 +815,15 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "winget",
-          "package": "GitHub.cli",
-          "stage": "winget"
+          "manager": "ws-dev-env",
+          "package": "gh"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "formula",
+          "manager": "ws-dev-env",
           "package": "gh"
         }
-      }
+      },
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "azure-cli",
@@ -924,17 +900,15 @@
       "group": "dev",
       "platforms": {
         "windows": {
-          "manager": "winget",
-          "package": "Herdr.Herdr.Preview",
-          "stage": "winget"
+          "manager": "ws-dev-env",
+          "package": "herdr"
         },
         "macos": {
-          "manager": "brew",
-          "kind": "formula",
+          "manager": "ws-dev-env",
           "package": "herdr"
         }
       },
-      "notes": "Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected."
+      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
     },
     {
       "id": "ripgrep",
@@ -949,6 +923,82 @@
           "manager": "brew",
           "kind": "formula",
           "package": "ripgrep"
+        }
+      }
+    },
+    {
+      "id": "codex",
+      "name": "Codex CLI",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "ws-dev-env",
+          "package": "codex"
+        },
+        "macos": {
+          "manager": "ws-dev-env",
+          "package": "codex"
+        }
+      }
+    },
+    {
+      "id": "herdr-desktop",
+      "name": "Herdr Desktop",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "ws-dev-env",
+          "package": "herdr-app"
+        },
+        "macos": {
+          "manager": "ws-dev-env",
+          "package": "herdr-app"
+        }
+      }
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "ws-dev-env",
+          "package": "windows-terminal"
+        },
+        "macos": {
+          "manager": "ws-dev-env",
+          "package": "ghostty"
+        }
+      },
+      "notes": "The shared layer supplies Ghostty on macOS and Windows Terminal on Windows."
+    },
+    {
+      "id": "pnpm",
+      "name": "pnpm",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "ws-dev-env",
+          "package": "pnpm"
+        },
+        "macos": {
+          "manager": "ws-dev-env",
+          "package": "pnpm"
+        }
+      }
+    },
+    {
+      "id": "wsg-cli",
+      "name": "wsg-cli",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "ws-dev-env",
+          "package": "wsg-cli"
+        },
+        "macos": {
+          "manager": "ws-dev-env",
+          "package": "wsg-cli"
         }
       }
     }

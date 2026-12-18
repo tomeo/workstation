@@ -30,16 +30,13 @@ Install-App 'DBeaver.DBeaver.Community' -ScoopName 'dbeaver'
 Install-App 'mRemoteNG.mRemoteNG' -ScoopName 'mremoteng'
 Install-App 'WinSCP.WinSCP' -ScoopName 'winscp'
 Install-App 'JAMSoftware.TreeSize.Free' -ScoopName 'treesize-free'
-Install-App 'Anthropic.Claude'
 Install-App 'Microsoft.AzureVPNClient'
 Install-App '9NKSQGP7F2NH' -Source 'msstore'
 Install-App '9PLM9XGG6VKS' -Source 'msstore'
-Install-App 'GitHub.cli'
 Install-App 'Microsoft.AzureCLI'
 Install-App 'Microsoft.DotNet.SDK.8'
 Install-App 'Microsoft.DotNet.SDK.10'
 Install-App 'Cloudflare.cloudflared'
-Install-App 'Herdr.Herdr.Preview'
 
 # The cloudflared MSI does not add itself to PATH, so the binary is unusable by
 # name even after a successful install. User PATH, so no elevation is needed.

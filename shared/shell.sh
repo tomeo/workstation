@@ -5,17 +5,14 @@ case ":$PATH:" in
     *":$HOME/bin:"*) ;;
     *) export PATH="$HOME/bin:$PATH" ;;
 esac
-# Homebrew keeps versioned Node outside its default bin directory.
-for dotfiles_node in /opt/homebrew/opt/node@24/bin /usr/local/opt/node@24/bin; do
-    if [ -d "$dotfiles_node" ]; then
-        case ":$PATH:" in
-            *":$dotfiles_node:"*) ;;
-            *) export PATH="$dotfiles_node:$PATH" ;;
-        esac
+# Expose the Python channel selected by the shared development environment.
+for workstation_python in /opt/homebrew/opt/python@3.12/libexec/bin /usr/local/opt/python@3.12/libexec/bin; do
+    if [ -d "$workstation_python" ]; then
+        export PATH="$workstation_python:$PATH"
         break
     fi
 done
-unset dotfiles_node
+unset workstation_python
 
 # Versioned PostgreSQL is keg-only; expose the selected client's commands.
 for workstation_pg in /opt/homebrew/opt/postgresql@19/bin /usr/local/opt/postgresql@19/bin; do

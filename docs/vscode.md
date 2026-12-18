@@ -1,9 +1,10 @@
 # Shared VS Code setup
 
 Both platforms use `shared/vscode-settings.json` and the 46 extension IDs in
-`catalog/vscode-extensions.json`. Windows installs VS Code through Scoop. Mac
-installs it through Homebrew when `--apps` is selected; base/dev-only setup does
-not configure VS Code.
+`catalog/vscode-extensions.json`. The shared ws-dev-env layer supplies VS Code and Node on both platforms.
+Workstation applies personal editor configuration afterward on every apply.
+Existing Scoop portable installations are reused; fresh Windows installs use
+winget, and Mac uses Homebrew. See [setup layers](setup-layers.md).
 
 ## Independent configuration
 

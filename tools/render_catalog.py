@@ -57,6 +57,10 @@ def validate(catalog, extensions):
             if key in packages:
                 raise ValueError(f'Duplicate platform package: {key}')
             packages.add(key)
+            if manager == 'ws-dev-env':
+                if set(target) != {'manager', 'package'}:
+                    raise ValueError(f'Delegated packages have no local installer/provider fields: {ident}')
+                continue
             if platform == 'macos':
                 if manager not in {'brew', 'npm', 'mas', 'system'}:
                     raise ValueError(f'Unsupported macOS manager: {manager}')
@@ -117,7 +121,7 @@ def windows_command(target):
     if manager == 'scoop':
         return f'scoop install {package}'
     if manager == 'npm':
-        return f'npm i -g {package}'
+        return f"npm.cmd install --global {package}\nif ($LASTEXITCODE -ne 0) {{ throw 'npm package installation failed' }}"
     command = f'Install-App {package}'
     if target.get('detect_scoop'):
         command += ' -ScoopName ' + ps(target['detect_scoop'])
@@ -131,6 +135,8 @@ def display(target):
         return 'Pending: ' + target['reason']
     if target['manager'] == 'system':
         return 'Provided by the operating system'
+    if target['manager'] == 'ws-dev-env':
+        return f"ws-dev-env: `{target['package']}`"
     source = target['manager']
     if target.get('kind') == 'cask':
         source += ' cask'
@@ -181,10 +187,6 @@ def render(root=ROOT):
     {command}
 }}'''
             commands.append(command)
-        if stage == 'vscode':
-            # The settings writer uses Node even when this script runs alone.
-            node = next(p for p in programs if p['id'] == 'nodejs')
-            commands.append(windows_command(node['platforms']['windows']))
         template = (root / f'windows/templates/{filename}.ps1.in').read_text(encoding='utf-8')
         content = template.replace('{{packages}}', '\n'.join(commands))
         if '{{' in content:

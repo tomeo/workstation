@@ -14,6 +14,8 @@
   run python tools/render_catalog.py and verify it with --check.
 - Claude Code integration choices belong in catalog/claude-code.json; shared
   installation logic belongs in shared/claude_code.py.
+- Shared/private setup revisions belong in catalog/layers.json. Never copy private
+  source content here or execute an upstream installer during preview.
 - Installer mechanics belong in windows/templates or platform bootstrap scripts,
   separate from desired software and platform package names.
 - legacy/2014 is historical reference only and must never be sourced or executed.

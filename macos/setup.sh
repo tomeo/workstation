@@ -43,11 +43,16 @@ if [ "$mode" = plan ]; then
     else
         echo 'Python 3.10+ is needed for the detailed file preview (installed by the base Brewfile).'
     fi
-    if $apps; then
-        echo 'VS Code: merge shared settings and install missing catalog extensions (with backups).'
-    fi
+    echo 'VS Code personal settings/extensions follow the shared editor installation.'
     if $dev; then
         echo 'Claude Code: register Chrome DevTools MCP; install Herdr skill and selected user plugins (with backups).'
+    fi
+    if command -v python3 >/dev/null 2>&1; then
+        python3 "$root/shared/layers.py" shared plan
+        python3 "$root/shared/layers.py" personal plan
+    else
+        echo 'Shared ws-dev-env installs development tools, shared instructions/skills and declared repositories.'
+        echo 'Private Workbench applies last; GitHub/SSH authentication and repository access are required.'
     fi
     exit 0
 fi
@@ -56,23 +61,27 @@ if [ -z "$brew_bin" ]; then
     exit 1
 fi
 eval "$("$brew_bin" shellenv)"
+# Seed only what is required to fetch and run the shared layer. Its provider
+# owns these tools; existing commands are reused instead of replaced.
+for tool in git gh; do
+    if ! command -v "$tool" >/dev/null 2>&1; then "$brew_bin" install "$tool"; fi
+done
+if ! command -v python3.12 >/dev/null 2>&1; then "$brew_bin" install python@3.12; fi
+python_prefix="$("$brew_bin" --prefix python@3.12)"
+if [ -d "$python_prefix/libexec/bin" ]; then export PATH="$python_prefix/libexec/bin:$PATH"; fi
+python_bin="$(command -v python3.12)"
+# Personal applications precede shared development tools. npm tools follow Node.
 for file in "${files[@]}"; do
-    "$brew_bin" bundle install --no-upgrade --file="$file"
-    if [ "$file" = "$root/macos/Brewfile" ]; then
-        # Bundle's npm adapter uses the npm executable found on PATH.
-        # Select the versioned Node installed in the base pass before dev tools.
-        node_prefix="$("$brew_bin" --prefix node@24)"
-        export PATH="$node_prefix/bin:$PATH"
+    if [ "$file" != "$root/macos/Brewfile.dev" ]; then
+        "$brew_bin" bundle install --no-upgrade --file="$file"
     fi
 done
-# Shared shell configuration exposes keg-only Node 24 to future shells.
-python3 "$root/setup.py" apply --platform macos
-python3 "$root/macos/keyboard.py" apply
-if $apps; then
-    npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
-    node "$root/tools/vscode/setup.cjs" apply
-fi
-if $dev; then
-    python3 "$root/shared/claude_code.py" apply
-fi
-echo 'Open a new terminal. Git identity, SSH and application sign-in are separate steps in README.md.'
+"$python_bin" "$root/shared/layers.py" shared apply
+if $dev; then "$brew_bin" bundle install --no-upgrade --file="$root/macos/Brewfile.dev"; fi
+"$python_bin" "$root/setup.py" apply --platform macos
+"$python_bin" "$root/macos/keyboard.py" apply
+npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
+node "$root/tools/vscode/setup.cjs" apply
+if $dev; then "$python_bin" "$root/shared/claude_code.py" apply; fi
+"$python_bin" "$root/shared/layers.py" personal apply
+echo 'Setup completed. Start a new terminal; verify applications and account sign-in on this machine.'

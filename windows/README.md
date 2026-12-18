@@ -1,6 +1,9 @@
 # Initialise Windows
 
-Scripts to init Windows.
+Scripts to init Windows. The current root entry point runs personal apps/OS,
+shared ws-dev-env, personal configuration and private Workbench in that order.
+See [setup layers](../docs/setup-layers.md). The old winit URL below is retained
+for historical compatibility; use the workstation root bootstrap for this flow.
 
 ## New machine
 
@@ -97,6 +100,9 @@ It is deliberately not part of init.ps1: which repos you want differs per machin
 
 ## Maintenance
 
+* Shared-layer packages are owned/audited by ws-dev-env; extras in local provider
+  lists can include those shared installations. The legacy Herdr config installer
+  is no longer called automatically pending obsolete-integration review.
 * ./scripts/check-drift.ps1 compares what is actually installed (scoop, npm, VS Code extensions, winget) with what the scripts install and reports the diff. Run it now and then to keep the scripts honest.
 * ./scripts/update-all.ps1 updates everything the scripts manage: scoop apps, winget apps, global npm packages and VS Code extensions.
 * ./scripts/clean-all.ps1 runs all the clean scripts below in one go.
