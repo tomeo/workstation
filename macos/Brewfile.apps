@@ -11,7 +11,7 @@ cask "calibre"
 cask "obsidian"
 mas 'PDFgear', id: 6469021132
 cask "dbeaver-community"
-cask "tomeo/workstation/mremotenxt"
+cask "tomeo/workstation/mremotenxt", trusted: true
 cask "claude"
 mas 'Azure VPN Client', id: 1553936137
 cask "whatsapp"

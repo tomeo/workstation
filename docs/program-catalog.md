@@ -39,6 +39,9 @@ package must belong to it. An optional `tap_url` supplies an explicit GitHub SSH
 remote; all references to the same tap must use the same URL. Workstation uses
 this for its own [pinned mRemoteNXT cask](mremotenxt.md) and vendor tap transport.
 Package choices remain in the catalog; custom package definitions live in Casks/.
+`trusted: true` on a qualified external package emits Homebrew's item-scoped
+trust option. It is not emitted on tap declarations. The three explicitly
+selected external items are trusted individually; entire taps remain untrusted.
 See [the selected Mac versions](macos-package-choices.md)
 and [proposed alternatives](mac-alternatives.md) for the remaining platform review.
 

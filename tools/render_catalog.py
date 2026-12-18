@@ -48,7 +48,7 @@ def validate(catalog, extensions):
             if 'status' in target:
                 raise ValueError(f'Unknown platform status: {ident}')
             manager, package = target['manager'], target['package']
-            allowed = {'manager', 'package', 'kind', 'tap', 'tap_url'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
+            allowed = {'manager', 'package', 'kind', 'tap', 'tap_url', 'trusted'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
             if set(target) - allowed:
                 raise ValueError(f'Unknown platform field: {ident}')
             if not TOKEN.fullmatch(package):
@@ -65,6 +65,8 @@ def validate(catalog, extensions):
                 if manager != 'brew' and 'kind' in target:
                     raise ValueError(f'Only Homebrew packages have a formula/cask kind: {ident}')
                 tap = target.get('tap')
+                if 'trusted' in target and (manager != 'brew' or tap is None or target['trusted'] is not True):
+                    raise ValueError(f'Trust must explicitly select one qualified Homebrew package: {ident}')
                 tap_url = target.get('tap_url')
                 if tap_url is not None and (tap is None or not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', tap_url)):
                     raise ValueError(f'Tap URLs must declare a tap and use GitHub SSH transport: {ident}')
@@ -156,7 +158,7 @@ def render(root=ROOT):
                 continue
             if target.get('manager') == 'brew':
                 kind = 'brew' if target['kind'] == 'formula' else 'cask'
-                lines.append(f'{kind} "{target["package"]}"')
+                lines.append(f'{kind} "{target["package"]}"' + (', trusted: true' if target.get('trusted') else ''))
             elif target.get('manager') == 'npm':
                 lines.append(f'npm "{target["package"]}"')
             elif target.get('manager') == 'mas':

@@ -12,6 +12,8 @@ The catalog declares the explicit SSH URL `git@github.com:tomeo/workstation.git`
 because this repository does not use Homebrew's default repository naming.
 Existing GitHub SSH authentication is required. No extra repository, account,
 credential helper or machine authentication policy is created or changed.
+The Brewfile trusts only the selected cask definition via `trusted: true`.
+It does not grant whole-tap trust or bypass macOS code-signing/quarantine checks.
 
 The authored cask pins upstream `0.10.0-beta` and its official GitHub DMG:
 

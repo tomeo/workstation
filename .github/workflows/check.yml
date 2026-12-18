@@ -28,6 +28,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           brew tap tomeo/workstation "$PWD"
+          brew trust --cask tomeo/workstation/mremotenxt
           brew info --cask --json=v2 tomeo/workstation/mremotenxt
       - name: Inspect pinned mRemoteNXT artifact without installation
         if: runner.os == 'macOS'

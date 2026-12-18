@@ -130,6 +130,16 @@ class CatalogTests(unittest.TestCase):
         self.assertIn('cask "tomeo/workstation/mremotenxt"', apps)
         self.assertLess(apps.index('tap "tomeo/workstation"'), apps.index('cask "tomeo/workstation/mremotenxt"'))
 
+    def test_external_package_trust_does_not_trust_entire_taps(self):
+        outputs = catalog.render()
+        for filename in ['macos/Brewfile.apps', 'macos/Brewfile.dev']:
+            for line in outputs[filename].splitlines():
+                if line.startswith('tap '):
+                    self.assertNotIn('trusted:', line)
+        self.assertIn('cask "tomeo/workstation/mremotenxt", trusted: true', outputs['macos/Brewfile.apps'])
+        self.assertIn('brew "hashicorp/tap/terraform", trusted: true', outputs['macos/Brewfile.dev'])
+        self.assertIn('brew "azure/functions/azure-functions-core-tools@4", trusted: true', outputs['macos/Brewfile.dev'])
+
     def test_custom_tap_url_requires_ssh_and_a_declared_tap(self):
         target = next(p for p in self.data['programs'] if p['name'] == 'mRemoteNG')['platforms']['macos']
         target['tap_url'] = 'https://github.com/tomeo/workstation.git'
