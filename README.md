@@ -4,8 +4,9 @@ One public repository for machine setup and portable configuration. Combines
 the Windows setup from [winit](https://github.com/tomeo/winit) with a review of
 the original 2014 dotfiles. Both Git histories are retained.
 
-Order: personal apps/OS, shared `ws-dev-env`, personal configuration, then private
-`workbench`. See [ownership, access and preview behavior](docs/setup-layers.md).
+Standalone setup is the default. Optionally select `ws-dev-env` to skip only
+overlapping local installs; private `workbench` is separately optional.
+See [options, skips and ordering](docs/setup-layers.md).
 
 ```text
 shared/         Portable shell helpers and Git defaults
@@ -58,20 +59,24 @@ The first command is a preview. Install [Homebrew](https://brew.sh) using its
 official instructions, review the Brewfiles, then choose:
 
 ```bash
-bash bootstrap.sh --apply                # Shared environment, personal configuration and Caps Lock -> Control
+bash bootstrap.sh --apply                # Standalone base tools/configuration and Caps Lock -> Control
 bash bootstrap.sh --apply --apps         # Also install optional desktop applications
 bash bootstrap.sh --apply --apps --dev   # Also install optional development tools
 python3 setup.py doctor
 ```
 
+Add `--with-ws-dev-env` to skip overlaps and run the shared environment.
+Add `--with-workbench` separately to apply private Workbench last. Neither is
+selected by default; only selected external layers require private GitHub access.
+
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
 With `--dev`, the five selected npm tools are installed globally through npm
-using Bundle's npm entries after ws-dev-env supplies Node.
+using Bundle's npm entries after the selected Node installation.
 It also configures the [shared Claude Code MCP, skill and plugins](docs/claude-code.md).
 With `--apps`, PDFgear and Azure VPN Client are installed through mas. App Store
 sign-in and authentication may be required; see [App Store setup](docs/mac-app-store.md).
-[Personal VS Code settings and extensions](docs/vscode.md) always follow the
-shared editor installation, with backups and preservation of unrelated settings.
+[Personal VS Code settings and extensions](docs/vscode.md) follow `--apps` or
+an explicitly selected ws-dev-env editor installation, with backups.
 Preview optional lists with `bash bootstrap.sh --apps --dev`.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 Mac setup also maps Caps Lock to left Control using native hidutil and a user
@@ -87,6 +92,9 @@ From a regular PowerShell, with Git available, clone using SSH as above, then:
 ./bootstrap.ps1 -Apply   # Run the existing Windows setup
 python setup.py doctor
 ```
+
+Optional: `-WithWsDevEnv` skips overlaps and runs the shared layer;
+`-WithWorkbench` separately selects private Workbench.
 
 Review [the Windows guide](windows/README.md) and
 [the full step list](windows/scripts/init.ps1) first. Windows apply installs apps,

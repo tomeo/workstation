@@ -1,3 +1,7 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
+brew "git"
 brew "jq"
+brew "python"
+brew "node@24"
+brew "gh"
 brew "ripgrep"

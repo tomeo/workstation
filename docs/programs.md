@@ -4,23 +4,26 @@ Generated from `catalog/programs.json`; edit that source and run
 `python tools/render_catalog.py`. Pending means no installation is enabled
 on that platform; it does not mean the program is unavailable.
 
+Native providers remain selected. Only programs marked below are skipped when
+`--with-ws-dev-env` / `-WithWsDevEnv` is explicitly selected.
+
 ## Base
 
 | Program | macOS | Windows |
 | --- | --- | --- |
-| Git | ws-dev-env: `git` | ws-dev-env: `git` |
+| Git | brew: `git` (skipped with ws-dev-env) | scoop: `git` (skipped with ws-dev-env) |
 | sudo | Provided by the operating system | scoop: `sudo` |
 | jq | brew: `jq` | scoop: `jq` |
-| Python | ws-dev-env: `python` | ws-dev-env: `python` |
-| Node.js | ws-dev-env: `node` | ws-dev-env: `node` |
-| GitHub CLI | ws-dev-env: `gh` | ws-dev-env: `gh` |
+| Python | brew: `python` (skipped with ws-dev-env) | scoop: `python` (skipped with ws-dev-env) |
+| Node.js | brew: `node@24` (skipped with ws-dev-env) | scoop: `nodejs-lts` (skipped with ws-dev-env) |
+| GitHub CLI | brew: `gh` (skipped with ws-dev-env) | winget: `GitHub.cli` (skipped with ws-dev-env) |
 | ripgrep | brew: `ripgrep` | Pending: Not part of the previous Windows selection; installation is not enabled. |
 
 ## Apps
 
 | Program | macOS | Windows |
 | --- | --- | --- |
-| Visual Studio Code | ws-dev-env: `vscode` | ws-dev-env: `vscode` |
+| Visual Studio Code | brew cask: `visual-studio-code` (skipped with ws-dev-env) | scoop: `vscode` (skipped with ws-dev-env) |
 | Fira Code Nerd Font | brew cask: `font-fira-code-nerd-font` | scoop: `firacode-nf` |
 | Google Chrome | brew cask: `google-chrome` | winget: `Google.Chrome` |
 | Slack | brew cask: `slack` | winget: `SlackTechnologies.Slack` |
@@ -34,7 +37,7 @@ on that platform; it does not mean the program is unavailable.
 | mRemoteNG | brew cask: `tomeo/workstation/mremotenxt` | winget: `mRemoteNG.mRemoteNG` |
 | WinSCP | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `WinSCP.WinSCP` |
 | TreeSize Free | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `JAMSoftware.TreeSize.Free` |
-| Claude | ws-dev-env: `claude-desktop` | ws-dev-env: `claude-desktop` |
+| Claude | brew cask: `claude` (skipped with ws-dev-env) | winget: `Anthropic.Claude` (skipped with ws-dev-env) |
 | Azure VPN Client | mas: `1553936137` | winget: `Microsoft.AzureVPNClient` |
 | WhatsApp | brew cask: `whatsapp` | winget/msstore: `9NKSQGP7F2NH` |
 | ChatGPT | brew cask: `chatgpt` | winget/msstore: `9PLM9XGG6VKS` |
@@ -51,9 +54,10 @@ on that platform; it does not mean the program is unavailable.
 | Google Cloud CLI | brew cask: `gcloud-cli` | scoop: `extras/gcloud` |
 | PostgreSQL | brew: `postgresql@19` | scoop: `postgresql` |
 | dbmate | brew: `dbmate` | scoop: `dbmate` |
+| Python 3.12 | brew: `python@3.12` (skipped with ws-dev-env) | scoop: `versions/python312` (skipped with ws-dev-env) |
 | BIND tools | brew: `bind` | scoop: `bind` |
 | Telnet | brew: `telnet` | scoop: `telnet` |
-| Claude Code | ws-dev-env: `claude-code` | ws-dev-env: `claude-code` |
+| Claude Code | brew cask: `claude-code` (skipped with ws-dev-env) | npm: `@anthropic-ai/claude-code` (skipped with ws-dev-env) |
 | Microsoft 365 CLI | npm: `@pnp/cli-microsoft365` | npm: `@pnp/cli-microsoft365` |
 | Azure Functions Core Tools | brew: `azure/functions/azure-functions-core-tools@4` | npm: `azure-functions-core-tools` |
 | Azurite | brew: `azurite` | npm: `azurite` |
@@ -72,7 +76,7 @@ on that platform; it does not mean the program is unavailable.
 | .NET SDK 8 | brew cask: `dotnet-sdk@8` | winget: `Microsoft.DotNet.SDK.8` |
 | .NET SDK 10 | brew cask: `dotnet-sdk@10` | winget: `Microsoft.DotNet.SDK.10` |
 | cloudflared | brew: `cloudflared` | winget: `Cloudflare.cloudflared` |
-| Herdr Preview | ws-dev-env: `herdr` | ws-dev-env: `herdr` |
+| Herdr Preview | brew: `herdr` (skipped with ws-dev-env) | winget: `Herdr.Herdr.Preview` (skipped with ws-dev-env) |
 | Codex CLI | ws-dev-env: `codex` | ws-dev-env: `codex` |
 | Herdr Desktop | ws-dev-env: `herdr-app` | ws-dev-env: `herdr-app` |
 | pnpm | ws-dev-env: `pnpm` | ws-dev-env: `pnpm` |
@@ -80,18 +84,11 @@ on that platform; it does not mean the program is unavailable.
 
 ## Notes
 
-- **Git:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
 - **Google Cloud CLI:** Use Scoop on Windows; the previous setup also attempted the same Google Cloud SDK through winget.
 - **PostgreSQL:** macOS selects PostgreSQL major 19. Installing the formula can initialize a local cluster; this setup does not start a database service or migrate existing databases.
-- **Python:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
-- **Node.js:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
-- **Claude Code:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
-- **Visual Studio Code:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
 - **mRemoteNG:** macOS selects mRemoteNXT 0.10.0-beta through the reviewed Workstation cask. The release requires Apple Silicon and macOS 14+. Trial with a private copy of confCons.xml; real connection compatibility is not yet verified.
-- **Claude:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
-- **GitHub CLI:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
 - **.NET SDK 8:** Legacy SDK retained for compatibility with the existing Windows selection. Homebrew marks the Mac cask deprecated; do not treat it as the default for new projects.
-- **Herdr Preview:** Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable.
+- **Herdr Preview:** Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.
 - **Terminal:** The shared layer supplies Ghostty on macOS and Windows Terminal on Windows.
 
 ## VS Code extensions

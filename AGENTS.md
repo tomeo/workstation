@@ -8,6 +8,8 @@
 - Private agent configuration and workflows belong in tomeo/workbench.
 - Root entry points preview by default. Configuration apply must preserve
   unrelated user content, back up changes and be safe to repeat.
+- Keep native package definitions and standalone setup. External setup layers
+  are opt-in; skip overlaps only when ws-dev-env is explicitly selected.
 - Keep Windows scripts under windows; keep portable configuration under shared.
 - Program choices belong in catalog/programs.json. Editor extensions belong in
   catalog/vscode-extensions.json. Never hand-edit generated package lists;

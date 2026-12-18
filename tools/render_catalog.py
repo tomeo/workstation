@@ -30,8 +30,10 @@ def validate(catalog, extensions):
     packages = set()
     tap_sources = {}
     for program in catalog['programs']:
-        if set(program) - {'id', 'name', 'group', 'platforms', 'notes'}:
+        if set(program) - {'id', 'name', 'group', 'platforms', 'notes', 'skip_with_ws_dev_env'}:
             raise ValueError('Unknown program field')
+        if 'skip_with_ws_dev_env' in program and program['skip_with_ws_dev_env'] is not True:
+            raise ValueError('skip_with_ws_dev_env must be true when present')
         ident = program['id']
         if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', ident) or ident in seen:
             raise ValueError(f'Invalid or duplicate program ID: {ident}')
@@ -149,28 +151,30 @@ def render(root=ROOT):
     catalog, extensions = load(root)
     programs = catalog['programs']
     outputs = {}
-    for group in GROUPS:
-        lines = [BANNER.rstrip()]
-        taps = {p['platforms']['macos']['tap']: p['platforms']['macos'].get('tap_url') for p in programs
-                if p['group'] == group and p['platforms']['macos'].get('tap')}
-        for tap, url in sorted(taps.items()):
-            lines.append(f'tap "{tap}"' + (f', "{url}"' if url else ''))
-        if any(p['group'] == group and p['platforms']['macos'].get('manager') == 'mas' for p in programs):
-            # Provider prerequisite, selected only with a group containing store apps.
-            lines.append('brew "mas"')
-        for program in programs:
-            target = program['platforms']['macos']
-            if program['group'] != group:
-                continue
-            if target.get('manager') == 'brew':
-                kind = 'brew' if target['kind'] == 'formula' else 'cask'
-                lines.append(f'{kind} "{target["package"]}"' + (', trusted: true' if target.get('trusted') else ''))
-            elif target.get('manager') == 'npm':
-                lines.append(f'npm "{target["package"]}"')
-            elif target.get('manager') == 'mas':
-                lines.append(f'mas {ruby_string(program["name"])}, id: {target["package"]}')
-        filename = 'Brewfile' if group == 'base' else f'Brewfile.{group}'
-        outputs[f'macos/{filename}'] = '\n'.join(lines) + '\n'
+    for with_ws in [False, True]:
+        selected = [p for p in programs if not (with_ws and p.get('skip_with_ws_dev_env'))]
+        for group in GROUPS:
+            lines = [BANNER.rstrip()]
+            taps = {p['platforms']['macos']['tap']: p['platforms']['macos'].get('tap_url') for p in selected
+                    if p['group'] == group and p['platforms']['macos'].get('tap')}
+            for tap, url in sorted(taps.items()):
+                lines.append(f'tap "{tap}"' + (f', "{url}"' if url else ''))
+            if any(p['group'] == group and p['platforms']['macos'].get('manager') == 'mas' for p in selected):
+                # Provider prerequisite, selected only with a group containing store apps.
+                lines.append('brew "mas"')
+            for program in selected:
+                target = program['platforms']['macos']
+                if program['group'] != group:
+                    continue
+                if target.get('manager') == 'brew':
+                    kind = 'brew' if target['kind'] == 'formula' else 'cask'
+                    lines.append(f'{kind} "{target["package"]}"' + (', trusted: true' if target.get('trusted') else ''))
+                elif target.get('manager') == 'npm':
+                    lines.append(f'npm "{target["package"]}"')
+                elif target.get('manager') == 'mas':
+                    lines.append(f'mas {ruby_string(program["name"])}, id: {target["package"]}')
+            filename = 'Brewfile' if group == 'base' else f'Brewfile.{group}'
+            outputs[f'macos/{filename}' + ('.with-ws-dev-env' if with_ws else '')] = '\n'.join(lines) + '\n'
     for stage, filename in STAGES.items():
         commands = []
         stage_programs = sorted(programs, key=lambda p: p['platforms']['windows'].get('manager') == 'npm')
@@ -186,23 +190,31 @@ def render(root=ROOT):
 }} else {{
     {command}
 }}'''
+            if program.get('skip_with_ws_dev_env'):
+                command = 'if (-not $WithWsDevEnv) {\n' + '\n'.join('    ' + line for line in command.splitlines()) + '\n}'
             commands.append(command)
+        if stage == 'vscode':
+            node = next(p for p in programs if p['id'] == 'nodejs')
+            commands.append('if (-not $WithWsDevEnv) { ' + windows_command(node['platforms']['windows']) + ' }')
         template = (root / f'windows/templates/{filename}.ps1.in').read_text(encoding='utf-8')
         content = template.replace('{{packages}}', '\n'.join(commands))
         if '{{' in content:
             raise ValueError(f'Unresolved template placeholder: {filename}')
-        outputs[f'windows/scripts/{filename}.ps1'] = BANNER + content
+        outputs[f'windows/scripts/{filename}.ps1'] = BANNER + 'param([switch]$WithWsDevEnv)\n' + content
     lines = ['# Programs', '',
              'Generated from `catalog/programs.json`; edit that source and run',
              '`python tools/render_catalog.py`. Pending means no installation is enabled',
-             'on that platform; it does not mean the program is unavailable.', '']
+             'on that platform; it does not mean the program is unavailable.', '',
+             'Native providers remain selected. Only programs marked below are skipped when',
+             '`--with-ws-dev-env` / `-WithWsDevEnv` is explicitly selected.', '']
     for group in GROUPS:
         lines += [f'## {group.title()}', '', '| Program | macOS | Windows |', '| --- | --- | --- |']
         for program in programs:
             if program['group'] != group:
                 continue
             targets = program['platforms']
-            cells = [program['name'], display(targets['macos']), display(targets['windows'])]
+            suffix = ' (skipped with ws-dev-env)' if program.get('skip_with_ws_dev_env') else ''
+            cells = [program['name'], display(targets['macos']) + suffix, display(targets['windows']) + suffix]
             lines.append('| ' + ' | '.join(cell.replace('|', '\\|').replace('\n', ' ') for cell in cells) + ' |')
         lines.append('')
     notes = [f"- **{p['name']}:** {p['notes']}" for p in programs if p.get('notes')]

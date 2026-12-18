@@ -1,6 +1,14 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
-# Installs personal npm tools after ws-dev-env provides Node.js.
-if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
+param([switch]$WithWsDevEnv)
+# Installs Node.js and personal npm tools; shared tools are conditional.
+if ($WithWsDevEnv -and -not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
+if (-not $WithWsDevEnv) {
+    scoop install 'nodejs-lts'
+}
+if (-not $WithWsDevEnv) {
+    npm.cmd install --global '@anthropic-ai/claude-code'
+    if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+}
 npm.cmd install --global '@pnp/cli-microsoft365'
 if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
 npm.cmd install --global 'azure-functions-core-tools'

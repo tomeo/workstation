@@ -1,0 +1,3 @@
+# Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
+brew "jq"
+brew "ripgrep"

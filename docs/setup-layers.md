@@ -1,77 +1,67 @@
-# Setup ownership and order
+# Optional setup layers
 
-Both platform entry points run this chain on explicit apply:
+Workstation remains a standalone Windows/Mac setup. Its native package choices
+stay in `catalog/programs.json`; no external repository is required by default.
 
-1. Minimal fetch/runtime prerequisites and personal workstation apps/OS settings.
-2. The pinned ws-dev-env integration entry point: shared development tools,
-   declared work repositories, shared agent instructions and skills.
-3. Extra personal development tools and VS Code/shell/Git/keyboard settings.
-   Personal Claude integrations run on Windows and with Mac `--dev`.
-4. The pinned private Workbench installer, preserving shared instruction imports.
+## Explicit selection
 
-Mac's default apply now includes the shared development environment even without
-`--dev`. `--apps` and `--dev` select additional workstation packages. VS Code is
-supplied by the shared layer, so its personal settings are always applied afterward.
-Preview does not run installers, authentication, upstream previews, clone or fetch.
+```bash
+bash bootstrap.sh --apply --apps --dev
+bash bootstrap.sh --apply --apps --dev --with-ws-dev-env
+bash bootstrap.sh --apply --apps --dev --with-ws-dev-env --with-workbench
+```
 
-## Ownership
+```powershell
+./bootstrap.ps1 -Apply
+./bootstrap.ps1 -Apply -WithWsDevEnv
+./bootstrap.ps1 -Apply -WithWsDevEnv -WithWorkbench
+```
 
-`catalog/programs.json` marks delegated tools with `manager: ws-dev-env` instead
-of generating a second installer command. Shared tools include Git, GitHub CLI,
-Python, Node, VS Code, Claude Code/Desktop, Herdr CLI/Desktop, Codex CLI, pnpm and
-wsg-cli. ws-dev-env also supplies Ghostty on Mac and Windows Terminal on Windows.
-Only missing Git/GitHub CLI/Python prerequisites are seeded locally so the shared
-source can be fetched and started. Existing commands are reused; old Scoop or
-Homebrew installations are not uninstalled, reset or moved.
+Without apply these commands only preview. Workbench is an independent optional
+choice; selecting ws-dev-env does not select Workbench. Ordinary setup does not
+clone, authenticate against, or run either external source.
 
-Extra applications and development tools remain in the workstation catalog.
-The duplicate Python compatibility record and Node 24 installation/PATH override
-were removed. The shared layer selects fresh-machine Python/Node channels;
-existing working installations are reused rather than globally upgraded.
-An older Node 24 keg remains available as a shell fallback only when no selected
-Node is on PATH; it no longer takes precedence over the shared installation.
+## Conditional skips
 
-## Sources and access
+Native providers for Git, GitHub CLI, Python, Node, VS Code, Claude and Herdr
+remain defined and active. `skip_with_ws_dev_env: true` marks an overlap; only
+explicit ws-dev-env selection skips that package's local installation.
 
-`catalog/layers.json` pins reviewed commit IDs and SSH remotes. This public repo
-contains invocation contracts, never private instructions, skills, repository
-lists or credentials from the private sources. Apply requires access to both
-private repositories and existing GitHub CLI/SSH authentication. No login or
-credential helper is configured automatically.
+Mac keeps complete normal Brewfiles plus generated `.with-ws-dev-env` variants
+that omit the marked overlaps. Windows package scripts accept `-WithWsDevEnv`
+and guard only those install commands. Personal npm tools and configuration are
+still applied. VS Code configuration follows `--apps`, or an explicitly selected
+ws-dev-env installation that supplies the editor.
 
-Default source directories are `~/code/wesports/ws-dev-env` and
-`~/code/workbench`. A clean older checkout can only fast-forward to the pin.
-Dirty, mismatched, divergent or newer checkouts stop rather than being reset or
-moved. Existing source remotes must match the declared SSH remote. A fresh clone
-checks out the exact pin in detached state. Update pins deliberately after review.
+The selected shared layer runs before dependent personal npm/configuration steps.
+Only its missing Git/GitHub CLI/Python prerequisites are seeded first. Default
+standalone setup retains its original providers, including Node 24 on Mac.
+Existing programs are never uninstalled by selecting either mode. Extra tools
+shown with `manager: ws-dev-env`, such as Codex/Ghostty/pnpm/wsg, are supplied only
+by the optional shared layer; they are not new standalone selections.
 
-An existing ws-dev-env repository root is respected. A fresh machine uses
-`~/code/wesports`. The saved personal layer is ignored in this integration path
-and saved configuration is unchanged. The legacy upstream bootstrap is not run;
-its authentication and preview behavior differs from this integration entry point.
+## Private sources and preservation
 
-Missing wsg is installed in an isolated Python environment and its executable
-directory is added to the user PATH, avoiding Homebrew's managed-Python restriction.
-Shared skills use that interpreter when exporting the wsg skill.
+`catalog/layers.json` pins reviewed SSH source revisions. Selected layers need
+existing GitHub/SSH authentication and access to their private repositories.
+Previews do not run upstream installers/previews or perform clone/fetch/login.
 
-## Private configuration and limits
+Source directories are `~/code/wesports/ws-dev-env` and `~/code/workbench`.
+Clean older checkouts can only fast-forward to the pin. Dirty, divergent,
+mismatched or newer sources stop rather than being reset or moved. Existing
+ws-dev-env repository roots are respected; fresh roots use `~/code/wesports`.
+The saved personal layer/configuration is not changed or loaded by integration.
 
-Workbench runs `apply --after-shared` last, never `--replace`. It retains the
-known local shared instruction reference and can adopt a fresh instruction file
-containing only that reference with a backup. Other local edits remain conflicts.
-Accounts, secrets, TODO contents and live queues are not migrated by this chain.
-Private source/configuration files stay outside this public checkout.
+Workbench runs last only when selected, using `apply --after-shared` without
+`--replace`. It preserves the known shared reference and refuses other local
+conflicts. Private files, accounts, credentials, TODOs and live queues are not
+copied into this public repo or migrated by this flow.
 
-Windows' legacy Herdr configuration is no longer applied automatically: it
-still needs review of obsolete integrations. Shared Herdr installation and the
-personal Herdr agent skill remain available; app configuration is a separate task.
+Legacy Herdr application configuration remains outside automatic setup pending
+its separate obsolete-integration review. The installer/configuration files remain.
 
-Tests use temporary homes/fake installers. Native PowerShell and Bash fixtures
-verify phase order and failure boundaries. Source checkout tests cover origin,
-dirty/newer state, exact pins and fast-forward-only updates. No live-user setup
-is run during development/CI.
-
-Apply is not one transaction. Earlier successful changes remain after a later
-failure; inspect current state before retrying. Real installation, private-source
-authentication, applications and agent instruction loading still need target-
-machine verification. Private Workbench dependencies/helpers are not all migrated.
+Tests exercise standalone and selected modes with temporary homes/fake installers,
+including native PowerShell package guards, Bash ordering and failure boundaries.
+No live-user setup runs in development/CI. Real target-machine installation,
+authentication, applications and instruction loading still require verification.
+Earlier successful changes remain after a later failure; this is not transactional.

@@ -1,6 +1,7 @@
 # Runs all scripts in order (normally invoked by ../bootstrap.ps1).
 # Can also be run on its own from a regular (non-admin) PowerShell.
-& "$PSScriptRoot/prepare-shared-tools.ps1"
+param([switch]$WithWsDevEnv, [switch]$WithWorkbench)
+if ($WithWsDevEnv) { & "$PSScriptRoot/prepare-shared-tools.ps1" }
 Push-Location $PSScriptRoot
 try {
 
@@ -24,10 +25,10 @@ function Invoke-Step {
     }
 }
 
-Invoke-Step 'Scoop, buckets and sudo'   { ./install-scoop.ps1 }
-Invoke-Step 'CLI and dev tools (scoop)' { ./install-apps-scoop.ps1 }
-Invoke-Step 'Apps (winget)'             { ./install-apps-winget.ps1 }
-Invoke-Step 'Fonts'                     { ./install-fonts.ps1 }
+Invoke-Step 'Scoop, buckets and sudo'   { ./install-scoop.ps1 -WithWsDevEnv:$WithWsDevEnv }
+Invoke-Step 'CLI and dev tools (scoop)' { ./install-apps-scoop.ps1 -WithWsDevEnv:$WithWsDevEnv }
+Invoke-Step 'Apps (winget)'             { ./install-apps-winget.ps1 -WithWsDevEnv:$WithWsDevEnv }
+Invoke-Step 'Fonts'                     { ./install-fonts.ps1 -WithWsDevEnv:$WithWsDevEnv }
 Invoke-Step 'Explorer settings'         { ./configure-explorer.ps1 }
 Invoke-Step 'Taskbar'                   { ./configure-taskbar.ps1 }
 Invoke-Step 'Keyboard layouts'          { ./set-keyboard-layouts.ps1 }
@@ -40,10 +41,11 @@ Invoke-Step 'WSL, caps lock remap and Hello face (elevated)' {
     sudo powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$PSScriptRoot\install-wsl.ps1'; & '$PSScriptRoot\remap-caps-lock-to-ctrl.ps1'; & '$PSScriptRoot\disable-hello-face.ps1'"
 }
 
-# Shared source owns core development tools and shared instructions/skills.
-Invoke-Step 'Shared ws-dev-env' { ./configure-shared-environment.ps1 -Layer shared } -Required
-Invoke-Step 'Personal npm tools' { ./install-nodejs.ps1 } -Required
-Invoke-Step 'Personal VS Code configuration' { ./install-vscode.ps1 } -Required
+if ($WithWsDevEnv) {
+    Invoke-Step 'Optional ws-dev-env' { ./configure-shared-environment.ps1 -Layer shared } -Required
+}
+Invoke-Step 'Node.js and npm tools' { ./install-nodejs.ps1 -WithWsDevEnv:$WithWsDevEnv } -Required
+Invoke-Step 'VS Code' { ./install-vscode.ps1 -WithWsDevEnv:$WithWsDevEnv } -Required
 Invoke-Step 'Personal Chrome DevTools MCP' { ./configure-claude-mcp.ps1 } -Required
 Invoke-Step 'Personal Claude skills' { ./configure-claude-skills.ps1 } -Required
 Invoke-Step 'Personal Claude plugins' { ./configure-claude-plugins.ps1 } -Required
@@ -53,7 +55,9 @@ Invoke-Step 'Windows Terminal config' { ./configure-windows-terminal.ps1 }
 Invoke-Step 'Default browser' { ./set-default-browser.ps1 }
 Invoke-Step 'Default markdown editor' { ./set-default-markdown-editor.ps1 }
 # Legacy Herdr configuration remains opt-in pending obsolete-integration review.
-Invoke-Step 'Private Workbench' { ./configure-shared-environment.ps1 -Layer personal } -Required
+if ($WithWorkbench) {
+    Invoke-Step 'Private Workbench' { ./configure-shared-environment.ps1 -Layer personal } -Required
+}
 } finally {
     Pop-Location
 }

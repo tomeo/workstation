@@ -55,16 +55,18 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn('Google.CloudSDK', winget)
         self.assertIn("scoop install 'extras/gcloud'", outputs['windows/scripts/install-apps-scoop.ps1'])
 
-    def test_shared_tools_are_delegated_and_never_generated_as_local_installs(self):
+    def test_native_providers_are_retained_and_only_filtered_in_optional_mode(self):
         outputs = self.render_modified(lambda data: data['programs'].reverse())
         node = outputs['windows/scripts/install-nodejs.ps1']
-        self.assertNotIn("scoop install 'nodejs-lts'", node)
-        self.assertNotIn('@anthropic-ai/claude-code', node)
-        for name in ['macos/Brewfile', 'macos/Brewfile.apps', 'macos/Brewfile.dev']:
-            self.assertNotIn('node@24', outputs[name])
-            self.assertNotIn('cask "visual-studio-code"', outputs[name])
-        self.assertIn('ws-dev-env: `vscode`', outputs['docs/programs.md'])
-        self.assertIn('ws-dev-env: `ghostty`', outputs['docs/programs.md'])
+        self.assertIn("scoop install 'nodejs-lts'", node)
+        self.assertIn('@anthropic-ai/claude-code', node)
+        self.assertIn('if (-not $WithWsDevEnv)', node)
+        self.assertIn('brew "node@24"', outputs['macos/Brewfile'])
+        self.assertIn('cask "visual-studio-code"', outputs['macos/Brewfile.apps'])
+        self.assertNotIn('node@24', outputs['macos/Brewfile.with-ws-dev-env'])
+        self.assertNotIn('visual-studio-code', outputs['macos/Brewfile.apps.with-ws-dev-env'])
+        self.assertIn('brew "ripgrep"', outputs['macos/Brewfile.with-ws-dev-env'])
+        self.assertIn('npm "playwright"', outputs['macos/Brewfile.dev.with-ws-dev-env'])
 
     def test_duplicate_identity_or_package_is_rejected(self):
         self.data['programs'].append(copy.deepcopy(self.data['programs'][0]))

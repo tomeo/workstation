@@ -1,5 +1,5 @@
-# Configures VS Code after ws-dev-env installs the editor and Node.js.
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
+# Installs/configures VS Code; skip shared installs only with -WithWsDevEnv.
+if ($WithWsDevEnv -and -not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
 {{packages}}
 
 $Setup = Join-Path $PSScriptRoot '../../tools/vscode'

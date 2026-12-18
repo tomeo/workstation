@@ -7,15 +7,17 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "git"
+          "manager": "scoop",
+          "package": "git",
+          "stage": "bootstrap"
         },
         "macos": {
-          "manager": "ws-dev-env",
+          "manager": "brew",
+          "kind": "formula",
           "package": "git"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "sudo",
@@ -180,15 +182,35 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "python"
+          "manager": "scoop",
+          "package": "python",
+          "stage": "scoop"
         },
         "macos": {
-          "manager": "ws-dev-env",
+          "manager": "brew",
+          "kind": "formula",
           "package": "python"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "skip_with_ws_dev_env": true
+    },
+    {
+      "id": "python-3-12",
+      "name": "Python 3.12",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "versions/python312",
+          "stage": "scoop"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "python@3.12"
+        }
+      },
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "bind-tools",
@@ -230,15 +252,17 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "node"
+          "manager": "scoop",
+          "package": "nodejs-lts",
+          "stage": "node"
         },
         "macos": {
-          "manager": "ws-dev-env",
-          "package": "node"
+          "manager": "brew",
+          "kind": "formula",
+          "package": "node@24"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "anthropic-ai-claude-code",
@@ -246,15 +270,17 @@
       "group": "dev",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "claude-code"
+          "manager": "npm",
+          "package": "@anthropic-ai/claude-code",
+          "stage": "node"
         },
         "macos": {
-          "manager": "ws-dev-env",
+          "manager": "brew",
+          "kind": "cask",
           "package": "claude-code"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "pnp-cli-microsoft365",
@@ -498,15 +524,17 @@
       "group": "apps",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "vscode"
+          "manager": "scoop",
+          "package": "vscode",
+          "stage": "vscode"
         },
         "macos": {
-          "manager": "ws-dev-env",
-          "package": "vscode"
+          "manager": "brew",
+          "kind": "cask",
+          "package": "visual-studio-code"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "fira-code-nerd-font",
@@ -747,15 +775,17 @@
       "group": "apps",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "claude-desktop"
+          "manager": "winget",
+          "package": "Anthropic.Claude",
+          "stage": "winget"
         },
         "macos": {
-          "manager": "ws-dev-env",
-          "package": "claude-desktop"
+          "manager": "brew",
+          "kind": "cask",
+          "package": "claude"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "azure-vpn-client",
@@ -815,15 +845,17 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "gh"
+          "manager": "winget",
+          "package": "GitHub.cli",
+          "stage": "winget"
         },
         "macos": {
-          "manager": "ws-dev-env",
+          "manager": "brew",
+          "kind": "formula",
           "package": "gh"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "azure-cli",
@@ -900,15 +932,18 @@
       "group": "dev",
       "platforms": {
         "windows": {
-          "manager": "ws-dev-env",
-          "package": "herdr"
+          "manager": "winget",
+          "package": "Herdr.Herdr.Preview",
+          "stage": "winget"
         },
         "macos": {
-          "manager": "ws-dev-env",
+          "manager": "brew",
+          "kind": "formula",
           "package": "herdr"
         }
       },
-      "notes": "Installed by the shared ws-dev-env layer; workstation applies personal configuration afterward where applicable."
+      "notes": "Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.",
+      "skip_with_ws_dev_env": true
     },
     {
       "id": "ripgrep",
