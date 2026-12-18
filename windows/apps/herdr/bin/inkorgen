@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Read-only Inbox and In Progress counts for Herdr's status row.
+
+    inkorgen              "📬 259 (112) 🟡 8"
+
+Unread Inbox items are in parentheses; In Progress is last. Herdr strips
+terminal colors from status commands, so a yellow circle marks that count.
+
+Failures exit nonzero for status-entry to show a warning.
+"""
+
+import json
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+
+GRAPH = "https://graph.microsoft.com/v1.0"
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline='\n')
+except Exception:
+    pass
+
+
+def get_json(path, token):
+    req = urllib.request.Request(GRAPH + path)
+    req.add_header("Authorization", "Bearer " + token)
+    with urllib.request.urlopen(req, timeout=5) as response:
+        return json.load(response)
+
+
+def main():
+    out = subprocess.run(["wsg", "token", "--scopes", "Mail.ReadWrite"],
+                         capture_output=True, text=True, timeout=5)
+    if out.returncode != 0:
+        raise RuntimeError("Token acquisition failed")
+    token = out.stdout.strip()
+    folder = get_json(
+        "/me/mailFolders/inbox?$select=totalItemCount,unreadItemCount", token)
+    query = urllib.parse.urlencode({
+        "$filter": "displayName eq 'In Progress'",
+        "$select": "totalItemCount",
+        "$top": 2,
+    })
+    folders = get_json("/me/mailFolders?" + query, token)
+    matches = folders["value"]
+    if len(matches) != 1 or folders.get("@odata.nextLink"):
+        raise RuntimeError("Expected exactly one In Progress folder")
+    in_progress = matches[0]["totalItemCount"]
+    total = folder.get("totalItemCount", 0)
+    unread = folder.get("unreadItemCount", 0)
+    # Keep the existing Inbox icon and unread-count behavior.
+    if not total:
+        inbox = "📭"
+    elif unread:
+        inbox = "📬 %d (%d)" % (total, unread)
+    else:
+        inbox = "📪 %d" % total
+    print(f"{inbox} 🟡 {in_progress}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        sys.exit(1)

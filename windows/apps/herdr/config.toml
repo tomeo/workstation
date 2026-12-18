@@ -1,0 +1,40 @@
+onboarding = false
+
+[keys]
+previous_workspace = "ctrl+alt+up"
+next_workspace = "ctrl+alt+down"
+
+[ui.toast]
+delivery = "herdr"
+
+[ui]
+status_indicators = "symbols"
+agent_panel_sort = "priority"
+
+# Top-right status row: active agents, machine pressure and the inbox. Site
+# Watch and meetings are shown in the webar panels instead. Commands run on the Herdr server, so the
+# row is shared across workspaces and tabs. Scripts live in apps/herdr/bin.
+# %USERPROFILE% is expanded by cmd.exe. Only icons can carry color here.
+#
+# The row is right-aligned: entries with changing widths belong on the left.
+# Keep agents first, followed by machine pressure, then the steadier entries.
+# Agent counts use only the local server socket. Both local metrics refresh
+# every 30 seconds. status-entry reports provider failures and timeouts.
+# Its 12-second deadline leaves headroom before Herdr stops the command.
+# If Python itself cannot start within 20 seconds, only Herdr can report it.
+tab_bar_right_separator = "  ·  "
+tab_bar_right = [
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry agenterna', interval_seconds = 30, timeout_seconds = 20 },
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry trycket', interval_seconds = 30, timeout_seconds = 20 },
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry inkorgen', interval_seconds = 60, timeout_seconds = 20 },
+]
+
+[ui.sidebar.agents]
+rows = [["state_icon", "workspace", "tab"]]
+
+[ui.sidebar.spaces]
+rows = [["state_icon", "workspace", "branch"]]
+
+[theme]
+name = "solarized"
+auto_switch = false
