@@ -57,10 +57,14 @@ def validate(catalog, extensions):
                 raise ValueError(f'Duplicate platform package: {key}')
             packages.add(key)
             if platform == 'macos':
-                if manager not in {'brew', 'system'}:
+                if manager not in {'brew', 'npm', 'system'}:
                     raise ValueError(f'Unsupported macOS manager: {manager}')
                 if manager == 'brew' and target.get('kind') not in {'formula', 'cask'}:
                     raise ValueError(f'Homebrew package needs formula/cask kind: {ident}')
+                if manager != 'brew' and 'kind' in target:
+                    raise ValueError(f'Only Homebrew packages have a formula/cask kind: {ident}')
+                if manager == 'npm' and program['group'] == 'base':
+                    raise ValueError(f'macOS npm tools must run after base Node installation: {ident}')
             else:
                 stage = target.get('stage')
                 if stage not in STAGES or manager not in {'scoop', 'winget', 'npm'}:
@@ -119,9 +123,13 @@ def render(root=ROOT):
         lines = [BANNER.rstrip()]
         for program in programs:
             target = program['platforms']['macos']
-            if program['group'] == group and target.get('manager') == 'brew':
+            if program['group'] != group:
+                continue
+            if target.get('manager') == 'brew':
                 kind = 'brew' if target['kind'] == 'formula' else 'cask'
                 lines.append(f'{kind} "{target["package"]}"')
+            elif target.get('manager') == 'npm':
+                lines.append(f'npm "{target["package"]}"')
         filename = 'Brewfile' if group == 'base' else f'Brewfile.{group}'
         outputs[f'macos/{filename}'] = '\n'.join(lines) + '\n'
     for stage, filename in STAGES.items():

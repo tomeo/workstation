@@ -97,6 +97,27 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
 
+    def test_selected_macos_npm_tools_render_once_without_changing_windows(self):
+        outputs = catalog.render()
+        expected = ['@pnp/cli-microsoft365', 'elasticdump', 'md-mermaid-to-pdf', 'md-to-pdf', 'playwright']
+        dev = outputs['macos/Brewfile.dev']
+        windows = outputs['windows/scripts/install-nodejs.ps1']
+        self.assertEqual(len([line for line in dev.splitlines() if line.startswith('npm ')]), 5)
+        for package in expected:
+            self.assertEqual(dev.count(f'npm "{package}"'), 1)
+            self.assertIn(f"npm i -g '{package}'", windows)
+        self.assertNotIn('npm "', outputs['macos/Brewfile'])
+
+    def test_macos_npm_cannot_run_in_base_or_carry_brew_kind(self):
+        program = next(p for p in self.data['programs'] if p['name'] == 'Microsoft 365 CLI')
+        program['group'] = 'base'
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data, self.extensions)
+        program['group'] = 'dev'
+        program['platforms']['macos']['kind'] = 'formula'
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data, self.extensions)
+
     def test_check_reports_stale_output_without_writing(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

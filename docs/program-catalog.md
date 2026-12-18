@@ -28,7 +28,7 @@ Do not treat an omitted/unreviewed Mac package as proof that no Mac version exis
 | id | Stable logical program name, independent of package source |
 | name | Human-readable program name |
 | group | base, apps or dev |
-| platforms.macos | Homebrew formula/cask, OS-provided tool or explicit pending decision |
+| platforms.macos | Homebrew formula/cask, npm tool, OS-provided tool or explicit pending decision |
 | platforms.windows | Scoop, winget or npm mapping, or explicit pending decision |
 | notes | Optional reason for an important package/source choice |
 
@@ -48,6 +48,18 @@ not configured in this repository; adding another manager requires an adapter,
 validation and a deliberate package-source decision.
 
 ## Generated files and configuration
+
+Mac npm entries use `manager: npm` and their existing npm package ID. They are
+rendered as Homebrew Bundle `npm` entries in the selected optional group. The
+base pass installs Node; the bootstrap selects Node 24's bin directory before
+the optional groups, so Bundle can find that npm executable. npm tools cannot
+belong to the base group. They are installed globally by npm, with no explicit
+sudo or change to the user's npm prefix configuration.
+
+Tommy selected Microsoft 365 CLI, elasticdump, md-mermaid-to-pdf, md-to-pdf and
+Playwright for npm on macOS on 2026-12-18. They follow the existing `--dev`
+selection. [Mac App Store CLI options](mac-app-store.md) are documented
+separately; the two store apps are still pending installation choices.
 
 Run `python tools/render_catalog.py` after catalog/template changes. It creates:
 

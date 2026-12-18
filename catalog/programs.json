@@ -276,8 +276,8 @@
           "stage": "node"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "npm",
+          "package": "@pnp/cli-microsoft365"
         }
       }
     },
@@ -341,8 +341,8 @@
           "stage": "node"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "npm",
+          "package": "elasticdump"
         }
       }
     },
@@ -357,8 +357,8 @@
           "stage": "node"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "npm",
+          "package": "md-mermaid-to-pdf"
         }
       }
     },
@@ -373,8 +373,8 @@
           "stage": "node"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "npm",
+          "package": "md-to-pdf"
         }
       }
     },
@@ -389,8 +389,8 @@
           "stage": "node"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "npm",
+          "package": "playwright"
         }
       }
     },
