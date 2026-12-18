@@ -16,6 +16,18 @@ for dotfiles_node in /opt/homebrew/opt/node@24/bin /usr/local/opt/node@24/bin; d
     fi
 done
 unset dotfiles_node
+
+# Versioned PostgreSQL is keg-only; expose the selected client's commands.
+for workstation_pg in /opt/homebrew/opt/postgresql@19/bin /usr/local/opt/postgresql@19/bin; do
+    if [ -d "$workstation_pg" ]; then
+        case ":$PATH:" in
+            *":$workstation_pg:"*) ;;
+            *) export PATH="$workstation_pg:$PATH" ;;
+        esac
+        break
+    fi
+done
+unset workstation_pg
 alias ll='ls -l'
 alias la='ls -la'
 

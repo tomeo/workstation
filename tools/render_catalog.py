@@ -47,7 +47,7 @@ def validate(catalog, extensions):
             if 'status' in target:
                 raise ValueError(f'Unknown platform status: {ident}')
             manager, package = target['manager'], target['package']
-            allowed = {'manager', 'package', 'kind'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
+            allowed = {'manager', 'package', 'kind', 'tap'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
             if set(target) - allowed:
                 raise ValueError(f'Unknown platform field: {ident}')
             if not TOKEN.fullmatch(package):
@@ -63,6 +63,14 @@ def validate(catalog, extensions):
                     raise ValueError(f'Homebrew package needs formula/cask kind: {ident}')
                 if manager != 'brew' and 'kind' in target:
                     raise ValueError(f'Only Homebrew packages have a formula/cask kind: {ident}')
+                tap = target.get('tap')
+                if tap is not None:
+                    if manager != 'brew' or not re.fullmatch(r'[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*', tap):
+                        raise ValueError(f'Invalid Homebrew tap: {ident}')
+                    if not package.startswith(tap + '/') or package.count('/') != 2:
+                        raise ValueError(f'Package must belong to its declared tap: {ident}')
+                elif manager == 'brew' and '/' in package:
+                    raise ValueError(f'Qualified Homebrew packages need an explicit tap: {ident}')
                 if manager == 'npm' and program['group'] == 'base':
                     raise ValueError(f'macOS npm tools must run after base Node installation: {ident}')
                 if manager == 'mas' and not re.fullmatch(r'[1-9][0-9]*', package):
@@ -128,6 +136,9 @@ def render(root=ROOT):
     outputs = {}
     for group in GROUPS:
         lines = [BANNER.rstrip()]
+        taps = sorted({p['platforms']['macos']['tap'] for p in programs
+                       if p['group'] == group and p['platforms']['macos'].get('tap')})
+        lines.extend(f'tap "{tap}"' for tap in taps)
         if any(p['group'] == group and p['platforms']['macos'].get('manager') == 'mas' for p in programs):
             # Provider prerequisite, selected only with a group containing store apps.
             lines.append('brew "mas"')

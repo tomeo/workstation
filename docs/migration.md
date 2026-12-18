@@ -36,6 +36,12 @@ are retained under legacy/2014. That directory is never installed or executed.
 
 ## Mac coverage and remaining decisions
 
+Later on 2026-12-18, Tommy selected the five npm tools, two mas apps and all
+19 remaining identified Brew mappings. See [current package choices](macos-package-choices.md).
+This supersedes the earlier pending package-source/version decisions below;
+application configuration and target-machine validation are still outstanding.
+Four desktop replacements remain [unselected proposals](mac-alternatives.md).
+
 Base packages provide Git, GitHub CLI, Python, Node 24, jq and ripgrep. Desktop
 apps and extra dev tools are opt-in Brewfiles derived from current Windows lists.
 This foundation does not claim complete parity.

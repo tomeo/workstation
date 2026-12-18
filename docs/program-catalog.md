@@ -32,6 +32,12 @@ Do not treat an omitted/unreviewed Mac package as proof that no Mac version exis
 | platforms.windows | Scoop, winget or npm mapping, or explicit pending decision |
 | notes | Optional reason for an important package/source choice |
 
+Vendor Homebrew entries declare a `tap` (for example `hashicorp/tap`) and a
+qualified package (`hashicorp/tap/terraform`). The renderer emits each tap once
+per group before its packages. Only Homebrew entries may carry a tap, and the
+package must belong to it. See [the selected Mac versions](macos-package-choices.md)
+and [proposed alternatives](mac-alternatives.md) for the remaining platform review.
+
 Use `{"status": "unmapped", "reason": "..."}` when an installation is not yet
 selected. It is shown in the overview and emits no install command. Do not invent
 a replacement or silently drop a program. `manager: system` marks a built-in

@@ -45,7 +45,7 @@ class CatalogTests(unittest.TestCase):
             if target.get('status') == 'unmapped':
                 self.assertIn(program['name'], outputs['docs/programs.md'])
                 self.assertIn(target['reason'], outputs['docs/programs.md'])
-        self.assertNotIn('Herdr', ''.join(v for k, v in outputs.items() if k.startswith('macos/')))
+        self.assertNotIn('sumatrapdf', ''.join(v.lower() for k, v in outputs.items() if k.startswith('macos/')))
 
     def test_store_source_and_scoop_detection_survive_generation(self):
         outputs = catalog.render()
@@ -94,6 +94,33 @@ class CatalogTests(unittest.TestCase):
 
     def test_duplicate_extension_is_rejected(self):
         self.extensions['extensions'].append(self.extensions['extensions'][0])
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data, self.extensions)
+
+    def test_only_four_windows_apps_remain_unmapped_on_mac(self):
+        pending = {p['name'] for p in self.data['programs'] if p['platforms']['macos'].get('status') == 'unmapped'}
+        self.assertEqual(pending, {'SumatraPDF', 'mRemoteNG', 'WinSCP', 'TreeSize Free'})
+
+    def test_vendor_taps_render_before_qualified_packages(self):
+        dev = catalog.render()['macos/Brewfile.dev']
+        for tap, package in [('hashicorp/tap', 'terraform'), ('azure/functions', 'azure-functions-core-tools@4')]:
+            self.assertEqual(dev.count(f'tap "{tap}"'), 1)
+            self.assertIn(f'brew "{tap}/{package}"', dev)
+            self.assertLess(dev.index(f'tap "{tap}"'), dev.index(f'brew "{tap}/{package}"'))
+        self.assertIn('brew "postgresql@19"', dev)
+        self.assertIn('cask "dotnet-sdk@8"', dev)
+        self.assertIn('cask "dotnet-sdk@10"', dev)
+
+    def test_vendor_package_requires_matching_explicit_tap(self):
+        program = next(p for p in self.data['programs'] if p['name'] == 'Terraform')
+        target = program['platforms']['macos']
+        del target['tap']
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data, self.extensions)
+        target['tap'] = 'another/tap'
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data, self.extensions)
+        target['tap'] = 'hashicorp/tap; unsafe'
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
 
