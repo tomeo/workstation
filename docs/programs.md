@@ -31,7 +31,7 @@ on that platform; it does not mean the program is unavailable.
 | SumatraPDF | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `SumatraPDF.SumatraPDF` |
 | PDFgear | mas: `6469021132` | winget: `PDFgear.PDFgear` |
 | DBeaver Community | brew cask: `dbeaver-community` | winget: `DBeaver.DBeaver.Community` |
-| mRemoteNG | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `mRemoteNG.mRemoteNG` |
+| mRemoteNG | brew cask: `tomeo/workstation/mremotenxt` | winget: `mRemoteNG.mRemoteNG` |
 | WinSCP | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `WinSCP.WinSCP` |
 | TreeSize Free | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `JAMSoftware.TreeSize.Free` |
 | Claude | brew cask: `claude` | winget: `Anthropic.Claude` |
@@ -78,6 +78,7 @@ on that platform; it does not mean the program is unavailable.
 
 - **Google Cloud CLI:** Use Scoop on Windows; the previous setup also attempted the same Google Cloud SDK through winget.
 - **PostgreSQL:** macOS selects PostgreSQL major 19. Installing the formula can initialize a local cluster; this setup does not start a database service or migrate existing databases.
+- **mRemoteNG:** macOS selects mRemoteNXT 0.10.0-beta through the reviewed Workstation cask. The release requires Apple Silicon and macOS 14+. Trial with a private copy of confCons.xml; real connection compatibility is not yet verified.
 - **.NET SDK 8:** Legacy SDK retained for compatibility with the existing Windows selection. Homebrew marks the Mac cask deprecated; do not treat it as the default for new projects.
 - **Herdr Preview:** Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.
 

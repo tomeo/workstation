@@ -1,20 +1,22 @@
 # Proposed Mac alternatives, 2026-12-18
 
 Source: Tommy requested recommendations for the four remaining Windows-only
-catalog entries. These are proposals, not selected packages, purchases or
-installation commands. The four Mac catalog entries remain explicitly pending.
+catalog entries. Skim, Cyberduck and GrandPerspective remain proposals.
+Tommy subsequently selected mRemoteNXT; its setup and trial are documented
+[separately](mremotenxt.md). Three Mac catalog entries remain pending.
 
 | Existing Windows application | Recommended Mac option | Why / boundary | Installation source |
 | --- | --- | --- | --- |
 | SumatraPDF | Skim | Focused PDF reading and annotations. Preview is already built into macOS and PDFgear is already selected if another PDF app is unnecessary. This does not claim full parity with SumatraPDF's non-PDF formats. | skim |
-| mRemoteNG | mRemoteNXT, candidate for a trial | Native connection tree, panels and protocol tabs, plus direct mRemoteNG config import. Currently beta; compatibility is not tested on the target Mac. | Official GitHub DMG; no installer mapping selected |
+| mRemoteNG | mRemoteNXT, selected for a trial | Native connection tree, panels and protocol tabs, plus direct mRemoteNG config import. Currently beta; live target-Mac compatibility remains untested. | Pinned Workstation Brew cask, official upstream GitHub DMG |
 | WinSCP | Cyberduck | Graphical SFTP/FTP and cloud-storage transfers, including existing OpenSSH configuration support. Workflow/session-import parity is not verified. | cyberduck |
 | TreeSize Free | GrandPerspective | Visual disk-usage analysis using a treemap. Different layout from TreeSize's folder tree; current cask requires macOS 14+. | grandperspective |
 
 Tommy rejected Royal TSX on 2026-12-18 because its scope was too broad. He then
 clarified that he wants an mRemoteNG-like application. Separate Windows App and
 Terminal clients do not meet that unified-manager requirement. Neither proposal
-was selected or installed. The current candidate is mRemoteNXT, pending a trial.
+was selected or installed. Tommy later approved mRemoteNXT; installation is now
+configured, while the actual target-Mac trial is still pending.
 
 ## mRemoteNXT assessment
 
@@ -39,7 +41,11 @@ Use a private copy of the connection file for any future trial. The release
 documents partial inheritance behavior and restrictions for older encrypted
 schemas; full authentication, RDP gateway, clipboard and protocol parity are not
 established. Do not copy connection files or credentials into this public repo.
-No app was downloaded/installed, credentials imported or installer adapter added.
+The initial assessment did not download or install the app. After Tommy's
+selection, the official DMG was downloaded and inspected and a pinned cask
+was added. Its actual plist and Mach-O metadata confirm macOS 14+ and ARM64 for
+this release, superseding the earlier requirement uncertainty above. No app
+was installed/launched and no connection file or credentials were imported.
 
 The Skim, Cyberduck and GrandPerspective cask tokens were verified active in the official Homebrew API
 on 2026-12-18. Package presence is not a license grant or a target-machine test.

@@ -37,7 +37,10 @@ or rewritten by this setup change.
 ## Operational details and limits
 
 - The catalog records each vendor tap explicitly. The renderer declares it
-  before qualified packages. Homebrew trust/authentication prompts remain intact.
+  before qualified packages. Later mRemoteNXT integration verified that loading
+  external items requires trust: the selected vendor formulas and custom cask
+  now declare item-scoped trust, without trusting their entire taps. Authentication
+  and macOS security checks remain intact.
 - PostgreSQL is keg-only. The shared shell exposes the selected major's client
   bin directory on Apple Silicon or Intel. Homebrew can initialize a local
   database cluster when installing the formula; this setup does not start a

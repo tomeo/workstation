@@ -1,10 +1,10 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
-tap "azure/functions"
-tap "hashicorp/tap"
+tap "azure/functions", "git@github.com:Azure/homebrew-functions.git"
+tap "hashicorp/tap", "git@github.com:hashicorp/homebrew-tap.git"
 brew "sevenzip"
 brew "pandoc"
 brew "go"
-brew "hashicorp/tap/terraform"
+brew "hashicorp/tap/terraform", trusted: true
 cask "gcloud-cli"
 brew "postgresql@19"
 brew "dbmate"
@@ -13,7 +13,7 @@ brew "bind"
 brew "telnet"
 cask "claude-code"
 npm "@pnp/cli-microsoft365"
-brew "azure/functions/azure-functions-core-tools@4"
+brew "azure/functions/azure-functions-core-tools@4", trusted: true
 brew "azurite"
 brew "diff-so-fancy"
 npm "elasticdump"
