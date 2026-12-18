@@ -55,7 +55,7 @@ The first command is a preview. Install [Homebrew](https://brew.sh) using its
 official instructions, review the Brewfiles, then choose:
 
 ```bash
-bash bootstrap.sh --apply                # Base tools and shell/Git configuration
+bash bootstrap.sh --apply                # Base tools, shell/Git configuration, Caps Lock -> Control
 bash bootstrap.sh --apply --apps         # Also install optional desktop applications
 bash bootstrap.sh --apply --apps --dev   # Also install optional development tools
 python3 setup.py doctor
@@ -68,7 +68,9 @@ With `--apps`, PDFgear and Azure VPN Client are installed through mas. App Store
 sign-in and authentication may be required; see [App Store setup](docs/mac-app-store.md).
 Preview optional lists with `bash bootstrap.sh --apps --dev`.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
-It does not change macOS preferences, security settings, backups or the default shell.
+Mac setup also maps Caps Lock to left Control using native hidutil and a user
+LaunchAgent. See [keyboard setup and rollback](docs/macos-keyboard.md).
+It does not change security settings, backups or the default shell.
 
 ## Windows
 
