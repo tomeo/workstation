@@ -57,7 +57,7 @@ def validate(catalog, extensions):
                 raise ValueError(f'Duplicate platform package: {key}')
             packages.add(key)
             if platform == 'macos':
-                if manager not in {'brew', 'npm', 'system'}:
+                if manager not in {'brew', 'npm', 'mas', 'system'}:
                     raise ValueError(f'Unsupported macOS manager: {manager}')
                 if manager == 'brew' and target.get('kind') not in {'formula', 'cask'}:
                     raise ValueError(f'Homebrew package needs formula/cask kind: {ident}')
@@ -65,6 +65,8 @@ def validate(catalog, extensions):
                     raise ValueError(f'Only Homebrew packages have a formula/cask kind: {ident}')
                 if manager == 'npm' and program['group'] == 'base':
                     raise ValueError(f'macOS npm tools must run after base Node installation: {ident}')
+                if manager == 'mas' and not re.fullmatch(r'[1-9][0-9]*', package):
+                    raise ValueError(f'Mac App Store packages need a positive numeric app ID: {ident}')
             else:
                 stage = target.get('stage')
                 if stage not in STAGES or manager not in {'scoop', 'winget', 'npm'}:
@@ -85,6 +87,11 @@ def validate(catalog, extensions):
 
 def ps(value):
     return "'" + value.replace("'", "''") + "'"
+
+
+def ruby_string(value):
+    # Single-quoted Ruby strings keep display names literal, including #{...}.
+    return "'" + value.replace('\\', '\\\\').replace("'", "\\'") + "'"
 
 
 def windows_command(target):
@@ -121,6 +128,9 @@ def render(root=ROOT):
     outputs = {}
     for group in GROUPS:
         lines = [BANNER.rstrip()]
+        if any(p['group'] == group and p['platforms']['macos'].get('manager') == 'mas' for p in programs):
+            # Provider prerequisite, selected only with a group containing store apps.
+            lines.append('brew "mas"')
         for program in programs:
             target = program['platforms']['macos']
             if program['group'] != group:
@@ -130,6 +140,8 @@ def render(root=ROOT):
                 lines.append(f'{kind} "{target["package"]}"')
             elif target.get('manager') == 'npm':
                 lines.append(f'npm "{target["package"]}"')
+            elif target.get('manager') == 'mas':
+                lines.append(f'mas {ruby_string(program["name"])}, id: {target["package"]}')
         filename = 'Brewfile' if group == 'base' else f'Brewfile.{group}'
         outputs[f'macos/{filename}'] = '\n'.join(lines) + '\n'
     for stage, filename in STAGES.items():

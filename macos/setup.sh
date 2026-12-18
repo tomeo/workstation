@@ -29,6 +29,9 @@ for file in "${files[@]}"; do
     echo "Packages: $file"
     cat "$file"
 done
+if $apps; then
+    echo 'Mac App Store apps require App Store sign-in and may request administrator or Apple Account authentication.'
+fi
 if [ "$mode" = plan ]; then
     echo 'Preview only. --apply installs these packages and merges managed configuration.'
     if [ -n "$brew_bin" ]; then
