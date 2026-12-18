@@ -48,6 +48,12 @@ fi
 eval "$("$brew_bin" shellenv)"
 for file in "${files[@]}"; do
     "$brew_bin" bundle install --no-upgrade --file="$file"
+    if [ "$file" = "$root/macos/Brewfile" ]; then
+        # Bundle's npm adapter uses the npm executable found on PATH.
+        # Select the versioned Node installed in the base pass before dev tools.
+        node_prefix="$("$brew_bin" --prefix node@24)"
+        export PATH="$node_prefix/bin:$PATH"
+    fi
 done
 # Shared shell configuration exposes keg-only Node 24 to future shells.
 python3 "$root/setup.py" apply --platform macos

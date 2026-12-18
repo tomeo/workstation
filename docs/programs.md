@@ -54,14 +54,14 @@ on that platform; it does not mean the program is unavailable.
 | BIND tools | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `bind` |
 | Telnet | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `telnet` |
 | Claude Code | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `@anthropic-ai/claude-code` |
-| Microsoft 365 CLI | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `@pnp/cli-microsoft365` |
+| Microsoft 365 CLI | npm: `@pnp/cli-microsoft365` | npm: `@pnp/cli-microsoft365` |
 | Azure Functions Core Tools | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `azure-functions-core-tools` |
 | Azurite | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `azurite` |
 | diff-so-fancy | brew: `diff-so-fancy` | npm: `diff-so-fancy` |
-| elasticdump | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `elasticdump` |
-| md-mermaid-to-pdf | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `md-mermaid-to-pdf` |
-| md-to-pdf | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `md-to-pdf` |
-| Playwright | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `playwright` |
+| elasticdump | npm: `elasticdump` | npm: `elasticdump` |
+| md-mermaid-to-pdf | npm: `md-mermaid-to-pdf` | npm: `md-mermaid-to-pdf` |
+| md-to-pdf | npm: `md-to-pdf` | npm: `md-to-pdf` |
+| Playwright | npm: `playwright` | npm: `playwright` |
 | Pyright | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `pyright` |
 | TypeScript | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `typescript` |
 | TypeScript language server | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `typescript-language-server` |

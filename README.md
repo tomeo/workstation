@@ -58,6 +58,8 @@ python3 setup.py doctor
 ```
 
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
+With `--dev`, the five selected npm tools are installed globally through npm
+using Bundle's npm entries after the base Node installation.
 Preview optional lists with `bash bootstrap.sh --apps --dev`.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 It does not change macOS preferences, security settings, backups or the default shell.
