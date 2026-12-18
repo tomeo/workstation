@@ -102,7 +102,13 @@ class InstallerTests(unittest.TestCase):
             self.assertFalse((self.home / '.bashrc').exists())
 
     def test_available_shells_can_load_shared_config(self):
-        shells = [shell for shell in ['bash', 'zsh'] if shutil.which(shell)]
+        if os.name == 'nt':
+            # Windows' generic bash.exe may be a WSL launcher, not Git Bash.
+            git = shutil.which('git')
+            bash = Path(git).parent.parent / 'bin/bash.exe' if git else None
+            shells = [str(bash)] if bash and bash.is_file() else []
+        else:
+            shells = [shell for shell in ['bash', 'zsh'] if shutil.which(shell)]
         if not shells:
             self.skipTest('Bash/Zsh is not on PATH')
         self.assertEqual(self.run_setup('apply'), 0)
@@ -111,7 +117,7 @@ class InstallerTests(unittest.TestCase):
             command += '. "$HOME/.config/dotfiles/shell.sh"; test "$PATH" = "$before"'
             result = subprocess.run([shell, '-c', command], cwd=self.home,
                                     env=dict(os.environ, HOME=str(self.home)), capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.returncode, 0, f'{shell}: {result.stdout} {result.stderr}')
             self.assertIn('ls -l', result.stdout)
 
     @unittest.skipUnless(shutil.which('git'), 'Git is required for include validation')
