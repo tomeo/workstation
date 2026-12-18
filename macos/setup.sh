@@ -46,6 +46,9 @@ if [ "$mode" = plan ]; then
     if $apps; then
         echo 'VS Code: merge shared settings and install missing catalog extensions (with backups).'
     fi
+    if $dev; then
+        echo 'Claude Code: register Chrome DevTools MCP; install Herdr skill and selected user plugins (with backups).'
+    fi
     exit 0
 fi
 if [ -z "$brew_bin" ]; then
@@ -68,5 +71,8 @@ python3 "$root/macos/keyboard.py" apply
 if $apps; then
     npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
     node "$root/tools/vscode/setup.cjs" apply
+fi
+if $dev; then
+    python3 "$root/shared/claude_code.py" apply
 fi
 echo 'Open a new terminal. Git identity, SSH and application sign-in are separate steps in README.md.'

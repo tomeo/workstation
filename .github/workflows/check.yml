@@ -52,6 +52,7 @@ jobs:
           $failed = $false
           $files = @('bootstrap.ps1', 'windows/bootstrap.ps1', 'windows/scripts/configure-dotfiles.ps1', 'windows/scripts/check-drift.ps1')
           $files += Get-ChildItem windows/scripts/install-*.ps1 | ForEach-Object { $_.FullName }
+          $files += Get-ChildItem windows/scripts/configure-claude-*.ps1 | ForEach-Object { $_.FullName }
           foreach ($file in $files) {
             $errors = $null
             $tokens = $null

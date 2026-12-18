@@ -53,7 +53,7 @@ This foundation does not claim complete parity.
 | Hardware/OS | Verify macOS version, CPU architecture and application requirements |
 | Accounts | Establish SSH/Git identity and sign in to work/cloud applications separately |
 | Private workbench | Clone privately; review path portability before applying its installer |
-| Agent CLIs/MCP/skills | Review current official install methods and private instruction sources |
+| Agent CLIs/MCP/skills | Shared Claude Code MCP/Herdr skill/three-plugin setup implemented; verify native runtime/authentication; private workbench remains separate; see [Claude Code setup](claude-code.md) |
 | VS Code | Shared settings/46-extension installer implemented for both platforms; verify editor/fonts and Marketplace compatibility on target machines; see [VS Code setup](vscode.md) |
 | Herdr and panels | Verify supported macOS release, config location and provider portability |
 | VPN/remote desktop | Select approved vendor Mac clients; Windows clients are not copied |

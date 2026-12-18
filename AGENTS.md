@@ -12,6 +12,8 @@
 - Program choices belong in catalog/programs.json. Editor extensions belong in
   catalog/vscode-extensions.json. Never hand-edit generated package lists;
   run python tools/render_catalog.py and verify it with --check.
+- Claude Code integration choices belong in catalog/claude-code.json; shared
+  installation logic belongs in shared/claude_code.py.
 - Installer mechanics belong in windows/templates or platform bootstrap scripts,
   separate from desired software and platform package names.
 - legacy/2014 is historical reference only and must never be sourced or executed.
