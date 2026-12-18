@@ -116,7 +116,8 @@
           "manager": "brew",
           "kind": "formula",
           "package": "hashicorp/tap/terraform",
-          "tap": "hashicorp/tap"
+          "tap": "hashicorp/tap",
+          "tap_url": "git@github.com:hashicorp/homebrew-tap.git"
         }
       }
     },
@@ -305,7 +306,8 @@
           "manager": "brew",
           "kind": "formula",
           "package": "azure/functions/azure-functions-core-tools@4",
-          "tap": "azure/functions"
+          "tap": "azure/functions",
+          "tap_url": "git@github.com:Azure/homebrew-functions.git"
         }
       }
     },
@@ -715,10 +717,14 @@
           "detect_scoop": "mremoteng"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "brew",
+          "kind": "cask",
+          "package": "tomeo/workstation/mremotenxt",
+          "tap": "tomeo/workstation",
+          "tap_url": "git@github.com:tomeo/workstation.git"
         }
-      }
+      },
+      "notes": "macOS selects mRemoteNXT 0.10.0-beta through the reviewed Workstation cask. The release requires Apple Silicon and macOS 14+. Trial with a private copy of confCons.xml; real connection compatibility is not yet verified."
     },
     {
       "id": "winscp",

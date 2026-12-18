@@ -28,6 +28,7 @@ def validate(catalog, extensions):
         raise ValueError('Unsupported catalog version')
     seen = set()
     packages = set()
+    tap_sources = {}
     for program in catalog['programs']:
         if set(program) - {'id', 'name', 'group', 'platforms', 'notes'}:
             raise ValueError('Unknown program field')
@@ -47,7 +48,7 @@ def validate(catalog, extensions):
             if 'status' in target:
                 raise ValueError(f'Unknown platform status: {ident}')
             manager, package = target['manager'], target['package']
-            allowed = {'manager', 'package', 'kind', 'tap'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
+            allowed = {'manager', 'package', 'kind', 'tap', 'tap_url'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
             if set(target) - allowed:
                 raise ValueError(f'Unknown platform field: {ident}')
             if not TOKEN.fullmatch(package):
@@ -64,11 +65,17 @@ def validate(catalog, extensions):
                 if manager != 'brew' and 'kind' in target:
                     raise ValueError(f'Only Homebrew packages have a formula/cask kind: {ident}')
                 tap = target.get('tap')
+                tap_url = target.get('tap_url')
+                if tap_url is not None and (tap is None or not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', tap_url)):
+                    raise ValueError(f'Tap URLs must declare a tap and use GitHub SSH transport: {ident}')
                 if tap is not None:
                     if manager != 'brew' or not re.fullmatch(r'[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*', tap):
                         raise ValueError(f'Invalid Homebrew tap: {ident}')
                     if not package.startswith(tap + '/') or package.count('/') != 2:
                         raise ValueError(f'Package must belong to its declared tap: {ident}')
+                    if tap in tap_sources and tap_sources[tap] != tap_url:
+                        raise ValueError(f'Conflicting URLs for Homebrew tap: {tap}')
+                    tap_sources[tap] = tap_url
                 elif manager == 'brew' and '/' in package:
                     raise ValueError(f'Qualified Homebrew packages need an explicit tap: {ident}')
                 if manager == 'npm' and program['group'] == 'base':
@@ -136,9 +143,10 @@ def render(root=ROOT):
     outputs = {}
     for group in GROUPS:
         lines = [BANNER.rstrip()]
-        taps = sorted({p['platforms']['macos']['tap'] for p in programs
-                       if p['group'] == group and p['platforms']['macos'].get('tap')})
-        lines.extend(f'tap "{tap}"' for tap in taps)
+        taps = {p['platforms']['macos']['tap']: p['platforms']['macos'].get('tap_url') for p in programs
+                if p['group'] == group and p['platforms']['macos'].get('tap')}
+        for tap, url in sorted(taps.items()):
+            lines.append(f'tap "{tap}"' + (f', "{url}"' if url else ''))
         if any(p['group'] == group and p['platforms']['macos'].get('manager') == 'mas' for p in programs):
             # Provider prerequisite, selected only with a group containing store apps.
             lines.append('brew "mas"')

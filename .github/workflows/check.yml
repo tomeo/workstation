@@ -21,6 +21,17 @@ jobs:
       - name: Check Zsh syntax
         if: runner.os == 'macOS'
         run: zsh -n shared/shell.sh
+      - name: Check pinned mRemoteNXT cask syntax
+        if: runner.os == 'macOS'
+        run: ruby -c Casks/mremotenxt.rb
+      - name: Load mRemoteNXT cask from the reviewed checkout
+        if: runner.os == 'macOS'
+        run: |
+          brew tap tomeo/workstation "$PWD"
+          brew info --cask --json=v2 tomeo/workstation/mremotenxt
+      - name: Inspect pinned mRemoteNXT artifact without installation
+        if: runner.os == 'macOS'
+        run: python tools/check_mremotenxt_artifact.py
       - name: Preview macOS bootstrap in a temporary home
         if: runner.os == 'macOS'
         run: HOME="$(mktemp -d)" bash bootstrap.sh --apps --dev

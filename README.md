@@ -8,6 +8,7 @@ the original 2014 dotfiles. Both Git histories are retained.
 shared/         Portable shell helpers and Git defaults
 catalog/        Program choices, platform mappings and editor extensions
 tools/          Generate platform package lists from the catalog
+Casks/          Reviewed custom Homebrew cask definitions
 macos/          macOS setup and generated Homebrew package lists
 windows/        Windows setup, installer templates and generated package scripts
 legacy/2014/    Historical reference; never installed or executed
@@ -36,7 +37,8 @@ does not need Python to read its package list. Edit the catalog, then regenerate
 CI rejects stale output. Installation mechanics live in platform scripts/templates.
 See [the catalog structure](docs/program-catalog.md) for fields and boundaries.
 The [Mac package choices](docs/macos-package-choices.md) record version and vendor
-tap decisions; [four Windows-app alternatives](docs/mac-alternatives.md) remain proposals.
+tap decisions. [mRemoteNXT](docs/mremotenxt.md) is selected for Mac; three
+[Windows-app alternatives](docs/mac-alternatives.md) remain proposals.
 
 ## macOS
 

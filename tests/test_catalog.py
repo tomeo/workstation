@@ -97,9 +97,9 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
 
-    def test_only_four_windows_apps_remain_unmapped_on_mac(self):
+    def test_only_three_windows_apps_remain_unmapped_on_mac(self):
         pending = {p['name'] for p in self.data['programs'] if p['platforms']['macos'].get('status') == 'unmapped'}
-        self.assertEqual(pending, {'SumatraPDF', 'mRemoteNG', 'WinSCP', 'TreeSize Free'})
+        self.assertEqual(pending, {'SumatraPDF', 'WinSCP', 'TreeSize Free'})
 
     def test_vendor_taps_render_before_qualified_packages(self):
         dev = catalog.render()['macos/Brewfile.dev']
@@ -121,6 +121,22 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
         target['tap'] = 'hashicorp/tap; unsafe'
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data, self.extensions)
+
+    def test_mremotenxt_uses_the_workstation_ssh_tap(self):
+        apps = catalog.render()['macos/Brewfile.apps']
+        self.assertIn('tap "tomeo/workstation", "git@github.com:tomeo/workstation.git"', apps)
+        self.assertIn('cask "tomeo/workstation/mremotenxt"', apps)
+        self.assertLess(apps.index('tap "tomeo/workstation"'), apps.index('cask "tomeo/workstation/mremotenxt"'))
+
+    def test_custom_tap_url_requires_ssh_and_a_declared_tap(self):
+        target = next(p for p in self.data['programs'] if p['name'] == 'mRemoteNG')['platforms']['macos']
+        target['tap_url'] = 'https://github.com/tomeo/workstation.git'
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data, self.extensions)
+        target['tap_url'] = 'git@github.com:tomeo/workstation.git'
+        del target['tap']
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
 

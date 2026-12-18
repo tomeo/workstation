@@ -35,7 +35,11 @@ Do not treat an omitted/unreviewed Mac package as proof that no Mac version exis
 Vendor Homebrew entries declare a `tap` (for example `hashicorp/tap`) and a
 qualified package (`hashicorp/tap/terraform`). The renderer emits each tap once
 per group before its packages. Only Homebrew entries may carry a tap, and the
-package must belong to it. See [the selected Mac versions](macos-package-choices.md)
+package must belong to it. An optional `tap_url` supplies an explicit GitHub SSH
+remote; all references to the same tap must use the same URL. Workstation uses
+this for its own [pinned mRemoteNXT cask](mremotenxt.md) and vendor tap transport.
+Package choices remain in the catalog; custom package definitions live in Casks/.
+See [the selected Mac versions](macos-package-choices.md)
 and [proposed alternatives](mac-alternatives.md) for the remaining platform review.
 
 Use `{"status": "unmapped", "reason": "..."}` when an installation is not yet
