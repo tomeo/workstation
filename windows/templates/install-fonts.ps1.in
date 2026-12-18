@@ -1,0 +1,3 @@
+# Installs per-user fonts, preserving existing global installations.
+scoop bucket add nerd-fonts
+{{packages}}

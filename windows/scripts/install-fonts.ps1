@@ -1,7 +1,8 @@
-# Per-user font install, no elevation needed.
+# Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
+# Installs per-user fonts, preserving existing global installations.
 scoop bucket add nerd-fonts
-if (Test-Path "$env:ProgramData\scoop\apps\firacode-nf") {
-    Write-Host "firacode-nf is already installed globally, skipping"
+if (Test-Path "$env:ProgramData/scoop/apps/firacode-nf") {
+    Write-Host 'firacode-nf is already installed globally, skipping'
 } else {
-    scoop install firacode-nf
+    scoop install 'firacode-nf'
 }

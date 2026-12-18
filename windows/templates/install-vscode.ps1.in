@@ -1,0 +1,6 @@
+# Installs VS Code, its extensions and settings.
+{{packages}}
+
+{{extensions}}
+
+node "$PSScriptRoot/configure-vscode-settings.js"

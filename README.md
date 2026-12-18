@@ -6,8 +6,10 @@ the original 2014 dotfiles. Both Git histories are retained.
 
 ```text
 shared/         Portable shell helpers and Git defaults
-macos/          Homebrew packages and macOS setup
-windows/        Existing Windows scripts, applications and documentation
+catalog/        Program choices, platform mappings and editor extensions
+tools/          Generate platform package lists from the catalog
+macos/          macOS setup and generated Homebrew package lists
+windows/        Windows setup, installer templates and generated package scripts
 legacy/2014/    Historical reference; never installed or executed
 docs/           Migration decisions and remaining platform work
 setup.py        Preview, merge, back up and check managed files
@@ -15,6 +17,24 @@ setup.py        Preview, merge, back up and check managed files
 
 Private agent instructions, signatures and workflows stay in `tomeo/workbench`.
 No passwords, keys, tokens or sign-in sessions belong here.
+
+## Programs and installation sources
+
+Edit [the shared program catalog](catalog/programs.json) to choose software and
+its installation source on each OS. Browse [the generated program list](docs/programs.md)
+to compare Mac and Windows coverage. Homebrew is used on macOS; existing Windows
+choices use winget, Scoop and npm. VS Code extensions have a separate
+[catalog](catalog/vscode-extensions.json).
+
+```bash
+python tools/render_catalog.py          # Update platform lists and program overview
+python tools/render_catalog.py --check  # Verify that generated files match the catalog
+```
+
+Generated Brewfiles and Windows package scripts are committed so a fresh machine
+does not need Python to read its package list. Edit the catalog, then regenerate;
+CI rejects stale output. Installation mechanics live in platform scripts/templates.
+See [the catalog structure](docs/program-catalog.md) for fields and boundaries.
 
 ## macOS
 

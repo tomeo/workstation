@@ -1,0 +1,2 @@
+# Installs Node.js and global npm tools.
+{{packages}}

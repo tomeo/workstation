@@ -1,0 +1,923 @@
+{
+  "version": 1,
+  "programs": [
+    {
+      "id": "git",
+      "name": "Git",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "git",
+          "stage": "bootstrap"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "git"
+        }
+      }
+    },
+    {
+      "id": "sudo",
+      "name": "sudo",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "sudo",
+          "stage": "bootstrap"
+        },
+        "macos": {
+          "manager": "system",
+          "package": "sudo"
+        }
+      }
+    },
+    {
+      "id": "7-zip",
+      "name": "7-Zip",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "7zip",
+          "stage": "scoop"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "jq",
+      "name": "jq",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "jq",
+          "stage": "scoop"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "jq"
+        }
+      }
+    },
+    {
+      "id": "pandoc",
+      "name": "Pandoc",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "pandoc",
+          "stage": "scoop"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "pandoc"
+        }
+      }
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "go",
+          "stage": "scoop"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "go"
+        }
+      }
+    },
+    {
+      "id": "terraform",
+      "name": "Terraform",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "terraform",
+          "stage": "scoop"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "google-cloud-cli",
+      "name": "Google Cloud CLI",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "extras/gcloud",
+          "stage": "scoop"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      },
+      "notes": "Use Scoop on Windows; the previous setup also attempted the same Google Cloud SDK through winget."
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "postgresql",
+          "stage": "scoop"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "dbmate",
+      "name": "dbmate",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "dbmate",
+          "stage": "scoop"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "dbmate"
+        }
+      }
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "python",
+          "stage": "scoop"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "python"
+        }
+      }
+    },
+    {
+      "id": "python-3-12",
+      "name": "Python 3.12",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "versions/python312",
+          "stage": "scoop"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "bind-tools",
+      "name": "BIND tools",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "bind",
+          "stage": "scoop"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "telnet",
+      "name": "Telnet",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "telnet",
+          "stage": "scoop"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "nodejs-lts",
+          "stage": "node"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "node@24"
+        }
+      }
+    },
+    {
+      "id": "anthropic-ai-claude-code",
+      "name": "Claude Code",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "@anthropic-ai/claude-code",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "pnp-cli-microsoft365",
+      "name": "Microsoft 365 CLI",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "@pnp/cli-microsoft365",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "azure-functions-core-tools",
+      "name": "Azure Functions Core Tools",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "azure-functions-core-tools",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "azurite",
+      "name": "Azurite",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "azurite",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "diff-so-fancy",
+      "name": "diff-so-fancy",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "diff-so-fancy",
+          "stage": "node"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "diff-so-fancy"
+        }
+      }
+    },
+    {
+      "id": "elasticdump",
+      "name": "elasticdump",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "elasticdump",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "md-mermaid-to-pdf",
+      "name": "md-mermaid-to-pdf",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "md-mermaid-to-pdf",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "md-to-pdf",
+      "name": "md-to-pdf",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "md-to-pdf",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "playwright",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "pyright",
+      "name": "Pyright",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "pyright",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "typescript",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "typescript-language-server",
+      "name": "TypeScript language server",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "typescript-language-server",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "tailwindcss",
+      "name": "Tailwind CSS",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "tailwindcss",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "wrangler",
+      "name": "Wrangler",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "wrangler",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "yarn",
+      "name": "Yarn",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "yarn",
+          "stage": "node"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "vscode",
+          "stage": "vscode"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "visual-studio-code"
+        }
+      }
+    },
+    {
+      "id": "fira-code-nerd-font",
+      "name": "Fira Code Nerd Font",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "firacode-nf",
+          "stage": "fonts"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "font-fira-code-nerd-font"
+        }
+      }
+    },
+    {
+      "id": "google-chrome",
+      "name": "Google Chrome",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Google.Chrome",
+          "stage": "winget",
+          "detect_scoop": "googlechrome"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "google-chrome"
+        }
+      }
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "SlackTechnologies.Slack",
+          "stage": "winget",
+          "detect_scoop": "slack"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "slack"
+        }
+      }
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Spotify.Spotify",
+          "stage": "winget",
+          "detect_scoop": "spotify"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "spotify"
+        }
+      }
+    },
+    {
+      "id": "vlc",
+      "name": "VLC",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "VideoLAN.VLC",
+          "stage": "winget",
+          "detect_scoop": "vlc"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "vlc"
+        }
+      }
+    },
+    {
+      "id": "calibre",
+      "name": "Calibre",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "calibre.calibre",
+          "stage": "winget",
+          "detect_scoop": "calibre"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "calibre"
+        }
+      }
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Obsidian.Obsidian",
+          "stage": "winget",
+          "detect_scoop": "obsidian"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "obsidian"
+        }
+      }
+    },
+    {
+      "id": "sumatrapdf",
+      "name": "SumatraPDF",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "SumatraPDF.SumatraPDF",
+          "stage": "winget",
+          "detect_scoop": "sumatrapdf"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "pdfgear",
+      "name": "PDFgear",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "PDFgear.PDFgear",
+          "stage": "winget",
+          "detect_scoop": "pdfgear"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "dbeaver-community",
+      "name": "DBeaver Community",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "DBeaver.DBeaver.Community",
+          "stage": "winget",
+          "detect_scoop": "dbeaver"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "dbeaver-community"
+        }
+      }
+    },
+    {
+      "id": "mremoteng",
+      "name": "mRemoteNG",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "mRemoteNG.mRemoteNG",
+          "stage": "winget",
+          "detect_scoop": "mremoteng"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "winscp",
+      "name": "WinSCP",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "WinSCP.WinSCP",
+          "stage": "winget",
+          "detect_scoop": "winscp"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "treesize-free",
+      "name": "TreeSize Free",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "JAMSoftware.TreeSize.Free",
+          "stage": "winget",
+          "detect_scoop": "treesize-free"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Anthropic.Claude",
+          "stage": "winget"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "claude"
+        }
+      }
+    },
+    {
+      "id": "azure-vpn-client",
+      "name": "Azure VPN Client",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Microsoft.AzureVPNClient",
+          "stage": "winget"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "9NKSQGP7F2NH",
+          "stage": "winget",
+          "source": "msstore"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "whatsapp"
+        }
+      }
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "9PLM9XGG6VKS",
+          "stage": "winget",
+          "source": "msstore"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "chatgpt"
+        }
+      }
+    },
+    {
+      "id": "github-cli",
+      "name": "GitHub CLI",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "GitHub.cli",
+          "stage": "winget"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "gh"
+        }
+      }
+    },
+    {
+      "id": "azure-cli",
+      "name": "Azure CLI",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Microsoft.AzureCLI",
+          "stage": "winget"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "azure-cli"
+        }
+      }
+    },
+    {
+      "id": "dotnet-sdk-8",
+      "name": ".NET SDK 8",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Microsoft.DotNet.SDK.8",
+          "stage": "winget"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "dotnet-sdk-10",
+      "name": ".NET SDK 10",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Microsoft.DotNet.SDK.10",
+          "stage": "winget"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "cloudflared",
+      "name": "cloudflared",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Cloudflare.cloudflared",
+          "stage": "winget"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "cloudflared"
+        }
+      }
+    },
+    {
+      "id": "herdr-preview",
+      "name": "Herdr Preview",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "Herdr.Herdr.Preview",
+          "stage": "winget"
+        },
+        "macos": {
+          "status": "unmapped",
+          "reason": "Mac installation has not been selected; retained from the Windows setup."
+        }
+      }
+    },
+    {
+      "id": "ripgrep",
+      "name": "ripgrep",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "status": "unmapped",
+          "reason": "Not part of the previous Windows selection; installation is not enabled."
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "ripgrep"
+        }
+      }
+    }
+  ]
+}

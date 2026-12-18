@@ -7,6 +7,11 @@
 - Root entry points preview by default. Configuration apply must preserve
   unrelated user content, back up changes and be safe to repeat.
 - Keep Windows scripts under windows; keep portable configuration under shared.
+- Program choices belong in catalog/programs.json. Editor extensions belong in
+  catalog/vscode-extensions.json. Never hand-edit generated package lists;
+  run python tools/render_catalog.py and verify it with --check.
+- Installer mechanics belong in windows/templates or platform bootstrap scripts,
+  separate from desired software and platform package names.
 - legacy/2014 is historical reference only and must never be sourced or executed.
 - Do not run installation against the current user's home while developing.
 - Run python -B -m unittest discover -s tests -v and git diff --check.

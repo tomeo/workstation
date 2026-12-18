@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Render platform package lists from the shared program catalog."""
+import argparse
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+GROUPS = ('base', 'apps', 'dev')
+STAGES = {
+    'bootstrap': 'install-scoop', 'scoop': 'install-apps-scoop',
+    'winget': 'install-apps-winget', 'node': 'install-nodejs',
+    'vscode': 'install-vscode', 'fonts': 'install-fonts',
+}
+TOKEN = re.compile(r'^[A-Za-z0-9@][A-Za-z0-9@+._/:-]*$')
+BANNER = '# Generated from catalog/programs.json by tools/render_catalog.py; do not edit.\n'
+
+
+def load(root=ROOT):
+    catalog = json.loads((root / 'catalog/programs.json').read_text(encoding='utf-8'))
+    extensions = json.loads((root / 'catalog/vscode-extensions.json').read_text(encoding='utf-8'))
+    validate(catalog, extensions)
+    return catalog, extensions
+
+
+def validate(catalog, extensions):
+    if catalog.get('version') != 1 or extensions.get('version') != 1:
+        raise ValueError('Unsupported catalog version')
+    seen = set()
+    packages = set()
+    for program in catalog['programs']:
+        if set(program) - {'id', 'name', 'group', 'platforms', 'notes'}:
+            raise ValueError('Unknown program field')
+        ident = program['id']
+        if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', ident) or ident in seen:
+            raise ValueError(f'Invalid or duplicate program ID: {ident}')
+        seen.add(ident)
+        if program['group'] not in GROUPS or not program['name'].strip():
+            raise ValueError(f'Invalid name/group: {ident}')
+        if set(program['platforms']) != {'windows', 'macos'}:
+            raise ValueError(f'Both platform decisions are required: {ident}')
+        for platform, target in program['platforms'].items():
+            if target.get('status') == 'unmapped':
+                if not target.get('reason') or set(target) != {'status', 'reason'}:
+                    raise ValueError(f'Unmapped platform needs a reason and no package: {ident}')
+                continue
+            if 'status' in target:
+                raise ValueError(f'Unknown platform status: {ident}')
+            manager, package = target['manager'], target['package']
+            allowed = {'manager', 'package', 'kind'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
+            if set(target) - allowed:
+                raise ValueError(f'Unknown platform field: {ident}')
+            if not TOKEN.fullmatch(package):
+                raise ValueError(f'Invalid package token: {ident}')
+            key = (platform, manager, package)
+            if key in packages:
+                raise ValueError(f'Duplicate platform package: {key}')
+            packages.add(key)
+            if platform == 'macos':
+                if manager not in {'brew', 'system'}:
+                    raise ValueError(f'Unsupported macOS manager: {manager}')
+                if manager == 'brew' and target.get('kind') not in {'formula', 'cask'}:
+                    raise ValueError(f'Homebrew package needs formula/cask kind: {ident}')
+            else:
+                stage = target.get('stage')
+                if stage not in STAGES or manager not in {'scoop', 'winget', 'npm'}:
+                    raise ValueError(f'Unsupported Windows manager/stage: {ident}')
+                if (manager == 'winget') != (stage == 'winget') or (manager == 'npm' and stage != 'node'):
+                    raise ValueError(f'Incompatible Windows manager/stage: {ident}')
+                for field in ('source', 'detect_scoop'):
+                    if field in target and not TOKEN.fullmatch(target[field]):
+                        raise ValueError(f'Invalid {field}: {ident}')
+    if extensions.get('platforms') != ['windows']:
+        raise ValueError('Extension consumers are currently Windows-only; review before expanding')
+    if len(set(extensions['extensions'])) != len(extensions['extensions']):
+        raise ValueError('Duplicate VS Code extension')
+    for extension in extensions['extensions']:
+        if not TOKEN.fullmatch(extension):
+            raise ValueError(f'Invalid extension ID: {extension}')
+
+
+def ps(value):
+    return "'" + value.replace("'", "''") + "'"
+
+
+def windows_command(target):
+    package = ps(target['package'])
+    manager = target['manager']
+    if manager == 'scoop':
+        return f'scoop install {package}'
+    if manager == 'npm':
+        return f'npm i -g {package}'
+    command = f'Install-App {package}'
+    if target.get('detect_scoop'):
+        command += ' -ScoopName ' + ps(target['detect_scoop'])
+    if target.get('source'):
+        command += ' -Source ' + ps(target['source'])
+    return command
+
+
+def display(target):
+    if target.get('status') == 'unmapped':
+        return 'Pending: ' + target['reason']
+    if target['manager'] == 'system':
+        return 'Provided by the operating system'
+    source = target['manager']
+    if target.get('kind') == 'cask':
+        source += ' cask'
+    if target.get('source'):
+        source += '/' + target['source']
+    return f"{source}: `{target['package']}`"
+
+
+def render(root=ROOT):
+    catalog, extensions = load(root)
+    programs = catalog['programs']
+    outputs = {}
+    for group in GROUPS:
+        lines = [BANNER.rstrip()]
+        for program in programs:
+            target = program['platforms']['macos']
+            if program['group'] == group and target.get('manager') == 'brew':
+                kind = 'brew' if target['kind'] == 'formula' else 'cask'
+                lines.append(f'{kind} "{target["package"]}"')
+        filename = 'Brewfile' if group == 'base' else f'Brewfile.{group}'
+        outputs[f'macos/{filename}'] = '\n'.join(lines) + '\n'
+    for stage, filename in STAGES.items():
+        commands = []
+        stage_programs = sorted(programs, key=lambda p: p['platforms']['windows'].get('manager') == 'npm')
+        for program in stage_programs:
+            target = program['platforms']['windows']
+            if target.get('stage') != stage:
+                continue
+            command = windows_command(target)
+            if stage == 'fonts':
+                package = target['package']
+                command = f'''if (Test-Path "$env:ProgramData/scoop/apps/{package}") {{
+    Write-Host '{package} is already installed globally, skipping'
+}} else {{
+    {command}
+}}'''
+            commands.append(command)
+        if stage == 'vscode':
+            # The settings writer uses Node even when this script runs alone.
+            node = next(p for p in programs if p['id'] == 'nodejs')
+            commands.append(windows_command(node['platforms']['windows']))
+        template = (root / f'windows/templates/{filename}.ps1.in').read_text(encoding='utf-8')
+        content = template.replace('{{packages}}', '\n'.join(commands))
+        content = content.replace('{{extensions}}', '\n'.join(
+            'code --install-extension ' + ps(ext) for ext in extensions['extensions']))
+        if '{{' in content:
+            raise ValueError(f'Unresolved template placeholder: {filename}')
+        outputs[f'windows/scripts/{filename}.ps1'] = BANNER + content
+    lines = ['# Programs', '',
+             'Generated from `catalog/programs.json`; edit that source and run',
+             '`python tools/render_catalog.py`. Pending means no installation is enabled',
+             'on that platform; it does not mean the program is unavailable.', '']
+    for group in GROUPS:
+        lines += [f'## {group.title()}', '', '| Program | macOS | Windows |', '| --- | --- | --- |']
+        for program in programs:
+            if program['group'] != group:
+                continue
+            targets = program['platforms']
+            cells = [program['name'], display(targets['macos']), display(targets['windows'])]
+            lines.append('| ' + ' | '.join(cell.replace('|', '\\|').replace('\n', ' ') for cell in cells) + ' |')
+        lines.append('')
+    notes = [f"- **{p['name']}:** {p['notes']}" for p in programs if p.get('notes')]
+    if notes:
+        lines += ['## Notes', '', *notes, '']
+    lines += ['## VS Code extensions', '',
+              f"{len(extensions['extensions'])} extension IDs are maintained in",
+              '`catalog/vscode-extensions.json`. The existing Windows installer consumes',
+              'this list. macOS extension installation remains a separate review.', '']
+    outputs['docs/programs.md'] = '\n'.join(lines)
+    return outputs
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Fail if generated files are stale; write nothing')
+    args = parser.parse_args(argv)
+    try:
+        outputs = render()
+        stale = []
+        for name, content in outputs.items():
+            path = ROOT / name
+            existing = path.read_text(encoding='utf-8') if path.exists() else None
+            if existing == content:
+                continue
+            stale.append(name)
+            if not args.check:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding='utf-8', newline='\n')
+            print(('STALE ' if args.check else 'WROTE ') + name)
+        return 1 if args.check and stale else 0
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        parser.exit(2, f'Invalid program catalog: {error}\n')
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

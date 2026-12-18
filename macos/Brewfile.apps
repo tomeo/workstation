@@ -1,4 +1,6 @@
-# Mac equivalents of currently configured Windows applications.
+# Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
+cask "visual-studio-code"
+cask "font-fira-code-nerd-font"
 cask "google-chrome"
 cask "slack"
 cask "spotify"
@@ -7,7 +9,5 @@ cask "calibre"
 cask "obsidian"
 cask "dbeaver-community"
 cask "claude"
-cask "chatgpt"
 cask "whatsapp"
-cask "visual-studio-code"
-cask "font-fira-code-nerd-font"
+cask "chatgpt"
