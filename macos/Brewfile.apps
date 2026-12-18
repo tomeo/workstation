@@ -1,4 +1,5 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
+brew "mas"
 cask "visual-studio-code"
 cask "font-fira-code-nerd-font"
 cask "google-chrome"
@@ -7,7 +8,9 @@ cask "spotify"
 cask "vlc"
 cask "calibre"
 cask "obsidian"
+mas 'PDFgear', id: 6469021132
 cask "dbeaver-community"
 cask "claude"
+mas 'Azure VPN Client', id: 1553936137
 cask "whatsapp"
 cask "chatgpt"

@@ -118,6 +118,31 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
 
+    def test_selected_store_apps_render_with_one_mas_prerequisite(self):
+        outputs = catalog.render()
+        apps = outputs['macos/Brewfile.apps']
+        self.assertEqual(apps.count('brew "mas"'), 1)
+        self.assertIn("mas 'PDFgear', id: 6469021132", apps)
+        self.assertIn("mas 'Azure VPN Client', id: 1553936137", apps)
+        self.assertNotIn('brew "mas"', outputs['macos/Brewfile'])
+        self.assertNotIn('brew "mas"', outputs['macos/Brewfile.dev'])
+        self.assertLess(apps.index('brew "mas"'), apps.index("mas '"))
+
+    def test_store_ids_must_be_positive_numbers(self):
+        program = next(p for p in self.data['programs'] if p['name'] == 'PDFgear')
+        for invalid in ['0', '-1', '123.0', 'pdfgear', '00123']:
+            with self.subTest(value=invalid):
+                program['platforms']['macos']['package'] = invalid
+                with self.assertRaises(ValueError):
+                    catalog.validate(self.data, self.extensions)
+
+    def test_store_display_name_is_literal_ruby(self):
+        def change(data):
+            program = next(p for p in data['programs'] if p['name'] == 'PDFgear')
+            program['name'] = "An app's #{name}"
+        apps = self.render_modified(change)['macos/Brewfile.apps']
+        self.assertIn("mas 'An app\\'s #{name}', id: 6469021132", apps)
+
     def test_check_reports_stale_output_without_writing(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

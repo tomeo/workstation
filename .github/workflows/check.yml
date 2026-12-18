@@ -24,9 +24,11 @@ jobs:
       - name: Preview macOS bootstrap in a temporary home
         if: runner.os == 'macOS'
         run: HOME="$(mktemp -d)" bash bootstrap.sh --apps --dev
-      - name: Parse macOS dev package declarations
+      - name: Parse macOS package declarations
         if: runner.os == 'macOS'
-        run: brew bundle list --all --file=macos/Brewfile.dev
+        run: |
+          brew bundle list --all --file=macos/Brewfile.apps
+          brew bundle list --all --file=macos/Brewfile.dev
       - name: Check PowerShell syntax
         shell: pwsh
         run: |

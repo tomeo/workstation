@@ -661,8 +661,8 @@
           "detect_scoop": "pdfgear"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "mas",
+          "package": "6469021132"
         }
       }
     },
@@ -763,8 +763,8 @@
           "stage": "winget"
         },
         "macos": {
-          "status": "unmapped",
-          "reason": "Mac installation has not been selected; retained from the Windows setup."
+          "manager": "mas",
+          "package": "1553936137"
         }
       }
     },

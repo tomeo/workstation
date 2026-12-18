@@ -28,7 +28,7 @@ Do not treat an omitted/unreviewed Mac package as proof that no Mac version exis
 | id | Stable logical program name, independent of package source |
 | name | Human-readable program name |
 | group | base, apps or dev |
-| platforms.macos | Homebrew formula/cask, npm tool, OS-provided tool or explicit pending decision |
+| platforms.macos | Homebrew formula/cask, npm tool, mas app, OS-provided tool or explicit pending decision |
 | platforms.windows | Scoop, winget or npm mapping, or explicit pending decision |
 | notes | Optional reason for an important package/source choice |
 
@@ -59,7 +59,10 @@ sudo or change to the user's npm prefix configuration.
 Tommy selected Microsoft 365 CLI, elasticdump, md-mermaid-to-pdf, md-to-pdf and
 Playwright for npm on macOS on 2026-12-18. They follow the existing `--dev`
 selection. [Mac App Store CLI options](mac-app-store.md) are documented
-separately; the two store apps are still pending installation choices.
+separately. Tommy also selected PDFgear and Azure VPN Client through mas on
+2026-12-18. These use `manager: mas` and a positive numeric app ID in `package`.
+The renderer adds the mas tool prerequisite to their group and generates the
+App Store declarations. Both apps follow the existing `--apps` selection.
 
 Run `python tools/render_catalog.py` after catalog/template changes. It creates:
 

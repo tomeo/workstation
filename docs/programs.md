@@ -29,13 +29,13 @@ on that platform; it does not mean the program is unavailable.
 | Calibre | brew cask: `calibre` | winget: `calibre.calibre` |
 | Obsidian | brew cask: `obsidian` | winget: `Obsidian.Obsidian` |
 | SumatraPDF | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `SumatraPDF.SumatraPDF` |
-| PDFgear | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `PDFgear.PDFgear` |
+| PDFgear | mas: `6469021132` | winget: `PDFgear.PDFgear` |
 | DBeaver Community | brew cask: `dbeaver-community` | winget: `DBeaver.DBeaver.Community` |
 | mRemoteNG | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `mRemoteNG.mRemoteNG` |
 | WinSCP | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `WinSCP.WinSCP` |
 | TreeSize Free | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `JAMSoftware.TreeSize.Free` |
 | Claude | brew cask: `claude` | winget: `Anthropic.Claude` |
-| Azure VPN Client | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `Microsoft.AzureVPNClient` |
+| Azure VPN Client | mas: `1553936137` | winget: `Microsoft.AzureVPNClient` |
 | WhatsApp | brew cask: `whatsapp` | winget/msstore: `9NKSQGP7F2NH` |
 | ChatGPT | brew cask: `chatgpt` | winget/msstore: `9PLM9XGG6VKS` |
 
