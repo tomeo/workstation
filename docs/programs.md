@@ -43,40 +43,43 @@ on that platform; it does not mean the program is unavailable.
 
 | Program | macOS | Windows |
 | --- | --- | --- |
-| 7-Zip | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `7zip` |
+| 7-Zip | brew: `sevenzip` | scoop: `7zip` |
 | Pandoc | brew: `pandoc` | scoop: `pandoc` |
 | Go | brew: `go` | scoop: `go` |
-| Terraform | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `terraform` |
-| Google Cloud CLI | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `extras/gcloud` |
-| PostgreSQL | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `postgresql` |
+| Terraform | brew: `hashicorp/tap/terraform` | scoop: `terraform` |
+| Google Cloud CLI | brew cask: `gcloud-cli` | scoop: `extras/gcloud` |
+| PostgreSQL | brew: `postgresql@19` | scoop: `postgresql` |
 | dbmate | brew: `dbmate` | scoop: `dbmate` |
-| Python 3.12 | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `versions/python312` |
-| BIND tools | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `bind` |
-| Telnet | Pending: Mac installation has not been selected; retained from the Windows setup. | scoop: `telnet` |
-| Claude Code | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `@anthropic-ai/claude-code` |
+| Python 3.12 | brew: `python@3.12` | scoop: `versions/python312` |
+| BIND tools | brew: `bind` | scoop: `bind` |
+| Telnet | brew: `telnet` | scoop: `telnet` |
+| Claude Code | brew cask: `claude-code` | npm: `@anthropic-ai/claude-code` |
 | Microsoft 365 CLI | npm: `@pnp/cli-microsoft365` | npm: `@pnp/cli-microsoft365` |
-| Azure Functions Core Tools | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `azure-functions-core-tools` |
-| Azurite | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `azurite` |
+| Azure Functions Core Tools | brew: `azure/functions/azure-functions-core-tools@4` | npm: `azure-functions-core-tools` |
+| Azurite | brew: `azurite` | npm: `azurite` |
 | diff-so-fancy | brew: `diff-so-fancy` | npm: `diff-so-fancy` |
 | elasticdump | npm: `elasticdump` | npm: `elasticdump` |
 | md-mermaid-to-pdf | npm: `md-mermaid-to-pdf` | npm: `md-mermaid-to-pdf` |
 | md-to-pdf | npm: `md-to-pdf` | npm: `md-to-pdf` |
 | Playwright | npm: `playwright` | npm: `playwright` |
-| Pyright | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `pyright` |
-| TypeScript | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `typescript` |
-| TypeScript language server | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `typescript-language-server` |
-| Tailwind CSS | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `tailwindcss` |
-| Wrangler | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `wrangler` |
-| Yarn | Pending: Mac installation has not been selected; retained from the Windows setup. | npm: `yarn` |
+| Pyright | brew: `pyright` | npm: `pyright` |
+| TypeScript | brew: `typescript` | npm: `typescript` |
+| TypeScript language server | brew: `typescript-language-server` | npm: `typescript-language-server` |
+| Tailwind CSS | brew: `tailwindcss` | npm: `tailwindcss` |
+| Wrangler | brew: `wrangler` | npm: `wrangler` |
+| Yarn | brew: `yarn` | npm: `yarn` |
 | Azure CLI | brew cask: `azure-cli` | winget: `Microsoft.AzureCLI` |
-| .NET SDK 8 | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `Microsoft.DotNet.SDK.8` |
-| .NET SDK 10 | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `Microsoft.DotNet.SDK.10` |
+| .NET SDK 8 | brew cask: `dotnet-sdk@8` | winget: `Microsoft.DotNet.SDK.8` |
+| .NET SDK 10 | brew cask: `dotnet-sdk@10` | winget: `Microsoft.DotNet.SDK.10` |
 | cloudflared | brew: `cloudflared` | winget: `Cloudflare.cloudflared` |
-| Herdr Preview | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `Herdr.Herdr.Preview` |
+| Herdr Preview | brew: `herdr` | winget: `Herdr.Herdr.Preview` |
 
 ## Notes
 
 - **Google Cloud CLI:** Use Scoop on Windows; the previous setup also attempted the same Google Cloud SDK through winget.
+- **PostgreSQL:** macOS selects PostgreSQL major 19. Installing the formula can initialize a local cluster; this setup does not start a database service or migrate existing databases.
+- **.NET SDK 8:** Legacy SDK retained for compatibility with the existing Windows selection. Homebrew marks the Mac cask deprecated; do not treat it as the default for new projects.
+- **Herdr Preview:** Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.
 
 ## VS Code extensions
 

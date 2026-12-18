@@ -35,6 +35,8 @@ Generated Brewfiles and Windows package scripts are committed so a fresh machine
 does not need Python to read its package list. Edit the catalog, then regenerate;
 CI rejects stale output. Installation mechanics live in platform scripts/templates.
 See [the catalog structure](docs/program-catalog.md) for fields and boundaries.
+The [Mac package choices](docs/macos-package-choices.md) record version and vendor
+tap decisions; [four Windows-app alternatives](docs/mac-alternatives.md) remain proposals.
 
 ## macOS
 
