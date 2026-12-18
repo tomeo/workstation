@@ -1,0 +1,156 @@
+{
+    "$help": "https://aka.ms/terminal-documentation",
+    "$schema": "https://aka.ms/terminal-profiles-schema",
+    "actions": 
+    [
+        {
+            "command": 
+            {
+                "action": "copy",
+                "singleLine": false
+            },
+            "id": "User.copy.644BA8F2",
+            "keys": "ctrl+c"
+        },
+        {
+            "command": "paste",
+            "id": "User.paste",
+            "keys": "ctrl+v"
+        },
+        {
+            "command": "find",
+            "id": "User.find",
+            "keys": "ctrl+shift+f"
+        },
+        {
+            "command": 
+            {
+                "action": "splitPane",
+                "split": "auto",
+                "splitMode": "duplicate"
+            },
+            "id": "User.splitPane.A6751878",
+            "keys": "alt+shift+d"
+        }
+    ],
+    "copyFormatting": "none",
+    "copyOnSelect": true,
+    "defaultProfile": "{00000000-0000-0000-ba88-000000000002}",
+    "newTabMenu": 
+    [
+        {
+            "type": "remainingProfiles"
+        }
+    ],
+    "profiles": 
+    {
+        "defaults": {},
+        "list": 
+        [
+            {
+                "backgroundImageAlignment": "top",
+                "backgroundImageOpacity": 0.1,
+                "backgroundImageStretchMode": "uniformToFill",
+                "closeOnExit": "always",
+                "colorScheme": "GitBash",
+                "commandline": "%USERPROFILE%\\scoop\\apps\\git\\current\\bin\\bash.exe -i -l",
+                "cursorColor": "#FFFFFF",
+                "cursorShape": "vintage",
+                "font": 
+                {
+                    "face": "FiraCode Nerd Font",
+                    "size": 8
+                },
+                "guid": "{00000000-0000-0000-ba88-000000000002}",
+                "historySize": 9001,
+                "name": "Power-Kjell",
+                "opacity": 100,
+                "padding": "0, 0, 0, 0",
+                "snapOnInput": true,
+                "startingDirectory": "%USERPROFILE%\\code",
+                "suppressApplicationTitle": true,
+                "tabTitle": "Power-Kjell",
+                "useAcrylic": false
+            },
+            {
+                "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
+                "hidden": false,
+                "name": "Windows PowerShell"
+            },
+            {
+                "guid": "{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
+                "hidden": false,
+                "name": "Command Prompt"
+            },
+            {
+                "guid": "{b453ae62-4e3d-5e58-b989-0a998ec441b8}",
+                "hidden": false,
+                "name": "Azure Cloud Shell",
+                "source": "Windows.Terminal.Azure"
+            },
+            {
+                "guid": "{4aa399e8-cb82-5bcd-8ae9-77cac7a1a6e6}",
+                "hidden": false,
+                "name": "Developer Command Prompt for VS 2022 (3)",
+                "source": "Windows.Terminal.VisualStudio"
+            },
+            {
+                "guid": "{1d6fd1b3-afde-55cd-a3b2-378dac02d5c0}",
+                "hidden": false,
+                "name": "Developer PowerShell for VS 2022 (3)",
+                "source": "Windows.Terminal.VisualStudio"
+            },
+            {
+                "guid": "{2ec43b02-0b6d-5037-9f93-e499d40c5a23}",
+                "hidden": true,
+                "name": "Developer Command Prompt for VS 2022 (2)",
+                "source": "Windows.Terminal.VisualStudio"
+            },
+            {
+                "guid": "{1ee69067-a9bc-5fdf-a723-96748ffba8de}",
+                "hidden": true,
+                "name": "Developer PowerShell for VS 2022 (2)",
+                "source": "Windows.Terminal.VisualStudio"
+            },
+            {
+                "guid": "{b5ac82e2-37aa-52f2-af00-9236724cfdfe}",
+                "hidden": true,
+                "name": "Developer Command Prompt for VS 2019",
+                "source": "Windows.Terminal.VisualStudio"
+            },
+            {
+                "guid": "{eaf86e7e-bcb2-5ea0-ac60-42ea4adfd962}",
+                "hidden": true,
+                "name": "Developer PowerShell for VS 2019",
+                "source": "Windows.Terminal.VisualStudio"
+            }
+        ]
+    },
+    "schemes": 
+    [
+        {
+            "background": "#002B36",
+            "black": "#0C0C0C",
+            "blue": "#6060FF",
+            "brightBlack": "#767676",
+            "brightBlue": "#3B78FF",
+            "brightCyan": "#61D6D6",
+            "brightGreen": "#16C60C",
+            "brightPurple": "#B4009E",
+            "brightRed": "#E74856",
+            "brightWhite": "#F2F2F2",
+            "brightYellow": "#F9F1A5",
+            "cursorColor": "#FFFFFF",
+            "cyan": "#3A96DD",
+            "foreground": "#BFBFBF",
+            "green": "#00A400",
+            "name": "GitBash",
+            "purple": "#BF00BF",
+            "red": "#CD5C5C",
+            "selectionBackground": "#FFFFFF",
+            "white": "#FFFFFF",
+            "yellow": "#BFBF00"
+        }
+    ],
+    "themes": []
+}

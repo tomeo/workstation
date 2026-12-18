@@ -1,0 +1,59 @@
+id = "tomeo.webar"
+name = "webar"
+version = "0.7.0"
+min_herdr_version = "0.7.0"
+description = "Compact Outlook meetings, Site Watch URL, Vartex Pulse, open PR, active project and on/offboarding panels"
+platforms = ["windows"]
+
+[[panes]]
+id = "today"
+title = "Meetings"
+placement = "split"
+command = ["python", "panel.py"]
+
+[[panes]]
+id = "sites"
+title = "Site Watch"
+placement = "split"
+command = ["python", "site_watch.py"]
+
+[[panes]]
+id = "pulse"
+title = "Vartex Pulse"
+placement = "split"
+command = ["python", "pulse.py"]
+
+[[panes]]
+id = "prs"
+title = "PRs"
+placement = "split"
+command = ["python", "pulls.py"]
+
+[[panes]]
+id = "projects"
+title = "Projects"
+placement = "split"
+command = ["python", "projects.py"]
+
+[[panes]]
+id = "boarding"
+title = "On/Offboarding"
+placement = "split"
+command = ["python", "boarding.py"]
+
+[[startup]]
+command = ["python", "follow.py"]
+
+[[events]]
+on = "workspace.focused"
+command = ["python", "follow.py"]
+
+[[events]]
+on = "tab.focused"
+command = ["python", "follow.py"]
+
+[[actions]]
+id = "ensure"
+title = "Show information panels"
+contexts = ["workspace"]
+command = ["python", "follow.py"]

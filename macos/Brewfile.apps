@@ -1,0 +1,13 @@
+# Mac equivalents of currently configured Windows applications.
+cask "google-chrome"
+cask "slack"
+cask "spotify"
+cask "vlc"
+cask "calibre"
+cask "obsidian"
+cask "dbeaver-community"
+cask "claude"
+cask "chatgpt"
+cask "whatsapp"
+cask "visual-studio-code"
+cask "font-fira-code-nerd-font"

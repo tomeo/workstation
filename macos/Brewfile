@@ -1,0 +1,7 @@
+# Small foundation; additional applications are explicitly opt-in.
+brew "git"
+brew "gh"
+brew "python"
+brew "node@24"
+brew "jq"
+brew "ripgrep"
