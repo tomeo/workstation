@@ -21,7 +21,8 @@ class MacBootstrapTests(unittest.TestCase):
             scripts = {
                 commands / 'uname': '#!/bin/sh\necho Darwin\n',
                 commands / 'python3': '#!/bin/sh\ncase "$1" in\n */macos/keyboard.py) echo keyboard-apply >> "$CALL_LOG" ;;\n *) echo config-apply >> "$CALL_LOG" ;;\nesac\n',
-                node / 'bin/npm': '#!/bin/sh\nexit 0\n',
+                node / 'bin/npm': '#!/bin/sh\necho vscode-dependencies >> "$CALL_LOG"\n',
+                node / 'bin/node': '#!/bin/sh\ncase "$*" in\n *tools/vscode/setup.cjs\\ apply) echo vscode-apply >> "$CALL_LOG" ;;\n *) exit 7 ;;\nesac\n',
                 commands / 'brew': '''#!/bin/sh
 case "$1" in
   shellenv) exit 0 ;;
@@ -51,7 +52,17 @@ esac
             self.assertTrue(calls[1].endswith('/macos/Brewfile.dev'))
             self.assertEqual(calls[2], 'config-apply')
             self.assertEqual(calls[3], 'keyboard-apply')
+            self.assertEqual(len(calls), 4, 'VS Code must stay optional without --apps')
             self.assertFalse((home / '.gitconfig').exists())
+            log.unlink()
+            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apply', '--apps', '--dev'],
+                                    env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            calls = log.read_text().splitlines()
+            self.assertTrue(calls[0].endswith('/macos/Brewfile'))
+            self.assertTrue(calls[1].endswith('/macos/Brewfile.apps'))
+            self.assertTrue(calls[2].endswith('/macos/Brewfile.dev'))
+            self.assertEqual(calls[3:], ['config-apply', 'keyboard-apply', 'vscode-dependencies', 'vscode-apply'])
 
 
 if __name__ == '__main__':

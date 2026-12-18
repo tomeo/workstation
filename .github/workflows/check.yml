@@ -12,6 +12,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix tools/vscode --ignore-scripts --no-audit --no-fund
+      - run: node --test tools/vscode/setup.test.cjs
       - run: python -B -m unittest discover -s tests -v
       - run: python tools/render_catalog.py --check
       - run: git diff --check

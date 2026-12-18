@@ -54,7 +54,7 @@ This foundation does not claim complete parity.
 | Accounts | Establish SSH/Git identity and sign in to work/cloud applications separately |
 | Private workbench | Clone privately; review path portability before applying its installer |
 | Agent CLIs/MCP/skills | Review current official install methods and private instruction sources |
-| VS Code | Review extensions/settings before porting the large Windows list; app install is available |
+| VS Code | Shared settings/46-extension installer implemented for both platforms; verify editor/fonts and Marketplace compatibility on target machines; see [VS Code setup](vscode.md) |
 | Herdr and panels | Verify supported macOS release, config location and provider portability |
 | VPN/remote desktop | Select approved vendor Mac clients; Windows clients are not copied |
 | .NET/PostgreSQL/Terraform/Google Cloud | Select required versions and official package sources |

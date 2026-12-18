@@ -43,6 +43,9 @@ if [ "$mode" = plan ]; then
     else
         echo 'Python 3.10+ is needed for the detailed file preview (installed by the base Brewfile).'
     fi
+    if $apps; then
+        echo 'VS Code: merge shared settings and install missing catalog extensions (with backups).'
+    fi
     exit 0
 fi
 if [ -z "$brew_bin" ]; then
@@ -62,4 +65,8 @@ done
 # Shared shell configuration exposes keg-only Node 24 to future shells.
 python3 "$root/setup.py" apply --platform macos
 python3 "$root/macos/keyboard.py" apply
+if $apps; then
+    npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
+    node "$root/tools/vscode/setup.cjs" apply
+fi
 echo 'Open a new terminal. Git identity, SSH and application sign-in are separate steps in README.md.'

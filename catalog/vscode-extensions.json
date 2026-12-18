@@ -1,7 +1,8 @@
 {
   "version": 1,
   "platforms": [
-    "windows"
+    "windows",
+    "macos"
   ],
   "extensions": [
     "adamhartford.vscode-base64",
@@ -44,7 +45,6 @@
     "ms-azuretools.vscode-azurefunctions",
     "ms-azuretools.vscode-azureresourcegroups",
     "ms-azuretools.vscode-containers",
-    "ms-azuretools.vscode-docker",
     "jakebecker.elixir-ls",
     "james-yu.latex-workshop",
     "neilding.language-liquid",

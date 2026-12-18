@@ -66,6 +66,8 @@ With `--dev`, the five selected npm tools are installed globally through npm
 using Bundle's npm entries after the base Node installation.
 With `--apps`, PDFgear and Azure VPN Client are installed through mas. App Store
 sign-in and authentication may be required; see [App Store setup](docs/mac-app-store.md).
+The same flag also applies [shared VS Code settings and extensions](docs/vscode.md),
+with backups and preservation of unrelated settings.
 Preview optional lists with `bash bootstrap.sh --apps --dev`.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 Mac setup also maps Caps Lock to left Control using native hidutil and a user

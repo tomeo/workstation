@@ -84,6 +84,6 @@ on that platform; it does not mean the program is unavailable.
 
 ## VS Code extensions
 
-47 extension IDs are maintained in
-`catalog/vscode-extensions.json`. The existing Windows installer consumes
-this list. macOS extension installation remains a separate review.
+46 extension IDs are maintained in
+`catalog/vscode-extensions.json`. Both platform installers consume
+this list through `tools/vscode/setup.cjs`; see [VS Code setup](vscode.md).

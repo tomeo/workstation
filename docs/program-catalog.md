@@ -90,8 +90,8 @@ base package list before Python has been installed on a new computer.
 Application settings, account sign-in, shell configuration and OS preferences
 remain separate from the catalog. For example, the VS Code package belongs here,
 its extension IDs live in `catalog/vscode-extensions.json`, and editor settings
-remain in the existing configuration writer. Extensions currently have a Windows
-consumer; a Mac consumer requires a separate review.
+live in `shared/vscode-settings.json`. Both platforms use the same merging writer
+and extension installer; see [VS Code setup](vscode.md).
 
 ## Scope of the structure change, 2026-12-18
 

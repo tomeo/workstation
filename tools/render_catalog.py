@@ -93,8 +93,8 @@ def validate(catalog, extensions):
                 for field in ('source', 'detect_scoop'):
                     if field in target and not TOKEN.fullmatch(target[field]):
                         raise ValueError(f'Invalid {field}: {ident}')
-    if extensions.get('platforms') != ['windows']:
-        raise ValueError('Extension consumers are currently Windows-only; review before expanding')
+    if extensions.get('platforms') != ['windows', 'macos']:
+        raise ValueError('VS Code extensions must cover Windows and macOS')
     if len(set(extensions['extensions'])) != len(extensions['extensions']):
         raise ValueError('Duplicate VS Code extension')
     for extension in extensions['extensions']:
@@ -187,8 +187,6 @@ def render(root=ROOT):
             commands.append(windows_command(node['platforms']['windows']))
         template = (root / f'windows/templates/{filename}.ps1.in').read_text(encoding='utf-8')
         content = template.replace('{{packages}}', '\n'.join(commands))
-        content = content.replace('{{extensions}}', '\n'.join(
-            'code --install-extension ' + ps(ext) for ext in extensions['extensions']))
         if '{{' in content:
             raise ValueError(f'Unresolved template placeholder: {filename}')
         outputs[f'windows/scripts/{filename}.ps1'] = BANNER + content
@@ -210,8 +208,8 @@ def render(root=ROOT):
         lines += ['## Notes', '', *notes, '']
     lines += ['## VS Code extensions', '',
               f"{len(extensions['extensions'])} extension IDs are maintained in",
-              '`catalog/vscode-extensions.json`. The existing Windows installer consumes',
-              'this list. macOS extension installation remains a separate review.', '']
+              '`catalog/vscode-extensions.json`. Both platform installers consume',
+              'this list through `tools/vscode/setup.cjs`; see [VS Code setup](vscode.md).', '']
     outputs['docs/programs.md'] = '\n'.join(lines)
     return outputs
 
