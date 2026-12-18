@@ -1,4 +1,4 @@
-# Dotfiles: macOS and Windows
+# Workstation: macOS and Windows
 
 One public repository for machine setup and portable configuration. Combines
 the Windows setup from [winit](https://github.com/tomeo/winit) with a review of
@@ -22,8 +22,8 @@ Install Apple's command-line tools if Git is missing (`xcode-select --install`),
 then clone using SSH and an existing authorized key:
 
 ```bash
-git clone git@github.com:tomeo/dotfiles.git ~/code/tomeo/dotfiles
-cd ~/code/tomeo/dotfiles
+git clone git@github.com:tomeo/workstation.git ~/code/tomeo/workstation
+cd ~/code/tomeo/workstation
 bash bootstrap.sh
 ```
 
@@ -73,9 +73,9 @@ python setup.py doctor
 
 The installer updates a marked block in shell profiles and `.gitconfig`,
 preserving unrelated content and Git identity. Managed payloads live in
-`~/.config/dotfiles`. Conflicting payload files stop the entire file apply;
+`~/.config/workstation`. Conflicting payload files stop the entire file apply;
 `--force` permits replacement with a unique backup. Every modified existing file
-gets a `.dotfiles-backup-<id>` sibling. Repeated apply is a no-op. Linked targets
+gets a `.workstation-backup-<id>` sibling. Repeated apply is a no-op. Linked targets
 or parents are rejected. `doctor` returns nonzero for drift.
 
 Shared Git defaults include aliases, pruning, new-branch name `main` and
@@ -98,7 +98,7 @@ and use the actual sign-in URL.
 
 Restore the printed backup files to undo edits to existing profiles/configuration.
 For files created for the first time, remove only the marked blocks and managed
-`~/.config/dotfiles` files after reviewing them. Backups can contain private
+`~/.config/workstation` files after reviewing them. Backups can contain private
 configuration; keep them local. Packages and Windows system/app changes are
 separate operations and are not undone by file rollback.
 

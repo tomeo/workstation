@@ -1,4 +1,4 @@
-# Working on Dotfiles
+# Working on Workstation
 
 - Keep code, comments, documentation and commit messages in English.
 - This repository is public. Never add credentials, private instructions,

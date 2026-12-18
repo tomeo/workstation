@@ -8,13 +8,13 @@ import sys
 import uuid
 
 ROOT = Path(__file__).resolve().parent
-START = '# >>> tomeo/dotfiles >>>'
-END = '# <<< tomeo/dotfiles <<<'
+START = '# >>> tomeo/workstation >>>'
+END = '# <<< tomeo/workstation <<<'
 
 
 def block(existing, payload, git=False):
-    start = '; >>> tomeo/dotfiles >>>' if git else START
-    end = '; <<< tomeo/dotfiles <<<' if git else END
+    start = '; >>> tomeo/workstation >>>' if git else START
+    end = '; <<< tomeo/workstation <<<' if git else END
     if existing.count(start) != existing.count(end) or existing.count(start) > 1:
         raise ValueError('Malformed managed block')
     replacement = f'{start}\n{payload.rstrip()}\n{end}'
@@ -27,16 +27,16 @@ def block(existing, payload, git=False):
 
 def desired(home, platform):
     files = {
-        '.config/dotfiles/shell.sh': (ROOT / 'shared/shell.sh').read_text(encoding='utf-8'),
-        '.config/dotfiles/gitconfig': (ROOT / 'shared/gitconfig').read_text(encoding='utf-8')
+        '.config/workstation/shell.sh': (ROOT / 'shared/shell.sh').read_text(encoding='utf-8'),
+        '.config/workstation/gitconfig': (ROOT / 'shared/gitconfig').read_text(encoding='utf-8')
         + '\n[core]\n\tautocrlf = ' + ('true' if platform == 'windows' else 'input') + '\n',
     }
-    source = '[ ! -f "$HOME/.config/dotfiles/shell.sh" ] || . "$HOME/.config/dotfiles/shell.sh"'
+    source = '[ ! -f "$HOME/.config/workstation/shell.sh" ] || . "$HOME/.config/workstation/shell.sh"'
     profiles = {
         '.bashrc': source,
         '.bash_profile': '[ ! -f "$HOME/.profile" ] || . "$HOME/.profile"\n'
                          '[ ! -f "$HOME/.bashrc" ] || . "$HOME/.bashrc"',
-        '.gitconfig': '[include]\n\tpath = ~/.config/dotfiles/gitconfig',
+        '.gitconfig': '[include]\n\tpath = ~/.config/workstation/gitconfig',
     }
     if platform == 'macos':
         profiles['.zshrc'] = source
@@ -97,7 +97,7 @@ def main(argv=None):
             for target, content in changes:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if target.exists():
-                    backup = target.with_name(target.name + '.dotfiles-backup-' + uuid.uuid4().hex)
+                    backup = target.with_name(target.name + '.workstation-backup-' + uuid.uuid4().hex)
                     shutil.copy2(target, backup)
                     print(f'BACKUP {backup}')
                 target.write_text(content, encoding='utf-8', newline='\n')

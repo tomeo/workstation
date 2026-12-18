@@ -3,4 +3,4 @@ __pycache__/
 .DS_Store
 .hidden/
 .local/
-*.dotfiles-backup-*
+*.workstation-backup-*

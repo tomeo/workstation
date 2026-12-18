@@ -1,6 +1,6 @@
 # Shared interactive helpers for Bash (including Git Bash) and Zsh.
-if [ "${DOTFILES_SHELL_LOADED:-}" = 1 ]; then return; fi
-DOTFILES_SHELL_LOADED=1
+if [ "${WORKSTATION_SHELL_LOADED:-}" = 1 ]; then return; fi
+WORKSTATION_SHELL_LOADED=1
 case ":$PATH:" in
     *":$HOME/bin:"*) ;;
     *) export PATH="$HOME/bin:$PATH" ;;

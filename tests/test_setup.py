@@ -50,19 +50,19 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.run_setup('apply'), 0)
         self.assertTrue((self.home / '.zshrc').read_text().startswith(original))
         self.assertTrue((self.home / '.gitconfig').read_text().startswith(identity))
-        backups = list(self.home.glob('.zshrc.dotfiles-backup-*'))
+        backups = list(self.home.glob('.zshrc.workstation-backup-*'))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), original)
 
     def test_conflict_prevents_partial_apply(self):
-        target = self.home / '.config/dotfiles/shell.sh'
+        target = self.home / '.config/workstation/shell.sh'
         target.parent.mkdir(parents=True)
         target.write_text('custom', encoding='utf-8')
         before = self.snapshot()
         self.assertEqual(self.run_setup('apply'), 1)
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.run_setup('apply', 'macos', '--force'), 0)
-        self.assertEqual(next(target.parent.glob('shell.sh.dotfiles-backup-*')).read_text(), 'custom')
+        self.assertEqual(next(target.parent.glob('shell.sh.workstation-backup-*')).read_text(), 'custom')
 
     def test_malformed_block_prevents_writes(self):
         (self.home / '.zshrc').write_text(setup.START, encoding='utf-8')
@@ -76,7 +76,7 @@ class InstallerTests(unittest.TestCase):
                          f'before\n{setup.START}\nnew\n{setup.END}\nafter\n')
 
     def test_directory_conflict_prevents_writes(self):
-        (self.home / '.config/dotfiles/shell.sh').mkdir(parents=True)
+        (self.home / '.config/workstation/shell.sh').mkdir(parents=True)
         self.assertEqual(self.run_setup('apply'), 1)
         self.assertFalse((self.home / '.bashrc').exists())
 
@@ -113,8 +113,8 @@ class InstallerTests(unittest.TestCase):
             self.skipTest('Bash/Zsh is not on PATH')
         self.assertEqual(self.run_setup('apply'), 0)
         for shell in shells:
-            command = '. "$HOME/.config/dotfiles/shell.sh"; alias ll; before="$PATH"; '
-            command += '. "$HOME/.config/dotfiles/shell.sh"; test "$PATH" = "$before"'
+            command = '. "$HOME/.config/workstation/shell.sh"; alias ll; before="$PATH"; '
+            command += '. "$HOME/.config/workstation/shell.sh"; test "$PATH" = "$before"'
             result = subprocess.run([shell, '-c', command], cwd=self.home,
                                     env=dict(os.environ, HOME=str(self.home)), capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, f'{shell}: {result.stdout} {result.stderr}')
