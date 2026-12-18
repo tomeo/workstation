@@ -61,6 +61,11 @@ Full macOS bootstrap and Windows system installation require verification on
 their respective machines. Existing system installers are not run in development.
 A preview is not an installation result.
 
+CI uses a native Intel macOS runner. The Apple Silicon hosted queue did not
+acquire a runner during this session; no Apple Silicon execution is claimed.
+Both standard Homebrew prefixes are handled, but Apple Silicon installation
+and actual desktop-app behavior still require validation on the target Mac.
+
 References checked 2026-12-18:
 
 - [Homebrew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile)
