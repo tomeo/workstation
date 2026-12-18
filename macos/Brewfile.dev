@@ -1,9 +1,7 @@
-# Optional development tools already represented in the Windows setup.
-brew "go"
+# Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
 brew "pandoc"
+brew "go"
 brew "dbmate"
+brew "diff-so-fancy"
 cask "azure-cli"
 brew "cloudflared"
-brew "diff-so-fancy"
-# Database servers, .NET versions, Terraform, Google Cloud, VPN and Herdr
-# need a separate version/vendor decision; see docs/migration.md.

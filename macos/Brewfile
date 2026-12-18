@@ -1,7 +1,7 @@
-# Small foundation; additional applications are explicitly opt-in.
+# Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
 brew "git"
-brew "gh"
+brew "jq"
 brew "python"
 brew "node@24"
-brew "jq"
+brew "gh"
 brew "ripgrep"

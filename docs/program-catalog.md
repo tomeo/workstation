@@ -1,0 +1,79 @@
+# Program catalog
+
+`catalog/programs.json` is the source for desired software. A program has one
+stable ID, a display name, a group and an explicit decision for both platforms.
+Do not treat an omitted/unreviewed Mac package as proof that no Mac version exists.
+
+```json
+{
+  "id": "google-chrome",
+  "name": "Google Chrome",
+  "group": "apps",
+  "platforms": {
+    "macos": {"manager": "brew", "kind": "cask", "package": "google-chrome"},
+    "windows": {
+      "manager": "winget",
+      "package": "Google.Chrome",
+      "stage": "winget",
+      "detect_scoop": "googlechrome"
+    }
+  }
+}
+```
+
+## Fields
+
+| Field | Meaning |
+| --- | --- |
+| id | Stable logical program name, independent of package source |
+| name | Human-readable program name |
+| group | base, apps or dev |
+| platforms.macos | Homebrew formula/cask, OS-provided tool or explicit pending decision |
+| platforms.windows | Scoop, winget or npm mapping, or explicit pending decision |
+| notes | Optional reason for an important package/source choice |
+
+Use `{"status": "unmapped", "reason": "..."}` when an installation is not yet
+selected. It is shown in the overview and emits no install command. Do not invent
+a replacement or silently drop a program. `manager: system` marks a built-in
+macOS tool without installing another copy.
+
+Windows mappings keep the existing setup sequence through `stage`:
+`bootstrap`, `scoop`, `winget`, `node`, `vscode`, `fonts`. These describe when to
+run a package install, separately from its shared group. The optional
+`detect_scoop` field prevents winget installing another copy when the known Scoop
+app already exists. `source: msstore` preserves Microsoft Store product IDs.
+
+The supported adapters reflect existing choices. OneGet/PackageManagement is
+not configured in this repository; adding another manager requires an adapter,
+validation and a deliberate package-source decision.
+
+## Generated files and configuration
+
+Run `python tools/render_catalog.py` after catalog/template changes. It creates:
+
+- `macos/Brewfile`, `.apps`, `.dev` from group and Homebrew mappings.
+- Six Windows package scripts from catalog mappings and `windows/templates/*.in`.
+- `docs/programs.md`, including visible pending platform decisions.
+
+The generated files are committed. `--check` verifies them without writing;
+CI runs this check on all three platforms. This permits reading/installing the
+base package list before Python has been installed on a new computer.
+
+Application settings, account sign-in, shell configuration and OS preferences
+remain separate from the catalog. For example, the VS Code package belongs here,
+its extension IDs live in `catalog/vscode-extensions.json`, and editor settings
+remain in the existing configuration writer. Extensions currently have a Windows
+consumer; a Mac consumer requires a separate review.
+
+## Scope of the structure change, 2026-12-18
+
+Source: Tommy asked to fix program-list structure before continuing the Mac move.
+Existing Windows package and extension selections and existing Mac Homebrew
+selections are retained. The duplicate Google Cloud SDK attempt through winget
+is removed; Scoop remains its chosen Windows source. The npm TypeScript and
+language-server packages now have separate records, so drift checking sees both.
+
+The groups retain the existing macOS base/`--apps`/`--dev` selections. Windows
+keeps its existing full setup sequence. This refactor does not align installer
+flags, select new Mac replacements, upgrade software or install anything on the
+current machine. Those decisions can be made from the shared overview next.
