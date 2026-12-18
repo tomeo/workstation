@@ -1,9 +1,6 @@
-# Copies dotfiles into the user profile, backing up anything they replace.
-Get-ChildItem "$PSScriptRoot\..\dotfiles" -File -Force | ForEach-Object {
-    $Target = Join-Path $env:USERPROFILE $_.Name
-    if (Test-Path $Target) {
-        Copy-Item $Target "$Target.bak" -Force
-    }
-    Copy-Item $_.FullName $Target -Force
-    Write-Host "Installed $($_.Name)"
-}
+# Merges shared dotfiles, preserving existing profile content and backups.
+param([switch]$Force)
+$Arguments = @("$PSScriptRoot/../../setup.py", 'apply', '--platform', 'windows')
+if ($Force) { $Arguments += '--force' }
+python @Arguments
+if ($LASTEXITCODE -ne 0) { throw 'Dotfiles installation failed; inspect the conflict before retrying.' }

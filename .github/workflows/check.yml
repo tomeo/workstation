@@ -1,0 +1,35 @@
+name: Check setup
+on: [push, pull_request]
+jobs:
+  config:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s tests -v
+      - run: git diff --check
+      - name: Check shell syntax
+        if: runner.os != 'Windows'
+        run: bash -n bootstrap.sh macos/setup.sh shared/shell.sh
+      - name: Check Zsh syntax
+        if: runner.os == 'macOS'
+        run: zsh -n shared/shell.sh
+      - name: Preview macOS bootstrap in a temporary home
+        if: runner.os == 'macOS'
+        run: HOME="$(mktemp -d)" bash bootstrap.sh --apps --dev
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($file in @('bootstrap.ps1', 'windows/bootstrap.ps1', 'windows/scripts/configure-dotfiles.ps1')) {
+            $errors = $null
+            $tokens = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors) { $errors | Write-Output; $failed = $true }
+          }
+          if ($failed) { exit 1 }

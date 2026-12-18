@@ -1,0 +1,9 @@
+# Optional development tools already represented in the Windows setup.
+brew "go"
+brew "pandoc"
+brew "dbmate"
+cask "azure-cli"
+brew "cloudflared"
+brew "diff-so-fancy"
+# Database servers, .NET versions, Terraform, Google Cloud, VPN and Herdr
+# need a separate version/vendor decision; see docs/migration.md.

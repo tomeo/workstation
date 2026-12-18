@@ -1,0 +1,19 @@
+# Identity and credentials remain in the user's existing Git configuration.
+[alias]
+	br = branch
+	ci = commit
+	cl = clone
+	co = checkout
+	cp = cherry-pick
+	di = diff
+	diffc = diff --cached
+	ft = fetch
+	lol = log --graph --decorate --pretty=oneline --abbrev-commit
+	lola = log --graph --decorate --pretty=oneline --abbrev-commit --all
+	st = status
+[fetch]
+	prune = true
+[init]
+	defaultBranch = main
+[color]
+	ui = auto
