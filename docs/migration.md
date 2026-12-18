@@ -40,7 +40,9 @@ Later on 2026-12-18, Tommy selected the five npm tools, two mas apps and all
 19 remaining identified Brew mappings. See [current package choices](macos-package-choices.md).
 This supersedes the earlier pending package-source/version decisions below;
 application configuration and target-machine validation are still outstanding.
-Four desktop replacements remain [unselected proposals](mac-alternatives.md).
+Three desktop replacements remain [unselected proposals](mac-alternatives.md).
+Tommy subsequently selected [mRemoteNXT](mremotenxt.md) for the Mac connection
+manager; the pinned installer is configured, while its target-Mac trial is pending.
 
 Base packages provide Git, GitHub CLI, Python, Node 24, jq and ripgrep. Desktop
 apps and extra dev tools are opt-in Brewfiles derived from current Windows lists.
