@@ -1,6 +1,8 @@
 # Working on Workstation
 
 - Keep code, comments, documentation and commit messages in English.
+- Publish completed, verified changes directly to master; pull requests are not
+  required for this repository (Tommy, 2026-12-18).
 - This repository is public. Never add credentials, private instructions,
   correspondence, sessions or machine-specific identity.
 - Private agent configuration and workflows belong in tomeo/workbench.
