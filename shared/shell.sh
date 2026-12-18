@@ -13,6 +13,17 @@ for workstation_python in /opt/homebrew/opt/python@3.12/libexec/bin /usr/local/o
     fi
 done
 unset workstation_python
+# Preserve access to an older workstation install without overriding the
+# shared layer's selected Node when it is already available.
+if ! command -v node >/dev/null 2>&1; then
+    for workstation_node in /opt/homebrew/opt/node@24/bin /usr/local/opt/node@24/bin; do
+        if [ -x "$workstation_node/node" ]; then
+            export PATH="$workstation_node:$PATH"
+            break
+        fi
+    done
+    unset workstation_node
+fi
 
 # Versioned PostgreSQL is keg-only; expose the selected client's commands.
 for workstation_pg in /opt/homebrew/opt/postgresql@19/bin /usr/local/opt/postgresql@19/bin; do

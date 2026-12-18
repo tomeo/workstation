@@ -1,5 +1,9 @@
 # Remaining macOS package choices, 2026-12-18
 
+Current ownership: Git/Python/Node/VS Code/Claude/Herdr are now supplied by
+ws-dev-env. The selections below record the earlier review; delegated choices
+are superseded by [setup layers](setup-layers.md) and the current catalog.
+
 Source: Tommy asked to enable the remaining 19 identified Homebrew mappings
 and propose alternatives for four Windows applications. The 19 entries now
 belong to the existing optional development group (`--dev`). The four desktop

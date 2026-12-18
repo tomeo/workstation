@@ -28,6 +28,8 @@ Extra applications and development tools remain in the workstation catalog.
 The duplicate Python compatibility record and Node 24 installation/PATH override
 were removed. The shared layer selects fresh-machine Python/Node channels;
 existing working installations are reused rather than globally upgraded.
+An older Node 24 keg remains available as a shell fallback only when no selected
+Node is on PATH; it no longer takes precedence over the shared installation.
 
 ## Sources and access
 
