@@ -4,20 +4,44 @@ Source: Tommy requested recommendations for the four remaining Windows-only
 catalog entries. These are proposals, not selected packages, purchases or
 installation commands. The four Mac catalog entries remain explicitly pending.
 
-| Existing Windows application | Recommended Mac option | Why / boundary | Verified Brew cask |
+| Existing Windows application | Recommended Mac option | Why / boundary | Installation source |
 | --- | --- | --- | --- |
 | SumatraPDF | Skim | Focused PDF reading and annotations. Preview is already built into macOS and PDFgear is already selected if another PDF app is unnecessary. This does not claim full parity with SumatraPDF's non-PDF formats. | skim |
-| mRemoteNG | Windows App for RDP/AVD, built-in Terminal for SSH | Focused clients for the required protocols. This does not provide a single multi-protocol session manager. Windows App is still a proposal. | windows-app; Terminal is built in |
+| mRemoteNG | mRemoteNXT, candidate for a trial | Native connection tree, panels and protocol tabs, plus direct mRemoteNG config import. Currently beta; compatibility is not tested on the target Mac. | Official GitHub DMG; no installer mapping selected |
 | WinSCP | Cyberduck | Graphical SFTP/FTP and cloud-storage transfers, including existing OpenSSH configuration support. Workflow/session-import parity is not verified. | cyberduck |
 | TreeSize Free | GrandPerspective | Visual disk-usage analysis using a treemap. Different layout from TreeSize's folder tree; current cask requires macOS 14+. | grandperspective |
 
-Tommy rejected Royal TSX on 2026-12-18 because its scope was too broad for the
-desired setup. It is withdrawn from the recommendations and was never selected
-or installed. The revised proposal uses Microsoft's Windows App for RDP/AVD and
-the existing Terminal/OpenSSH tools for SSH. Windows App's current cask requires
-macOS 15+. This revised proposal has not yet been selected for installation.
+Tommy rejected Royal TSX on 2026-12-18 because its scope was too broad. He then
+clarified that he wants an mRemoteNG-like application. Separate Windows App and
+Terminal clients do not meet that unified-manager requirement. Neither proposal
+was selected or installed. The current candidate is mRemoteNXT, pending a trial.
 
-The proposed cask tokens were verified active in the official Homebrew API
+## mRemoteNXT assessment
+
+The upstream project explicitly targets mRemoteNG users: a folder tree,
+attribute inheritance, panels and embedded SSH/RDP/VNC/Telnet/web sessions.
+Its documented import reads `confCons.xml` schemas 2.6 through 2.9. These are
+upstream claims, not results from importing Tommy's actual configuration.
+
+GitHub's release API identified `v0.10.0-beta`, published 2026-12-04, as the
+latest release on 2026-12-18. The DMG asset is approximately 27 MB. Despite
+GitHub's prerelease flag being false, the release name and README explicitly
+describe beta software. The tagged README still labels the older 0.9.1 release
+as latest in its table; the release API was used for the actual latest tag.
+
+The website lists Apple Silicon/macOS 14+, and the release-tag README lists
+macOS 14+, while the development-branch README now says macOS 26+ on Apple
+Silicon. Target model/OS and actual binary compatibility therefore need checking
+before adoption. The developer states that the DMG is signed/notarized and
+bundles its protocol libraries; the binary/signature was not independently tested.
+
+Use a private copy of the connection file for any future trial. The release
+documents partial inheritance behavior and restrictions for older encrypted
+schemas; full authentication, RDP gateway, clipboard and protocol parity are not
+established. Do not copy connection files or credentials into this public repo.
+No app was downloaded/installed, credentials imported or installer adapter added.
+
+The Skim, Cyberduck and GrandPerspective cask tokens were verified active in the official Homebrew API
 on 2026-12-18. Package presence is not a license grant or a target-machine test.
 GrandPerspective is free from its upstream download; its App Store distribution
 is paid. No paid product was bought or trial activated.
@@ -34,3 +58,6 @@ Sources:
 - [Skim cask](https://formulae.brew.sh/cask/skim)
 - [GrandPerspective cask](https://formulae.brew.sh/cask/grandperspective)
 - [Windows App cask](https://formulae.brew.sh/cask/windows-app)
+- [mRemoteNXT project](https://cremenescu.ro/en/mremotenxt/)
+- [mRemoteNXT v0.10.0-beta release](https://github.com/cremenescu/mRemoteNXT/releases/tag/v0.10.0-beta)
+- [Release-tag README and limitations](https://github.com/cremenescu/mRemoteNXT/blob/v0.10.0-beta/README.md)
