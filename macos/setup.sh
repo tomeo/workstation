@@ -39,6 +39,7 @@ if [ "$mode" = plan ]; then
     fi
     if command -v python3 >/dev/null 2>&1; then
         python3 "$root/setup.py" plan --platform macos
+        python3 "$root/macos/keyboard.py" plan
     else
         echo 'Python 3.10+ is needed for the detailed file preview (installed by the base Brewfile).'
     fi
@@ -60,4 +61,5 @@ for file in "${files[@]}"; do
 done
 # Shared shell configuration exposes keg-only Node 24 to future shells.
 python3 "$root/setup.py" apply --platform macos
+python3 "$root/macos/keyboard.py" apply
 echo 'Open a new terminal. Git identity, SSH and application sign-in are separate steps in README.md.'

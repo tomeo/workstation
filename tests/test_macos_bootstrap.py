@@ -20,7 +20,7 @@ class MacBootstrapTests(unittest.TestCase):
             log = home / 'calls'
             scripts = {
                 commands / 'uname': '#!/bin/sh\necho Darwin\n',
-                commands / 'python3': '#!/bin/sh\necho config-apply >> "$CALL_LOG"\n',
+                commands / 'python3': '#!/bin/sh\ncase "$1" in\n */macos/keyboard.py) echo keyboard-apply >> "$CALL_LOG" ;;\n *) echo config-apply >> "$CALL_LOG" ;;\nesac\n',
                 node / 'bin/npm': '#!/bin/sh\nexit 0\n',
                 commands / 'brew': '''#!/bin/sh
 case "$1" in
@@ -50,6 +50,7 @@ esac
             self.assertTrue(calls[0].endswith('/macos/Brewfile'))
             self.assertTrue(calls[1].endswith('/macos/Brewfile.dev'))
             self.assertEqual(calls[2], 'config-apply')
+            self.assertEqual(calls[3], 'keyboard-apply')
             self.assertFalse((home / '.gitconfig').exists())
 
 
