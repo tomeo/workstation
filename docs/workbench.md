@@ -6,11 +6,11 @@ It does not invoke or depend on an external work-environment repository.
 Private Workbench is independent and runs only when explicitly selected:
 
 ```bash
-bash bootstrap.sh --apply --with-workbench
+bash bootstrap.sh --with-workbench
 ```
 
 ```powershell
-./bootstrap.ps1 -Apply -WithWorkbench
+./bootstrap.ps1 -WithWorkbench
 ```
 
 `catalog/workbench.json` pins the reviewed private source and SSH remote.

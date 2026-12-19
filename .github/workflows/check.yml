@@ -38,9 +38,6 @@ jobs:
       - name: Inspect pinned mRemoteNXT artifact without installation
         if: runner.os == 'macOS'
         run: python tools/check_mremotenxt_artifact.py
-      - name: Preview macOS bootstrap in a temporary home
-        if: runner.os == 'macOS'
-        run: HOME="$(mktemp -d)" bash bootstrap.sh --apps --dev
       - name: Parse macOS package declarations
         if: runner.os == 'macOS'
         run: |

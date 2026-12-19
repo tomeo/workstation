@@ -43,8 +43,7 @@ cleanup of user files. It does not select a new upstream version through a
 ## Use on the target Mac
 
 ```bash
-bash bootstrap.sh --apps                 # Preview only
-bash bootstrap.sh --apply --apps         # Install the selected app group
+bash bootstrap.sh --apps         # Install the selected app group
 ```
 
 This installs the whole existing optional apps group, including the two mas

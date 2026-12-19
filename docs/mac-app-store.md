@@ -13,7 +13,7 @@ Preview and apply through the existing optional apps selection:
 
 ```bash
 bash bootstrap.sh --apps
-bash bootstrap.sh --apply --apps
+bash bootstrap.sh --apps
 ```
 
 The upstream `mas` project provides a Mac App Store CLI and integrates with

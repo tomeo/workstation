@@ -23,7 +23,7 @@ are retained under legacy/2014. That directory is never installed or executed.
 
 - Keep current app scripts and Windows preferences under windows.
 - Replace duplicated shell files with the shared merging installer.
-- Root entry points preview by default. Windows apply retains existing system
+- Root entry points install immediately. Windows setup retains existing system
   installer behavior; it is not transactional or fully audited.
 - The Windows guide retains old winit bootstrap URLs. Use the root entry point
   here; the original winit repository is unchanged for compatibility.

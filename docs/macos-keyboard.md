@@ -1,6 +1,6 @@
 # macOS: Caps Lock as Control
 
-`bash bootstrap.sh --apply` maps Caps Lock to left Control using Apple's
+`bash bootstrap.sh` maps Caps Lock to left Control using Apple's
 [hidutil](https://developer.apple.com/library/archive/technotes/tn2450/_index.html).
 No additional keyboard app or administrator privileges are required.
 

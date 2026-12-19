@@ -17,7 +17,7 @@ macos/          macOS setup and generated Homebrew package lists
 windows/        Windows setup, installer templates and generated package scripts
 legacy/2014/    Historical reference; never installed or executed
 docs/           Migration decisions and remaining platform work
-setup.py        Preview, merge, back up and check managed files
+setup.py        Merge, back up and check managed files
 ```
 
 Private agent instructions, signatures and workflows stay in `tomeo/workbench`.
@@ -46,22 +46,21 @@ tap decisions. [mRemoteNXT](docs/mremotenxt.md) is selected for Mac; three
 
 ## macOS
 
-Install Apple's command-line tools if Git is missing (`xcode-select --install`),
-then clone this public repository over HTTPS (no account or SSH key required):
+Install Apple's command-line tools if Git is missing (`xcode-select --install`)
+and [Homebrew](https://brew.sh) using its official instructions. Then clone this
+public repository over HTTPS (no account or SSH key required):
 
 ```bash
 git clone https://github.com/tomeo/workstation.git ~/code/tomeo/workstation
 cd ~/code/tomeo/workstation
-bash bootstrap.sh
 ```
 
-The bootstrap command above is a preview. Install [Homebrew](https://brew.sh) using its
-official instructions, review the Brewfiles, then choose:
+Bootstrap commands install immediately. Run one of these:
 
 ```bash
-bash bootstrap.sh --apply                # Base tools/configuration and Caps Lock -> Control
-bash bootstrap.sh --apply --apps         # Also install optional desktop applications
-bash bootstrap.sh --apply --apps --dev   # Also install optional development tools
+bash bootstrap.sh                # Base tools/configuration and Caps Lock -> Control
+bash bootstrap.sh --apps         # Also install optional desktop applications
+bash bootstrap.sh --apps --dev   # Also install optional development tools
 python3 setup.py doctor
 ```
 
@@ -76,7 +75,6 @@ With `--apps`, PDFgear and Azure VPN Client are installed through mas. App Store
 sign-in and authentication may be required; see [App Store setup](docs/mac-app-store.md).
 [Personal VS Code settings and extensions](docs/vscode.md) follow `--apps`,
 with backups and preservation of unrelated settings.
-Preview optional lists with `bash bootstrap.sh --apps --dev`.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 Mac setup also maps Caps Lock to left Control using native hidutil and a user
 LaunchAgent. See [keyboard setup and rollback](docs/macos-keyboard.md).
@@ -87,8 +85,7 @@ It does not change security settings, backups or the default shell.
 From a regular PowerShell, with Git available, clone using HTTPS as above, then:
 
 ```powershell
-./bootstrap.ps1          # Preview
-./bootstrap.ps1 -Apply   # Run the existing Windows setup
+./bootstrap.ps1          # Install programs and apply Windows settings
 python setup.py doctor
 ```
 
@@ -108,7 +105,6 @@ existing bootstrap links. New development belongs here.
 With Python 3.10+ already available (use `python3` on Mac):
 
 ```bash
-python setup.py plan
 python setup.py apply
 python setup.py doctor
 ```

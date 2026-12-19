@@ -1,17 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-mode=plan
 apps=false
 dev=false
 with_workbench=false
 for argument in "$@"; do
     case "$argument" in
-        --apply) mode=apply ;;
         --apps) apps=true ;;
         --dev) dev=true ;;
         --with-workbench) with_workbench=true ;;
-        *) echo "Usage: bash bootstrap.sh [--apply] [--apps] [--dev] [--with-workbench]" >&2; exit 2 ;;
+        *) echo "Usage: bash bootstrap.sh [--apps] [--dev] [--with-workbench]" >&2; exit 2 ;;
     esac
 done
 if [ "$(uname -s)" != Darwin ]; then
@@ -33,29 +31,6 @@ for file in "${files[@]}"; do
 done
 if $apps; then
     echo 'Mac App Store apps require App Store sign-in and may request administrator or Apple Account authentication.'
-fi
-if [ "$mode" = plan ]; then
-    echo 'Preview only. --apply installs these packages and merges managed configuration.'
-    if [ -n "$brew_bin" ]; then
-        eval "$("$brew_bin" shellenv)"
-    fi
-    if command -v python3 >/dev/null 2>&1; then
-        python3 "$root/setup.py" plan --platform macos
-        python3 "$root/macos/keyboard.py" plan
-    else
-        echo 'Python 3.10+ is needed for the detailed file preview (installed by the base Brewfile).'
-    fi
-    if $apps; then
-        echo 'VS Code: merge shared settings and install missing catalog extensions (with backups).'
-    fi
-    if $dev; then
-        echo 'Claude Code: register Chrome DevTools MCP; install Herdr skill and selected user plugins (with backups).'
-    fi
-    if $with_workbench; then
-        echo 'Optional private Workbench selected.'
-        if command -v python3 >/dev/null 2>&1; then python3 "$root/shared/workbench.py" plan; fi
-    fi
-    exit 0
 fi
 if [ -z "$brew_bin" ]; then
     echo 'Install Homebrew following https://brew.sh, then re-run this command.' >&2
