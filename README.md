@@ -58,8 +58,9 @@ The checkout is kept at `~/code/tomeo/workstation`. An existing checkout must be
 clean and on main/master; updates only fast-forward. Other repositories, feature
 branches and local changes are preserved by stopping with a clear message.
 GitHub authentication and SSH keys are not required for these public sources.
-Homebrew uses its official installer and may request your Mac password or system
-approval. Mac App Store apps may require Apple Account sign-in/authentication.
+Homebrew uses its official installer without the Enter confirmation. It may
+request your Mac password or system approval. Mac App Store apps may require
+Apple Account sign-in/authentication.
 Complete those prompts in Terminal or the App Store when asked.
 
 From an existing checkout, `bash bootstrap.sh` also installs the complete catalog

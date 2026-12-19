@@ -33,7 +33,15 @@ class OneCommandInstallerTests(unittest.TestCase):
         self.executable(self.commands / 'brew', brew)
         self.executable(self.home / 'ready-brew', brew)
         (self.home / 'bootstrap-fixture').write_text('#!/bin/sh\necho complete-bootstrap >> "$CALL_LOG"\n')
-        (self.home / 'brew-installer').write_text('''echo homebrew-installed >> "$CALL_LOG"
+        self.executable(self.commands / 'sudo', '''#!/bin/sh
+test "$1" = -v || exit 9
+echo sudo-authenticated >> "$CALL_LOG"
+exit "${FAIL_SUDO:-0}"
+''')
+        self.env.pop('FAIL_SUDO', None)
+        (self.home / 'brew-installer').write_text('''test "${NONINTERACTIVE:-}" = 1 || exit 9
+test "$(tail -n 1 "$CALL_LOG")" = sudo-authenticated || exit 9
+echo homebrew-installed >> "$CALL_LOG"
 mkdir -p "$(dirname "$BREW_TARGET")"
 cp "$READY_BREW" "$BREW_TARGET"
 chmod +x "$BREW_TARGET"
@@ -87,6 +95,15 @@ esac
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('homebrew-installed', self.log.read_text())
         self.assertIn('complete-bootstrap', self.log.read_text())
+
+    def test_failed_sudo_authentication_stops_before_homebrew_installation(self):
+        (self.commands / 'brew').unlink()
+        self.env['FAIL_SUDO'] = '1'
+        result = self.run_installer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Installation stopped while Installing Homebrew', result.stderr)
+        self.assertNotIn('homebrew-installed', self.log.read_text())
+        self.assertNotIn('complete-bootstrap', self.log.read_text())
 
     def test_existing_checkout_fetches_https_and_only_fast_forwards(self):
         self.existing()

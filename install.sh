@@ -22,7 +22,9 @@ if [ -z "$brew_bin" ]; then
     step 'Installing Homebrew using its official installer'
     echo 'If macOS asks for your password, typing it does not display characters.'
     homebrew_installer="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    /bin/bash -c "$homebrew_installer"
+    # Authenticate before Homebrew's noninteractive sudo check; skip only its confirmation prompt.
+    sudo -v
+    NONINTERACTIVE=1 /bin/bash -c "$homebrew_installer"
     find_brew
     if [ -z "$brew_bin" ]; then fail 'Homebrew installation did not produce a usable brew command.'; fi
 fi
