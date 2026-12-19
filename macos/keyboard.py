@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shlex
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ CAPS = 0x700000039
 CONTROL = 0x7000000E0
 MAPPING = {SRC: CAPS, DST: CONTROL}
 MARKER = '# Workstation managed Caps Lock to Control.'
+KEYBOARDS = '{"PrimaryUsagePage":1,"PrimaryUsage":6}'
 
 
 def normalize(value):
@@ -50,6 +52,10 @@ def merge(mappings, caps):
 
 
 class Native:
+    def __init__(self, allow_partial_caps=False):
+        self.allow_partial_caps = allow_partial_caps
+        self.partial_caps = False
+
     def command(self, *args, input=None, check=True):
         result = subprocess.run(args, input=input, text=True, capture_output=True,
                                 check=False, timeout=15)
@@ -59,8 +65,8 @@ class Native:
                                + (f':\n{details}' if details else ': no output from the command'))
         return result
 
-    def mappings(self):
-        raw = self.command('/usr/bin/hidutil', 'property', '--get', 'UserKeyMapping').stdout.strip()
+    def parse_mapping(self, raw):
+        raw = raw.strip()
         if raw in ['(null)', 'null']:
             return []
         try:
@@ -74,9 +80,45 @@ class Native:
                 raise ValueError(f'Could not parse hidutil UserKeyMapping output {raw!r}:\n{error}') from error
         return normalize(data)
 
+    def mappings(self):
+        self.partial_caps = False
+        raw = self.command('/usr/bin/hidutil', 'property', '--matching', KEYBOARDS,
+                           '--get', 'UserKeyMapping').stdout.strip()
+        lines = raw.splitlines()
+        if not lines or not re.fullmatch(r'RegistryID\s+Key\s+Value', lines[0].strip()):
+            return self.parse_mapping(raw)
+        # Recent hidutil versions print a service table, with multiline plist values.
+        values = []
+        current = None
+        for line in lines[1:]:
+            row = re.fullmatch(r'\s*(?:0x)?[0-9a-fA-F]+\s+UserKeyMapping\s*(.*)', line)
+            if row:
+                if current is not None:
+                    values.append(self.parse_mapping('\n'.join(current)))
+                current = [row.group(1)]
+            elif current is not None:
+                current.append(line)
+            elif line.strip():
+                raise ValueError(f'Unrecognized hidutil keyboard service row: {line!r}')
+        if current is not None:
+            values.append(self.parse_mapping('\n'.join(current)))
+        if not values:
+            return []
+        if any(value != values[0] for value in values[1:]):
+            # An owned agent may encounter a newly connected, unmapped keyboard.
+            # Reapply only when the other mappings agree and Caps is empty or ours.
+            common = merge(values[0], [])
+            if (self.allow_partial_caps and all(merge(value, []) == common and
+                    caps_only(value) in [[], [MAPPING]] for value in values)):
+                self.partial_caps = True
+                return common + [MAPPING]
+            raise ValueError('Keyboards have different UserKeyMapping values; existing device-specific mappings were preserved')
+        return values[0]
+
     def set_mappings(self, mappings):
-        self.command('/usr/bin/hidutil', 'property', '--set', json.dumps({'UserKeyMapping': mappings}))
-        if self.mappings() != mappings:
+        self.command('/usr/bin/hidutil', 'property', '--matching', KEYBOARDS,
+                     '--set', json.dumps({'UserKeyMapping': mappings}))
+        if self.mappings() != mappings or self.partial_caps:
             raise RuntimeError('hidutil readback did not match; keyboard behavior is not verified')
 
     def loaded(self):
@@ -165,17 +207,18 @@ def manage(command, home, native=None):
         print('Other active hidutil mappings are preserved. Restore with: python3 macos/keyboard.py restore')
         return 0
     previous = validate_owned(home)
-    native = native or Native()
+    native = native or Native(allow_partial_caps=previous is not None)
     if command in ['run', 'doctor']:
         if previous is None:
             raise ValueError('No saved keyboard state; run apply first')
         current = native.mappings()
         if command == 'doctor':
-            valid = caps_only(current) == [MAPPING] and native.loaded() and agent.exists() and agent.read_bytes() == agent_data(home, helper)
+            valid = (caps_only(current) == [MAPPING] and not getattr(native, 'partial_caps', False)
+                     and native.loaded() and agent.exists() and agent.read_bytes() == agent_data(home, helper))
             print('Caps Lock -> Control is configured' if valid else 'Keyboard mapping/LaunchAgent needs attention')
             return 0 if valid else 1
         desired = merge(current, [MAPPING])
-        if current != desired:
+        if current != desired or getattr(native, 'partial_caps', False):
             native.set_mappings(desired)
         return 0
     if command == 'restore':
@@ -208,7 +251,7 @@ def manage(command, home, native=None):
     changed = write(agent, agent_data(home, helper)) or changed
     log.parent.mkdir(parents=True, exist_ok=True)
     desired = merge(current, [MAPPING])
-    if desired != current:
+    if desired != current or getattr(native, 'partial_caps', False):
         native.set_mappings(desired)
     loaded = native.loaded()
     if changed and loaded:

@@ -14,10 +14,17 @@ python3 macos/keyboard.py restore
 ```
 
 Run as the signed-in Mac user, without sudo. Preview writes nothing. Apply saves
-the previous Caps Lock mapping once, preserves other active global hidutil
+the previous Caps Lock mapping once, preserves other active keyboard hidutil
 UserKeyMapping entries and verifies the new mapping by reading it back. Repeat
 apply reuses the original backup. Modified managed files receive unique backups.
 Unknown existing files and symlinked targets are refused.
+
+Read/write operations select keyboard services using PrimaryUsagePage 1 and
+PrimaryUsage 6. Both legacy single-value output and the newer
+`RegistryID / Key / Value` service table are supported, including `(null)` rows
+and multiline mapping arrays. Different existing per-keyboard mappings are
+preserved by stopping before any write. After setup owns the mapping, a newly
+connected keyboard missing only our Caps mapping can be reconciled automatically.
 
 hidutil mappings are temporary. A user LaunchAgent reapplies at login and every
 30 seconds to recover after keyboard reconnection or sleep. This applies to
