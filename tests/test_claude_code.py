@@ -1,12 +1,16 @@
 import copy
 import importlib.util
+import contextlib
+import io
 import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 SPEC = importlib.util.spec_from_file_location('claude_setup', Path(__file__).resolve().parents[1] / 'shared/claude_code.py')
 c = importlib.util.module_from_spec(SPEC)
@@ -54,7 +58,7 @@ class FakeNative:
                 del servers['chrome-devtools']
             file.write_text(json.dumps(data), encoding='utf-8')
         elif 'marketplace' in args:
-            self.markets.append({'name': 'claude-plugins-official', 'repo': 'anthropics/claude-plugins-official', 'source': 'github'})
+            self.markets.append({'name': 'claude-plugins-official', 'url': args[3], 'source': 'git'})
         elif args[1] == 'install':
             self.plugins.append({'id': args[2], 'scope': 'user', 'enabled': True})
         elif args[1] == 'uninstall':
@@ -123,6 +127,43 @@ class ClaudeSetupTests(unittest.TestCase):
             self.run_setup()
         self.assertEqual(self.native.calls, [])
 
+    def test_existing_official_github_and_git_url_sources_are_equivalent_and_preserved(self):
+        self.run_setup(components=['plugins'])
+        cases = [
+            {'source': 'github', 'repo': 'anthropics/claude-plugins-official'},
+            {'source': 'git', 'url': 'https://github.com/anthropics/claude-plugins-official.git'},
+            {'source': 'git', 'url': 'https://github.com/anthropics/claude-plugins-official'},
+            {'source': 'git', 'url': 'git@github.com:anthropics/claude-plugins-official.git'},
+            {'source': 'git', 'url': 'ssh://git@github.com/anthropics/claude-plugins-official.git'},
+        ]
+        for source in cases:
+            with self.subTest(source=source):
+                original = {'name': 'claude-plugins-official', **source}
+                self.native.markets = [copy.deepcopy(original)]
+                self.native.calls.clear()
+                self.run_setup(components=['plugins'])
+                self.assertEqual(self.native.calls, [])
+                self.assertEqual(self.native.markets, [original])
+
+    def test_other_marketplace_sources_are_refused_before_any_changes(self):
+        cases = [
+            {'source': 'git', 'url': 'https://github.com/someone/claude-plugins-official.git'},
+            {'source': 'git', 'url': 'https://example.test/anthropics/claude-plugins-official.git'},
+            {'source': 'git', 'url': 'https://github.com/anthropics/claude-plugins-official.git.extra'},
+            {'source': 'git', 'url': 'https://github.com/anthropics/claude-plugins-official.git?other=1'},
+            {'source': 'git', 'repo': 'anthropics/claude-plugins-official', 'url': 'https://example.test/other.git'},
+            {'source': 'git', 'repo': 'anthropics/claude-plugins-official'},
+            {'source': 'url', 'url': 'https://github.com/anthropics/claude-plugins-official.git'},
+            {'source': 'directory', 'repo': 'anthropics/claude-plugins-official'},
+        ]
+        for source in cases:
+            with self.subTest(source=source):
+                self.native.markets = [{'name': 'claude-plugins-official', **source}]
+                with self.assertRaisesRegex(ValueError, 'different source'):
+                    self.run_setup(components=['plugins'])
+                self.assertEqual(self.native.calls, [])
+                self.assertFalse((self.home / '.claude/workstation-backups').exists())
+
     def test_disabled_plugin_is_preserved_and_reported_by_doctor(self):
         self.run_setup()
         self.native.plugins[0]['enabled'] = False
@@ -172,6 +213,67 @@ class ClaudeSetupTests(unittest.TestCase):
             self.run_setup()
         self.assertEqual(len(self.native.calls), 1)
         self.assertEqual(len(list((self.home / '.claude/workstation-backups').iterdir())), 1)
+
+    def test_progress_names_each_plugin_instead_of_repeating_generic_operation(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.run_setup(components=['plugins'])
+        text = output.getvalue()
+        self.assertIn('Configure [1/4]: claude plugin marketplace add', text)
+        self.assertIn('Configure [2/4]: claude plugin install pyright-lsp@', text)
+        self.assertIn('Configure [3/4]: claude plugin install typescript-lsp@', text)
+        self.assertIn('Configure [4/4]: claude plugin install microsoft-docs@', text)
+        self.assertIn('Verifying Claude Code integrations', text)
+
+    def test_failed_last_plugin_is_the_only_install_retried(self):
+        original_call = self.native.call
+
+        def fail_last(name, args):
+            if args[:3] == ['plugin', 'install', 'microsoft-docs@claude-plugins-official']:
+                raise RuntimeError('Fixture last-plugin failure')
+            return original_call(name, args)
+
+        with mock.patch.object(self.native, 'call', side_effect=fail_last):
+            with self.assertRaisesRegex(RuntimeError, 'last-plugin failure'):
+                self.run_setup(components=['plugins'])
+        before = len(self.native.calls)
+        self.run_setup(components=['plugins'])
+        self.assertEqual(self.native.calls[before:], [
+            ('claude', ['plugin', 'install', 'microsoft-docs@claude-plugins-official', '--scope', 'user'])])
+
+    def fixture_native(self):
+        native = c.Native(self.home, 'windows' if os.name == 'nt' else 'macos', dict(os.environ))
+        native.executable = lambda name: sys.executable
+        return native
+
+    def test_native_failure_includes_original_error_and_full_plugin_identifier(self):
+        native = self.fixture_native()
+        with self.assertRaises(RuntimeError) as raised:
+            native.call('claude', ['-c', 'import sys; print("fixture details"); print("fixture clone failed", file=sys.stderr); sys.exit(7)',
+                                   'microsoft-docs@claude-plugins-official'])
+        message = str(raised.exception)
+        self.assertIn('microsoft-docs@claude-plugins-official', message)
+        self.assertIn('exit 7', message)
+        self.assertIn('fixture clone failed', message)
+        self.assertIn('fixture details', message)
+
+    def test_native_wait_progress_does_not_pollute_returned_json(self):
+        native = self.fixture_native()
+        progress = io.StringIO()
+        with mock.patch.object(c, 'PROGRESS_INTERVAL', 0.02), contextlib.redirect_stdout(progress):
+            result = native.call('claude', ['-c', 'import time; time.sleep(0.15); print("[]")'])
+        self.assertEqual(json.loads(result), [])
+        self.assertIn('Still running (', progress.getvalue())
+
+    def test_native_timeout_includes_partial_output_and_command(self):
+        native = self.fixture_native()
+        with mock.patch.object(c, 'COMMAND_TIMEOUT', 2), mock.patch.object(c, 'PROGRESS_INTERVAL', 0.2):
+            with self.assertRaises(RuntimeError) as raised:
+                native.call('claude', ['-c', 'import time; print("fixture waiting for clone", flush=True); time.sleep(30)',
+                                       'fixture-plugin'])
+        self.assertIn('fixture-plugin', str(raised.exception))
+        self.assertIn('timed out after', str(raised.exception))
+        self.assertIn('fixture waiting for clone', str(raised.exception))
 
     def test_custom_config_directory_is_rejected_without_writing(self):
         with self.assertRaisesRegex(ValueError, 'CLAUDE_CONFIG_DIR'):

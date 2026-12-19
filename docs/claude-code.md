@@ -53,6 +53,11 @@ must also be verified before supporting another config root.
   accepted and preserved. New Windows registrations use `cmd /c npx`; Mac uses
   `npx`. Both preserve the `chrome-devtools` name and use its isolated browser
   profile, without a browser URL or signed-in Chrome profile argument.
+- The official marketplace accepts Claude's `github` source with a `repo` field
+  and its `git` source with a clone `url` field when both identify the same
+  reviewed GitHub repository. HTTPS installation is reported as `git`/`url` by
+  the CLI; it must not be mistaken for an unknown repository during readback.
+  Existing matching marketplaces are reused without removing their plugins.
 - Disabled plugins remain disabled. Doctor reports them, missing dependencies,
   missing items and scope drift. Project/local/synced plugins do not substitute
   for the selected user installations and are never removed by this setup.
@@ -90,7 +95,11 @@ fully snapshotted. This is not a transactional rollback system.
 
 On CLI failure, earlier successful changes and the snapshot remain. Inspect
 current state before retrying; normal apply skips completed work. CLI commands
-have a 180-second timeout. New sessions load installed integrations.
+have a 180-second timeout. Progress names the full operation and plugin, shows
+its position in the change plan, and reports every 15 seconds while waiting.
+Failures include the command, exit code and its last 40 output lines in the local
+terminal/setup log. These diagnostics may contain private paths; keep the logs
+local and out of Git. New sessions load installed integrations.
 
 ## Validation and sources
 

@@ -5,14 +5,25 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
+import signal
 import shutil
 import stat
 import subprocess
 import sys
+import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = ('mcp', 'skills', 'plugins')
+COMMAND_TIMEOUT = 180
+PROGRESS_INTERVAL = 15
+
+
+def command_output(stdout, stderr):
+    # This is local diagnostic output, retained by the platform setup log.
+    text = '\n'.join(part.strip() for part in [stdout, stderr] if part and part.strip())
+    return '\n'.join(text.splitlines()[-40:]) or 'No output from the command.'
 
 
 def linked(path):
@@ -91,12 +102,46 @@ class Native:
         executable = self.executable(name)
         if not executable:
             raise ValueError(f'{name} is missing; install the platform development tools first')
-        result = subprocess.run([executable, *args], cwd=self.home, env=self.env,
-                                encoding='utf-8', capture_output=True, timeout=180, stdin=subprocess.DEVNULL)
-        if result.returncode:
-            # Do not echo CLI output: it can contain private paths/configuration.
-            raise RuntimeError(f'{name} {args[0]} failed (exit {result.returncode}); inspect with its CLI')
-        return result.stdout
+        description = shlex.join([name, *args])
+        started = time.monotonic()
+        process = subprocess.Popen([executable, *args], cwd=self.home, env=self.env,
+                                   encoding='utf-8', errors='replace', stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                                   start_new_session=os.name != 'nt')
+
+        def stop():
+            if os.name == 'nt':
+                process.kill()
+            else:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+        try:
+            while True:
+                remaining = COMMAND_TIMEOUT - (time.monotonic() - started)
+                try:
+                    stdout, stderr = process.communicate(timeout=max(0, min(PROGRESS_INTERVAL, remaining)))
+                    break
+                except subprocess.TimeoutExpired:
+                    elapsed = time.monotonic() - started
+                    if elapsed >= COMMAND_TIMEOUT:
+                        stop()
+                        stdout, stderr = process.communicate()
+                        raise RuntimeError(f'{description} timed out after {COMMAND_TIMEOUT} seconds:\n'
+                                           + command_output(stdout, stderr))
+                    print(f'Still running ({int(elapsed)}s): {description}', flush=True)
+        finally:
+            if process.poll() is None:
+                stop()
+            process.wait()
+            process.stdout.close()
+            process.stderr.close()
+        if process.returncode:
+            raise RuntimeError(f'{description} failed (exit {process.returncode}):\n'
+                               + command_output(stdout, stderr))
+        return stdout
 
     def listing(self, args):
         data = json.loads(self.call('claude', args + ['--json']))
@@ -113,6 +158,23 @@ def mcp_matches(entry, data, platform):
     args = ['-y', data['mcp']['package']]
     return ((entry.get('command') in ['npx', 'npx.cmd'] and entry.get('args') == args) or
             (platform == 'windows' and entry.get('command') == 'cmd' and entry.get('args') == ['/c', 'npx', *args]))
+
+
+def marketplace_matches(market, repository):
+    short = repository.removeprefix('git@github.com:').removeprefix('https://github.com/').removesuffix('.git')
+    remotes = {'https://github.com/' + short, 'https://github.com/' + short + '.git',
+               'git@github.com:' + short, 'git@github.com:' + short + '.git',
+               'ssh://git@github.com/' + short, 'ssh://git@github.com/' + short + '.git'}
+    source = market.get('source', 'github')
+    if source == 'github':
+        value = market.get('repo')
+        allowed = remotes | {short, short + '.git'}
+    elif source == 'git':
+        value = market.get('url')
+        allowed = remotes
+    else:
+        return False
+    return isinstance(value, str) and value.rstrip('/').lower() in {item.lower() for item in allowed}
 
 
 def inspect(home, platform, native, components, data):
@@ -143,18 +205,18 @@ def inspect(home, platform, native, components, data):
             raise ValueError('Existing skill path is not a valid installed skill; review manually')
         state['skills'] = marker.is_file()
     if 'plugins' in components:
+        print('Checking installed Claude Code plugins...', flush=True)
         installed = native.listing(['plugin', 'list'])
         if any(not isinstance(p.get('id'), str) or not isinstance(p.get('scope'), str) or
                not isinstance(p.get('enabled'), bool) for p in installed):
             raise ValueError('Unrecognized plugin state; no changes made')
         state['plugins'] = {p['id']: p for p in installed if p['scope'] == 'user'}
+        print('Checking Claude Code marketplaces...', flush=True)
         markets = native.listing(['plugin', 'marketplace', 'list'])
         if any(not isinstance(m.get('name'), str) for m in markets):
             raise ValueError('Unrecognized marketplace state; no changes made')
         market = next((m for m in markets if m.get('name') == data['marketplace']['name']), None)
-        repo = data['marketplace']['repository']
-        short = repo.removeprefix('git@github.com:').removeprefix('https://github.com/').removesuffix('.git')
-        if market and market.get('repo') not in [repo, short, 'https://github.com/' + short + '.git', 'git@github.com:' + short + '.git']:
+        if market and not marketplace_matches(market, data['marketplace']['repository']):
             raise ValueError('Official marketplace name points to a different source; review manually')
         state['marketplace'] = market is not None
     return state, paths
@@ -182,7 +244,7 @@ def snapshot(home, paths):
             else:
                 shutil.copy2(target, output)
     (destination / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    print(f'Local backup: {destination}')
+    print(f'Local backup: {destination}', flush=True)
 
 
 def manage(command, home, platform, components=COMPONENTS, update_skills=False, native=None, env=None):
@@ -246,9 +308,10 @@ def manage(command, home, platform, components=COMPONENTS, update_skills=False, 
         return 1 if actions or disabled else 0
     if actions:
         snapshot(home, paths)
-        for executable, args in actions:
-            print(f'Configure: {executable} {args[0]}')
+        for index, (executable, args) in enumerate(actions, 1):
+            print(f'Configure [{index}/{len(actions)}]: {shlex.join([executable, *args])}', flush=True)
             native.call(executable, args)
+        print('Verifying Claude Code integrations...', flush=True)
         after, _ = inspect(home, platform, native, components, data)
         if 'mcp' in components and after['mcp'] == removing:
             raise RuntimeError('MCP registration readback failed')
