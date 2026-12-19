@@ -114,6 +114,38 @@ esac
         self.assertIn('merge --ff-only FETCH_HEAD', calls)
         self.assertNotIn('reset', calls)
 
+    def test_one_line_command_can_be_repeated_without_reinstalling_homebrew_or_recloning(self):
+        (self.commands / 'brew').unlink()
+        for _ in range(2):
+            result = self.run_installer()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = self.log.read_text().splitlines()
+        self.assertEqual(calls.count('homebrew-installed'), 1)
+        self.assertEqual(sum('clone --branch main' in line for line in calls), 1)
+        self.assertEqual(sum('fetch https://github.com/tomeo/workstation.git main' in line for line in calls), 1)
+        self.assertEqual(calls.count('complete-bootstrap'), 2)
+
+    def test_failed_bootstrap_can_be_retried_from_existing_checkout(self):
+        (self.home / 'bootstrap-fixture').write_text('''#!/bin/sh
+if [ ! -f "$HOME/completed-stage" ]; then
+    echo completed-stage >> "$CALL_LOG"
+    touch "$HOME/completed-stage"
+fi
+test "${FAIL_BOOTSTRAP:-0}" = 0 || exit 12
+echo complete-bootstrap >> "$CALL_LOG"
+''')
+        self.env['FAIL_BOOTSTRAP'] = '1'
+        result = self.run_installer()
+        self.assertEqual(result.returncode, 12)
+        self.assertIn('Installation stopped while Installing all workstation', result.stderr)
+        self.env['FAIL_BOOTSTRAP'] = '0'
+        result = self.run_installer()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = self.log.read_text().splitlines()
+        self.assertEqual(calls.count('completed-stage'), 1)
+        self.assertEqual(calls.count('complete-bootstrap'), 1)
+        self.assertEqual(sum('clone --branch main' in line for line in calls), 1)
+
     def test_dirty_checkout_stops_without_fetch_or_installation(self):
         self.existing()
         self.env['DIRTY'] = ' M local-file'

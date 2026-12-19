@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Preview and install portable configuration without replacing user profiles."""
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import shutil
 import stat
@@ -10,6 +12,34 @@ import uuid
 ROOT = Path(__file__).resolve().parent
 START = '# >>> tomeo/workstation >>>'
 END = '# <<< tomeo/workstation <<<'
+STATE = '.config/workstation/managed-files.json'
+
+
+def checked_target(home, name):
+    target = home / name
+    cursor = target
+    while cursor != home:
+        attributes = cursor.lstat().st_file_attributes if cursor.exists() and sys.platform == 'win32' else 0
+        if cursor.is_symlink() or attributes & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
+            raise ValueError(f'Refusing to change linked path: {cursor}')
+        cursor = cursor.parent
+    return target
+
+
+def digest(content):
+    return hashlib.sha256(content.encode('utf-8')).hexdigest()
+
+
+def read_state(target):
+    if not target.exists():
+        return {}
+    data = json.loads(target.read_text(encoding='utf-8'))
+    if (not isinstance(data, dict) or data.get('version') != 1 or
+            not isinstance(data.get('files'), dict) or
+            any(not isinstance(value, str) or len(value) != 64 or
+                any(c not in '0123456789abcdef' for c in value) for value in data['files'].values())):
+        raise ValueError('Invalid managed configuration state; preserve it for review')
+    return data['files']
 
 
 def block(existing, payload, git=False):
@@ -46,7 +76,7 @@ elif [ -x /usr/local/bin/brew ]; then
     eval "$(/usr/local/bin/brew shellenv)"
 fi'''
     for name, payload in profiles.items():
-        target = home / name
+        target = checked_target(home, name)
         if target.is_symlink():
             raise ValueError(f'Refusing to change symlink: {target}')
         existing = target.read_text(encoding='utf-8') if target.exists() else ''
@@ -69,24 +99,20 @@ def main(argv=None):
         parser.error('--home must be an existing directory')
     try:
         files, profiles = desired(home, args.platform)
+        state_target = checked_target(home, STATE)
+        previous = read_state(state_target)
         changes = []
         conflicts = []
         for name, content in files.items():
-            target = home / name
-            # Do not follow profile/config links or linked parent directories.
-            cursor = target
-            while cursor != home:
-                attributes = cursor.lstat().st_file_attributes if cursor.exists() and sys.platform == 'win32' else 0
-                if cursor.is_symlink() or attributes & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
-                    raise ValueError(f'Refusing to change linked path: {cursor}')
-                cursor = cursor.parent
+            target = checked_target(home, name)
             old = target.read_text(encoding='utf-8') if target.is_file() else None
             if old == content:
                 print(f'OK {name}')
                 continue
             if target.exists() and not target.is_file():
                 raise ValueError(f'Not a regular file: {target}')
-            if old is not None and name not in profiles and not args.force:
+            if (old is not None and name not in profiles and not args.force
+                    and previous.get(name) != digest(old)):
                 conflicts.append(name)
             changes.append((target, content))
             print(f'{"UPDATE" if old is not None else "CREATE"} {name}')
@@ -101,6 +127,17 @@ def main(argv=None):
                     shutil.copy2(target, backup)
                     print(f'BACKUP {backup}')
                 target.write_text(content, encoding='utf-8', newline='\n')
+            state = {'version': 1, 'files': {name: digest(content) for name, content in files.items() if name not in profiles}}
+            content = json.dumps(state, indent=2, sort_keys=True) + '\n'
+            if not state_target.exists() or state_target.read_text(encoding='utf-8') != content:
+                state_target.parent.mkdir(parents=True, exist_ok=True)
+                temporary = state_target.with_name(state_target.name + '.tmp-' + uuid.uuid4().hex)
+                try:
+                    temporary.write_text(content, encoding='utf-8', newline='\n')
+                    temporary.replace(state_target)
+                finally:
+                    if temporary.exists():
+                        temporary.unlink()
         return 1 if args.command == 'doctor' and changes else 0
     except (OSError, ValueError) as error:
         print(str(error), file=sys.stderr)

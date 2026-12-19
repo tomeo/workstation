@@ -10,6 +10,9 @@
   app/dev/apply flags. The public Mac install.sh also handles Homebrew and a safe
   HTTPS checkout/update. Preserve
   unrelated user content, back up configuration changes and be safe to repeat.
+- Keep reruns incremental: check Homebrew groups with --no-upgrade, reuse matching
+  VS Code dependencies, and use setup.py's managed-file baselines to distinguish
+  repository updates from local edits. Test repeats, new entries and failed-run recovery.
 - CI must exercise bootstraps only with fake installers in disposable homes.
 - Keep setup independent of external work-environment repositories.
 - Public clone instructions and reviewed public installation sources use HTTPS. Private/publishing Git operations retain SSH or existing gh authentication.

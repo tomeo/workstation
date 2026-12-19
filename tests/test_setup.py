@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('dotfiles_setup', ROOT / 'setup.py')
@@ -53,6 +54,59 @@ class InstallerTests(unittest.TestCase):
         backups = list(self.home.glob('.zshrc.workstation-backup-*'))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), original)
+
+    def test_upstream_configuration_update_is_backed_up_and_repeat_is_unchanged(self):
+        self.assertEqual(self.run_setup('apply'), 0)
+        files, profiles = setup.desired(self.home, 'macos')
+        name = '.config/workstation/shell.sh'
+        original = files[name]
+        files[name] += '\n# Updated repository configuration\n'
+        with mock.patch.object(setup, 'desired', return_value=(files, profiles)):
+            self.assertEqual(self.run_setup('apply'), 0)
+            self.assertEqual((self.home / name).read_text(), files[name])
+            self.assertEqual(next((self.home / name).parent.glob('shell.sh.workstation-backup-*')).read_text(), original)
+            before = self.snapshot()
+            self.assertEqual(self.run_setup('apply'), 0)
+            self.assertEqual(self.snapshot(), before)
+
+    def test_local_edit_to_managed_file_is_preserved(self):
+        self.assertEqual(self.run_setup('apply'), 0)
+        (self.home / '.config/workstation/shell.sh').write_text('# Local edit\n', encoding='utf-8')
+        before = self.snapshot()
+        self.assertEqual(self.run_setup('apply'), 1)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_missing_managed_file_is_repaired_and_existing_legacy_install_is_adopted(self):
+        self.assertEqual(self.run_setup('apply'), 0)
+        target = self.home / '.config/workstation/shell.sh'
+        original = target.read_bytes()
+        target.unlink()
+        self.assertEqual(self.run_setup('apply'), 0)
+        self.assertEqual(target.read_bytes(), original)
+        (self.home / setup.STATE).unlink()
+        self.assertEqual(self.run_setup('apply'), 0)
+        self.assertTrue((self.home / setup.STATE).is_file())
+        self.assertFalse(list(self.home.rglob('*.workstation-backup-*')))
+
+    def test_invalid_state_stops_without_changes(self):
+        self.assertEqual(self.run_setup('apply'), 0)
+        (self.home / setup.STATE).write_text('{"version": 2}', encoding='utf-8')
+        before = self.snapshot()
+        self.assertEqual(self.run_setup('apply'), 1)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_linked_state_is_rejected(self):
+        self.assertEqual(self.run_setup('apply'), 0)
+        target = self.home / setup.STATE
+        target.unlink()
+        outside = self.home / 'outside.json'
+        outside.write_text('{"version": 1, "files": {}}', encoding='utf-8')
+        try:
+            target.symlink_to(outside)
+        except OSError:
+            self.skipTest('Host does not permit symlinks')
+        self.assertEqual(self.run_setup('apply'), 1)
+        self.assertEqual(outside.read_text(), '{"version": 1, "files": {}}')
 
     def test_conflict_prevents_partial_apply(self):
         target = self.home / '.config/workstation/shell.sh'

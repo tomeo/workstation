@@ -69,6 +69,21 @@ must already be available when running that local entry point directly.
 Progress headings show the current step, and failures identify where setup stopped.
 Earlier successful steps are retained; rerunning does not roll them back.
 
+Run the same one-line command again whenever the catalog or configuration changes,
+or to continue after an interrupted installation:
+
+- The checkout updates to the latest main without replacing local repository edits.
+- Each Homebrew group is checked first; missing entries are installed without
+  upgrading existing packages. Packages removed from the catalog are kept.
+- VS Code dependencies and extensions are reused when already installed.
+- Unchanged settings are left alone. New managed configuration replaces the last
+  installed version with a backup; local edits are preserved and reported for review.
+
+Shared configuration records its last installed contents as hashes in
+`~/.config/workstation/managed-files.json`. An existing installation matching the
+repository is adopted automatically. Unknown or locally edited files still require
+explicit review instead of being overwritten.
+
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
 The five selected npm tools, two [Mac App Store apps](docs/mac-app-store.md),
 [VS Code settings/extensions](docs/vscode.md), [Claude Code integrations](docs/claude-code.md)

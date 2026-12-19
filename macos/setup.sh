@@ -37,7 +37,11 @@ for file in "${files[@]}"; do
             echo 'Mac App Store apps may ask you to sign in or authenticate.' ;;
         */Brewfile.dev) step 'Installing development tools' ;;
     esac
-    "$brew_bin" bundle install --no-upgrade --file="$file"
+    if "$brew_bin" bundle check --no-upgrade --file="$file"; then
+        echo 'All packages in this group are already installed.'
+    else
+        "$brew_bin" bundle install --no-upgrade --file="$file"
+    fi
     if [ "$file" = "$root/macos/Brewfile" ]; then
         # Bundle's npm adapter uses the npm executable found on PATH.
         # Select the versioned Node installed in the base pass before dev tools.
@@ -51,7 +55,9 @@ python3 "$root/setup.py" apply --platform macos
 step 'Configuring Caps Lock as Control'
 python3 "$root/macos/keyboard.py" apply
 step 'Configuring VS Code and extensions'
-npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
+if ! node "$root/tools/vscode/dependencies.cjs"; then
+    npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
+fi
 node "$root/tools/vscode/setup.cjs" apply
 step 'Configuring Claude Code'
 python3 "$root/shared/claude_code.py" apply

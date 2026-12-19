@@ -10,64 +10,131 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipIf(os.name == 'nt', 'POSIX executable fixtures require a Unix host')
 class MacBootstrapTests(unittest.TestCase):
-    def test_apply_selects_base_node_before_optional_npm_tools(self):
-        with tempfile.TemporaryDirectory() as directory:
-            home = Path(directory)
-            commands = home / 'commands'
-            node = home / 'python'
-            commands.mkdir()
-            (node / 'bin').mkdir(parents=True)
-            log = home / 'calls'
-            scripts = {
-                commands / 'uname': '#!/bin/sh\necho Darwin\n',
-                commands / 'python3': '#!/bin/sh\ncase "$*" in\n *workbench.py\\ apply) echo personal-apply >> "$CALL_LOG" ;;\n */macos/keyboard.py*) echo keyboard-apply >> "$CALL_LOG" ;;\n */shared/claude_code.py*) echo claude-apply >> "$CALL_LOG" ;;\n *) echo config-apply >> "$CALL_LOG" ;;\nesac\n',
-                commands / 'npm': '#!/bin/sh\necho vscode-dependencies >> "$CALL_LOG"\n',
-                commands / 'node': '#!/bin/sh\ncase "$*" in\n *tools/vscode/setup.cjs\\ apply) echo vscode-apply >> "$CALL_LOG" ;;\n *) exit 7 ;;\nesac\n',
-                commands / 'brew': '''#!/bin/sh
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name).resolve()
+        self.root = self.home / 'checkout'
+        self.commands = self.home / 'commands'
+        self.commands.mkdir()
+        (self.root / 'macos').mkdir(parents=True)
+        shutil.copyfile(ROOT / 'bootstrap.sh', self.root / 'bootstrap.sh')
+        shutil.copyfile(ROOT / 'macos/setup.sh', self.root / 'macos/setup.sh')
+        for name in ['Brewfile', 'Brewfile.apps', 'Brewfile.dev']:
+            shutil.copyfile(ROOT / 'macos' / name, self.root / 'macos' / name)
+        self.log = self.home / 'calls'
+        self.state = self.home / 'brew-state'
+        self.state.mkdir()
+        node_prefix = self.home / 'node'
+        (node_prefix / 'bin').mkdir(parents=True)
+        scripts = {
+            'uname': '#!/bin/sh\necho Darwin\n',
+            'python3': '''#!/bin/sh
+case "$*" in
+  *workbench.py\\ apply) echo personal-apply >> "$CALL_LOG" ;;
+  */macos/keyboard.py*) echo keyboard-apply >> "$CALL_LOG" ;;
+  */shared/claude_code.py*) echo claude-apply >> "$CALL_LOG" ;;
+  *) echo config-apply >> "$CALL_LOG" ;;
+esac
+''',
+            'npm': '#!/bin/sh\necho vscode-dependencies >> "$CALL_LOG"\ntouch "$DEPS_READY"\n',
+            'node': '''#!/bin/sh
+case "$*" in
+  *tools/vscode/dependencies.cjs) test -f "$DEPS_READY" ;;
+  *tools/vscode/setup.cjs\\ apply) echo vscode-apply >> "$CALL_LOG" ;;
+  *) exit 7 ;;
+esac
+''',
+            'brew': '''#!/bin/sh
 case "$1" in
   shellenv) exit 0 ;;
-  --prefix) echo "$FAKE_PYTHON_PREFIX" ;;
+  --prefix) echo "$FAKE_NODE_PREFIX" ;;
   bundle)
     echo "$*" >> "$CALL_LOG"
-    case "$*" in *--file=*/Brewfile) touch "$SHARED_READY" ;; esac
-    case "$*" in
-      *Brewfile.dev*)
-        test -f "$SHARED_READY" || exit 9
+    operation="$2"
+    for arg in "$@"; do case "$arg" in --file=*) file="${arg#--file=}" ;; esac; done
+    stamp="$BREW_STATE/$(basename "$file")"
+    case "$operation" in
+      check) test -f "$stamp" && test "$(cat "$stamp")" = "$(cksum "$file")" ;;
+      install)
+        test "${FAIL_GROUP:-}" != "$(basename "$file")" || exit 32
+        cksum "$file" > "$stamp"
         ;;
+      *) exit 8 ;;
     esac
     ;;
   *) exit 8 ;;
 esac
 ''',
-            }
-            scripts[node / 'bin/python3.12'] = scripts[commands / 'python3']
-            scripts[commands / 'python3.12'] = scripts[commands / 'python3']
-            for name in ['git', 'gh']:
-                scripts[commands / name] = '#!/bin/sh\nexit 0\n'
-            for path, content in scripts.items():
-                path.write_text(content, encoding='utf-8')
-                path.chmod(0o755)
-            env = dict(os.environ, HOME=str(home), CALL_LOG=str(log),
-                       FAKE_PYTHON_PREFIX=str(node), SHARED_READY=str(home / 'shared-ready'), PATH=str(commands) + os.pathsep + os.environ['PATH'])
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh')], env=env, text=True, capture_output=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            calls = log.read_text().splitlines()
-            self.assertTrue(calls[0].endswith('/macos/Brewfile'))
-            self.assertTrue(calls[1].endswith('/macos/Brewfile.apps'))
-            self.assertTrue(calls[2].endswith('/macos/Brewfile.dev'))
-            self.assertEqual(calls[3:], ['config-apply', 'keyboard-apply', 'vscode-dependencies', 'vscode-apply', 'claude-apply'])
-            self.assertIn('finished successfully', result.stdout)
-            self.assertFalse((home / '.gitconfig').exists())
-            log.unlink()
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--with-workbench'],
-                                    env=env, text=True, capture_output=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            calls = log.read_text().splitlines()
-            self.assertEqual(calls[-1], 'personal-apply')
-            self.assertTrue(calls[1].endswith('/macos/Brewfile.apps'))
-            self.assertTrue(calls[2].endswith('/macos/Brewfile.dev'))
+        }
+        for name, content in scripts.items():
+            target = self.commands / name
+            target.write_text(content, encoding='utf-8')
+            target.chmod(0o755)
+        self.env = dict(os.environ, HOME=str(self.home), CALL_LOG=str(self.log),
+                        FAKE_NODE_PREFIX=str(node_prefix), BREW_STATE=str(self.state),
+                        DEPS_READY=str(self.home / 'dependencies-ready'), FAIL_GROUP='',
+                        PATH=str(self.commands) + ':/usr/bin:/bin')
 
+    def run_bootstrap(self, *args):
+        return subprocess.run(['/bin/bash', str(self.root / 'bootstrap.sh'), *args],
+                              env=self.env, text=True, capture_output=True)
 
+    def installations(self):
+        return [line for line in self.log.read_text().splitlines() if line.startswith('bundle install')]
+
+    def test_bare_bootstrap_installs_all_groups_then_repeat_skips_installers(self):
+        result = self.run_bootstrap()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        installs = self.installations()
+        self.assertEqual(len(installs), 3)
+        self.assertTrue(installs[0].endswith('/macos/Brewfile'))
+        self.assertTrue(installs[1].endswith('/macos/Brewfile.apps'))
+        self.assertTrue(installs[2].endswith('/macos/Brewfile.dev'))
+        self.assertTrue(all('--no-upgrade' in line for line in installs))
+        self.assertIn('vscode-dependencies', self.log.read_text())
+        self.assertIn('finished successfully', result.stdout)
+        self.assertFalse((self.home / '.gitconfig').exists())
+        self.log.unlink()
+        result = self.run_bootstrap()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.installations(), [])
+        self.assertNotIn('vscode-dependencies', self.log.read_text())
+        self.assertIn('config-apply', self.log.read_text())
+        self.assertIn('keyboard-apply', self.log.read_text())
+        self.assertIn('claude-apply', self.log.read_text())
+        self.assertNotIn('personal-apply', self.log.read_text())
+
+    def test_changed_catalog_only_installs_the_changed_group(self):
+        self.assertEqual(self.run_bootstrap().returncode, 0)
+        self.log.unlink()
+        with (self.root / 'macos/Brewfile.dev').open('a') as file:
+            file.write('brew "new-fixture-package"\n')
+        result = self.run_bootstrap()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(self.installations()), 1)
+        self.assertTrue(self.installations()[0].endswith('/macos/Brewfile.dev'))
+        self.assertNotIn('vscode-dependencies', self.log.read_text())
+
+    def test_interrupted_install_resumes_without_reinstalling_completed_groups(self):
+        self.env['FAIL_GROUP'] = 'Brewfile.apps'
+        result = self.run_bootstrap()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Setup stopped while Installing desktop applications', result.stderr)
+        self.assertNotIn('config-apply', self.log.read_text())
+        self.log.unlink()
+        self.env['FAIL_GROUP'] = ''
+        result = self.run_bootstrap()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(self.installations()), 2)
+        self.assertTrue(self.installations()[0].endswith('/macos/Brewfile.apps'))
+        self.assertTrue(self.installations()[1].endswith('/macos/Brewfile.dev'))
+        self.assertIn('config-apply', self.log.read_text())
+
+    def test_private_setup_remains_explicit(self):
+        result = self.run_bootstrap('--with-workbench')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.log.read_text().splitlines()[-1], 'personal-apply')
 
 
 if __name__ == '__main__':
