@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SPEC = importlib.util.spec_from_file_location('keyboard', Path(__file__).resolve().parents[1] / 'macos/keyboard.py')
 k = importlib.util.module_from_spec(SPEC)
@@ -116,10 +117,38 @@ class KeyboardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             k.normalize([{k.SRC: True, k.DST: 0}])
 
+    def test_native_failure_preserves_command_stdout_stderr_and_exit_code(self):
+        result = subprocess.CompletedProcess(['fixture-tool'], 5,
+                                             stdout='fixture conversion details\n',
+                                             stderr='fixture permission error\n')
+        with mock.patch.object(k.subprocess, 'run', return_value=result):
+            with self.assertRaises(RuntimeError) as raised:
+                k.Native().command('/bin/fixture-tool', 'bootstrap', 'fixture.plist')
+            message = str(raised.exception)
+            self.assertIn('/bin/fixture-tool bootstrap fixture.plist', message)
+            self.assertIn('exit 5', message)
+            self.assertIn('fixture conversion details', message)
+            self.assertIn('fixture permission error', message)
+            self.assertIs(k.Native().command('/bin/fixture-tool', check=False), result)
+
     def test_doctor_reports_missing_agent(self):
         self.apply()
         k.paths(self.home)[1].unlink()
         self.assertEqual(k.manage('doctor', self.home, self.native), 1)
+
+    def test_conversion_failure_includes_unrecognized_mapping_output(self):
+        native = k.Native()
+        with mock.patch.object(native, 'command', side_effect=[
+                subprocess.CompletedProcess([], 0, stdout='fixture unrecognized native output'),
+                RuntimeError('fixture plutil conversion failed')]):
+            with self.assertRaises(ValueError) as raised:
+                native.mappings()
+        self.assertIn('fixture unrecognized native output', str(raised.exception))
+        self.assertIn('fixture plutil conversion failed', str(raised.exception))
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'Requires native macOS hidutil')
+    def test_native_mapping_readback_without_keyboard_mutation(self):
+        self.assertIsInstance(k.Native().mappings(), list)
 
     @unittest.skipUnless(sys.platform == 'darwin', 'Requires native macOS plutil')
     def test_native_openstep_output_conversion_without_keyboard_mutation(self):

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -50,8 +51,13 @@ def merge(mappings, caps):
 
 class Native:
     def command(self, *args, input=None, check=True):
-        return subprocess.run(args, input=input, text=True, capture_output=True,
-                              check=check, timeout=15)
+        result = subprocess.run(args, input=input, text=True, capture_output=True,
+                                check=False, timeout=15)
+        if check and result.returncode:
+            details = '\n'.join(output.strip() for output in [result.stdout, result.stderr] if output and output.strip())
+            raise RuntimeError(f'{shlex.join(args)} failed (exit {result.returncode})'
+                               + (f':\n{details}' if details else ': no output from the command'))
+        return result
 
     def mappings(self):
         raw = self.command('/usr/bin/hidutil', 'property', '--get', 'UserKeyMapping').stdout.strip()
@@ -61,8 +67,11 @@ class Native:
             data = json.loads(raw)
         except json.JSONDecodeError:
             # hidutil prints an OpenStep property list, not necessarily JSON.
-            raw = self.command('/usr/bin/plutil', '-convert', 'json', '-o', '-', '--', '-', input=raw).stdout
-            data = json.loads(raw)
+            try:
+                converted = self.command('/usr/bin/plutil', '-convert', 'json', '-o', '-', '--', '-', input=raw).stdout
+                data = json.loads(converted)
+            except (RuntimeError, ValueError) as error:
+                raise ValueError(f'Could not parse hidutil UserKeyMapping output {raw!r}:\n{error}') from error
         return normalize(data)
 
     def set_mappings(self, mappings):

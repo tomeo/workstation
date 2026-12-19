@@ -34,6 +34,9 @@ Managed files:
 - Errors: `~/Library/Logs/dev.tomeo.workstation.caps-control.log`
 
 The agent finds Python through standard Apple Silicon and Intel Homebrew paths.
+If setup fails, `Keyboard configuration failed:` includes the native command,
+exit code and its standard output/error. The main setup log retains these details;
+report those lines when troubleshooting, rather than only the Python invocation.
 Restore unloads it, restores the original Caps mapping if our mapping is still
 active, preserves newer external Caps changes and unrelated mappings, and
 archives the state beside the helper. It removes only the owned helper and agent.
