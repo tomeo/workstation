@@ -13,6 +13,8 @@
 - Keep reruns incremental: check Homebrew groups with --no-upgrade, reuse matching
   VS Code dependencies, and use setup.py's managed-file baselines to distinguish
   repository updates from local edits. Test repeats, new entries and failed-run recovery.
+- Preserve original command failures in macOS logs and repeat their output in the
+  final error summary. Avoid hiding package errors behind generic parent failures.
 - CI must exercise bootstraps only with fake installers in disposable homes.
 - Keep setup independent of external work-environment repositories.
 - Public clone instructions and reviewed public installation sources use HTTPS. Private/publishing Git operations retain SSH or existing gh authentication.

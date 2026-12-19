@@ -22,7 +22,7 @@ jobs:
       - run: git diff --check
       - name: Check shell syntax
         if: runner.os != 'Windows'
-        run: bash -n install.sh bootstrap.sh macos/setup.sh shared/shell.sh
+        run: bash -n install.sh bootstrap.sh macos/setup.sh macos/logging.sh shared/shell.sh
       - name: Check Zsh syntax
         if: runner.os == 'macOS'
         run: zsh -n shared/shell.sh

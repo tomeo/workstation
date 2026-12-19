@@ -68,6 +68,10 @@ and configuration immediately. No apps/dev/apply flags are required. Homebrew
 must already be available when running that local entry point directly.
 Progress headings show the current step, and failures identify where setup stopped.
 Earlier successful steps are retained; rerunning does not roll them back.
+Package and configuration commands save their output under
+`~/Library/Logs/workstation/`. A failure repeats the last command output and shows
+the exact command, exit code and full log path. Homebrew Bundle runs with verbose
+output so failed package names and their installer errors remain visible.
 
 Run the same one-line command again whenever the catalog or configuration changes,
 or to continue after an interrupted installation:

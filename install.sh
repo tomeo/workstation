@@ -65,5 +65,10 @@ else
 fi
 
 step 'Installing all workstation programs and configuration'
-/bin/bash "$install_dir/bootstrap.sh"
+if /bin/bash "$install_dir/bootstrap.sh"; then
+    :
+else
+    # The local setup already printed its detailed failure and log location.
+    exit "$?"
+fi
 printf '\nWorkstation installation finished successfully.\n'

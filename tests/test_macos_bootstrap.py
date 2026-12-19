@@ -20,6 +20,7 @@ class MacBootstrapTests(unittest.TestCase):
         (self.root / 'macos').mkdir(parents=True)
         shutil.copyfile(ROOT / 'bootstrap.sh', self.root / 'bootstrap.sh')
         shutil.copyfile(ROOT / 'macos/setup.sh', self.root / 'macos/setup.sh')
+        shutil.copyfile(ROOT / 'macos/logging.sh', self.root / 'macos/logging.sh')
         for name in ['Brewfile', 'Brewfile.apps', 'Brewfile.dev']:
             shutil.copyfile(ROOT / 'macos' / name, self.root / 'macos' / name)
         self.log = self.home / 'calls'
@@ -57,7 +58,11 @@ case "$1" in
     case "$operation" in
       check) test -f "$stamp" && test "$(cat "$stamp")" = "$(cksum "$file")" ;;
       install)
-        test "${FAIL_GROUP:-}" != "$(basename "$file")" || exit 32
+        if [ "${FAIL_GROUP:-}" = "$(basename "$file")" ]; then
+            echo 'Installing example-dev-tool has failed!' >&2
+            echo 'Error: fixture download was refused' >&2
+            exit 32
+        fi
         cksum "$file" > "$stamp"
         ;;
       *) exit 8 ;;
@@ -120,7 +125,17 @@ esac
         self.env['FAIL_GROUP'] = 'Brewfile.apps'
         result = self.run_bootstrap()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('Setup stopped while Installing desktop applications', result.stderr)
+        self.assertEqual(result.returncode, 32)
+        self.assertIn('Step: Installing desktop applications', result.stderr)
+        self.assertIn('Installing example-dev-tool has failed!', result.stderr)
+        self.assertIn('Error: fixture download was refused', result.stderr)
+        self.assertIn('Command:', result.stderr)
+        self.assertIn('Full log:', result.stderr)
+        logs = list((self.home / 'Library/Logs/workstation').glob('setup-*'))
+        self.assertEqual(len(logs), 1)
+        self.assertIn('bundle install --verbose --no-upgrade', logs[0].read_text())
+        self.assertIn('fixture download was refused', logs[0].read_text())
+        self.assertFalse(list((self.home / 'Library/Logs/workstation').glob('.last-output-*')))
         self.assertNotIn('config-apply', self.log.read_text())
         self.log.unlink()
         self.env['FAIL_GROUP'] = ''

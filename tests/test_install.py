@@ -131,13 +131,17 @@ if [ ! -f "$HOME/completed-stage" ]; then
     echo completed-stage >> "$CALL_LOG"
     touch "$HOME/completed-stage"
 fi
-test "${FAIL_BOOTSTRAP:-0}" = 0 || exit 12
+if [ "${FAIL_BOOTSTRAP:-0}" != 0 ]; then
+    echo 'SETUP FAILED: fixture package download error' >&2
+    exit 12
+fi
 echo complete-bootstrap >> "$CALL_LOG"
 ''')
         self.env['FAIL_BOOTSTRAP'] = '1'
         result = self.run_installer()
         self.assertEqual(result.returncode, 12)
-        self.assertIn('Installation stopped while Installing all workstation', result.stderr)
+        self.assertEqual(result.stderr.count('SETUP FAILED:'), 1)
+        self.assertNotIn('Installation stopped while Installing all workstation', result.stderr)
         self.env['FAIL_BOOTSTRAP'] = '0'
         result = self.run_installer()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

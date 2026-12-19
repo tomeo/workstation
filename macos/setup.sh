@@ -2,8 +2,7 @@
 set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 current_step='checking prerequisites'
-trap 'failure_code=$?; printf "\nSetup stopped while %s (exit %s).\n" "$current_step" "$failure_code" >&2; exit "$failure_code"' ERR
-step() { current_step="$1"; printf '\n==> %s\n' "$current_step"; }
+source "$root/macos/logging.sh"
 with_workbench=false
 for argument in "$@"; do
     case "$argument" in
@@ -37,10 +36,10 @@ for file in "${files[@]}"; do
             echo 'Mac App Store apps may ask you to sign in or authenticate.' ;;
         */Brewfile.dev) step 'Installing development tools' ;;
     esac
-    if "$brew_bin" bundle check --no-upgrade --file="$file"; then
+    if run_logged "$brew_bin" bundle check --no-upgrade --file="$file"; then
         echo 'All packages in this group are already installed.'
     else
-        "$brew_bin" bundle install --no-upgrade --file="$file"
+        run_logged "$brew_bin" bundle install --verbose --no-upgrade --file="$file"
     fi
     if [ "$file" = "$root/macos/Brewfile" ]; then
         # Bundle's npm adapter uses the npm executable found on PATH.
@@ -51,16 +50,17 @@ for file in "${files[@]}"; do
 done
 # Shared shell configuration exposes keg-only Node 24 to future shells.
 step 'Configuring shell and Git'
-python3 "$root/setup.py" apply --platform macos
+run_logged python3 "$root/setup.py" apply --platform macos
 step 'Configuring Caps Lock as Control'
-python3 "$root/macos/keyboard.py" apply
+run_logged python3 "$root/macos/keyboard.py" apply
 step 'Configuring VS Code and extensions'
 if ! node "$root/tools/vscode/dependencies.cjs"; then
-    npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
+    run_logged npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
 fi
-node "$root/tools/vscode/setup.cjs" apply
+run_logged node "$root/tools/vscode/setup.cjs" apply
 step 'Configuring Claude Code'
-python3 "$root/shared/claude_code.py" apply
-if $with_workbench; then python3 "$root/shared/workbench.py" apply; fi
+run_logged python3 "$root/shared/claude_code.py" apply
+if $with_workbench; then run_logged python3 "$root/shared/workbench.py" apply; fi
 
 echo 'Workstation setup finished successfully. Open a new terminal; complete application sign-in when needed.'
+printf 'Installation log: %s\n' "$log_file"
