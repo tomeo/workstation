@@ -1,10 +1,20 @@
 {
   "version": 1,
-  "mcp": { "name": "chrome-devtools", "package": "chrome-devtools-mcp@latest" },
-  "skill": { "name": "herdr", "repository": "git@github.com:herdrdev/herdr.git" },
+  "mcp": {
+    "name": "chrome-devtools",
+    "package": "chrome-devtools-mcp@latest"
+  },
+  "skill": {
+    "name": "herdr",
+    "repository": "https://github.com/herdrdev/herdr.git"
+  },
   "marketplace": {
     "name": "claude-plugins-official",
-    "repository": "git@github.com:anthropics/claude-plugins-official.git"
+    "repository": "https://github.com/anthropics/claude-plugins-official.git"
   },
-  "plugins": ["pyright-lsp", "typescript-lsp", "microsoft-docs"]
+  "plugins": [
+    "pyright-lsp",
+    "typescript-lsp",
+    "microsoft-docs"
+  ]
 }

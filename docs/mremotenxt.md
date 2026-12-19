@@ -3,7 +3,7 @@
 Tommy selected mRemoteNXT on 2026-12-18 after requesting one application with
 an mRemoteNG-like tree, panels and protocol tabs, and rejecting Royal TSX.
 The Windows mRemoteNG package remains unchanged. The Mac entry now selects
-`tomeo/workstation/mremotenxt` in the optional apps group.
+`tomeo/workstation/mremotenxt` in the apps group, included by default.
 
 ## Installation source
 
@@ -43,10 +43,10 @@ cleanup of user files. It does not select a new upstream version through a
 ## Use on the target Mac
 
 ```bash
-bash bootstrap.sh --apps         # Install the selected app group
+bash bootstrap.sh                # Install all selected programs
 ```
 
-This installs the whole existing optional apps group, including the two mas
+This installs the whole selected catalog, including the two mas
 apps. To install only this reviewed cask on a Mac with Homebrew installed:
 
 ```bash

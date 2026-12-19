@@ -3,8 +3,7 @@
 Both platforms consume `catalog/claude-code.json` through
 `shared/claude_code.py`. This replaces the three Windows-only implementations.
 Windows retains their compatibility entry points and full setup sequence.
-Mac runs the shared setup after development packages with `--apply --dev`.
-Base/apps-only Mac setup does not configure Claude Code.
+Mac runs this setup after its development packages on every normal bootstrap.
 
 Selected integrations:
 
@@ -38,7 +37,7 @@ requires no installed Claude/npx and writes nothing. It describes the intended
 selection rather than inspecting the current machine. Apply needs Git and npx;
 MCP/plugins need the Claude CLI, and plugins require `pyright-langserver` and
 `typescript-language-server`. Regular platform development packages provide them.
-Chrome is required when the MCP server is used; Mac `--apps` installs it.
+Chrome is required when the MCP server is used; The normal Mac bootstrap installs it.
 
 Only the default `~/.claude` configuration is supported. A custom
 `CLAUDE_CONFIG_DIR` is rejected before changes, since the skills tool's target
@@ -61,10 +60,11 @@ must also be verified before supporting another config root.
   avoids `mcp get/list`, which can start servers and perform health checks.
   Mutations are checked by reading configuration/listings back. Unknown formats,
   malformed JSON and linked configuration paths stop setup.
-- GitHub sources use SSH. Child processes receive an ephemeral HTTPS-to-SSH
-  GitHub rewrite for nested vendor clones, including Microsoft Docs. Existing
-  process Git configuration entries are preserved; global Git settings are not
-  changed. Missing authentication fails without opening a Git credential dialog.
+- The selected public GitHub sources use HTTPS, so a fresh machine needs no SSH
+  key for installation. Child processes map legacy SSH URLs only for the three
+  reviewed public integration repositories to HTTPS. Existing Git configuration
+  entries are preserved; global Git settings and private remotes are not changed.
+
 
 The MCP npm package and skills CLI track `latest`, preserving the existing
 Windows update policy; upstream skill/plugin content is not pinned by this repo.
@@ -97,7 +97,7 @@ have a 180-second timeout. New sessions load installed integrations.
 Tests use disposable homes and a fake native adapter to check scopes, platform
 commands, preservation, conflicts, backups, repeat runs, explicit updates,
 removal, disabled plugins, CLI failures and readback. Bootstrap fixtures verify
-the Mac `--dev` boundary. CI parses the Windows compatibility wrappers. No real
+the complete default Mac setup. CI parses the Windows compatibility wrappers. No real
 user profile, plugin marketplace install, skill download or browser MCP is run
 during development/CI. Real authentication, plugin/LSP behavior and browser/Herdr
 integration still need a trial on the target machines.

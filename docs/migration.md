@@ -46,7 +46,8 @@ manager; the pinned installer is configured, while its target-Mac trial is pendi
 
 All native package choices remain. Setup installs this repository's programs
 and configuration directly. Private Workbench is separately optional; see
-[private setup](workbench.md). Target-machine parity is unverified.
+[private setup](workbench.md). Mac now defaults to all catalog groups and has a public one-line installer.
+Target-machine parity is unverified.
 
 | Area | Next verification on the Mac |
 | --- | --- |

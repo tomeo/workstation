@@ -14,6 +14,12 @@ STAGES = {
 }
 TOKEN = re.compile(r'^[A-Za-z0-9@][A-Za-z0-9@+._/:-]*$')
 BANNER = '# Generated from catalog/programs.json by tools/render_catalog.py; do not edit.\n'
+PUBLIC_TAPS = {
+    'tomeo/workstation': 'https://github.com/tomeo/workstation.git',
+    'hashicorp/tap': 'https://github.com/hashicorp/homebrew-tap.git',
+    'azure/functions': 'https://github.com/Azure/homebrew-functions.git',
+}
+
 
 
 def load(root=ROOT):
@@ -68,9 +74,9 @@ def validate(catalog, extensions):
                 if 'trusted' in target and (manager != 'brew' or tap is None or target['trusted'] is not True):
                     raise ValueError(f'Trust must explicitly select one qualified Homebrew package: {ident}')
                 tap_url = target.get('tap_url')
-                public_tap = tap == 'tomeo/workstation' and tap_url == 'https://github.com/tomeo/workstation.git'
+                public_tap = tap is not None and tap_url == PUBLIC_TAPS.get(tap)
                 if tap_url is not None and not public_tap and (tap is None or not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', tap_url)):
-                    raise ValueError(f'Tap URLs must use SSH, or HTTPS for the public workstation tap: {ident}')
+                    raise ValueError(f'Tap URLs must use SSH, or the reviewed public HTTPS source: {ident}')
                 if tap is not None:
                     if manager != 'brew' or not re.fullmatch(r'[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*', tap):
                         raise ValueError(f'Invalid Homebrew tap: {ident}')

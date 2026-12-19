@@ -6,12 +6,13 @@
 - This repository is public. Never add credentials, private instructions,
   correspondence, sessions or machine-specific identity.
 - Private agent configuration and workflows belong in tomeo/workbench.
-- Bootstrap entry points install immediately, without an apply flag. Preserve
+- Bootstrap entry points install the full program catalog immediately, without
+  app/dev/apply flags. The public Mac install.sh also handles Homebrew and a safe
+  HTTPS checkout/update. Preserve
   unrelated user content, back up configuration changes and be safe to repeat.
 - CI must exercise bootstraps only with fake installers in disposable homes.
 - Keep setup independent of external work-environment repositories.
-- Public clone instructions and this repository's read-only Homebrew tap use
-  HTTPS. Private/publishing Git operations retain SSH or existing gh authentication.
+- Public clone instructions and reviewed public installation sources use HTTPS. Private/publishing Git operations retain SSH or existing gh authentication.
 - Keep Windows scripts under windows; keep portable configuration under shared.
 - Program choices belong in catalog/programs.json. Editor extensions belong in
   catalog/vscode-extensions.json. Never hand-edit generated package lists;

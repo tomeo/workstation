@@ -1,7 +1,7 @@
 # Mac App Store from the command line
 
 Tommy selected mas for PDFgear and Azure VPN Client on 2026-12-18. The Mac
-catalog now uses their verified Mac App Store IDs, and the optional apps
+catalog now uses their verified Mac App Store IDs, and the apps
 Brewfile installs the mas prerequisite and declares both apps.
 
 | Application | Publisher | App ID |
@@ -9,11 +9,10 @@ Brewfile installs the mas prerequisite and declares both apps.
 | PDFgear | PDF GEAR TECH PTE. LTD. | 6469021132 |
 | Azure VPN Client | Microsoft Corporation | 1553936137 |
 
-Preview and apply through the existing optional apps selection:
+The standard Mac bootstrap includes both apps:
 
 ```bash
-bash bootstrap.sh --apps
-bash bootstrap.sh --apps
+bash bootstrap.sh
 ```
 
 The upstream `mas` project provides a Mac App Store CLI and integrates with

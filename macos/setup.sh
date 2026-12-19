@@ -1,15 +1,15 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-apps=false
-dev=false
+current_step='checking prerequisites'
+trap 'failure_code=$?; printf "\nSetup stopped while %s (exit %s).\n" "$current_step" "$failure_code" >&2; exit "$failure_code"' ERR
+step() { current_step="$1"; printf '\n==> %s\n' "$current_step"; }
 with_workbench=false
 for argument in "$@"; do
     case "$argument" in
-        --apps) apps=true ;;
-        --dev) dev=true ;;
+        --apps|--dev) : ;; # Accepted for existing commands; all groups are installed.
         --with-workbench) with_workbench=true ;;
-        *) echo "Usage: bash bootstrap.sh [--apps] [--dev] [--with-workbench]" >&2; exit 2 ;;
+        *) echo "Usage: bash bootstrap.sh [--with-workbench]" >&2; exit 2 ;;
     esac
 done
 if [ "$(uname -s)" != Darwin ]; then
@@ -22,22 +22,21 @@ if [ -z "$brew_bin" ]; then
         if [ -x "$candidate" ]; then brew_bin="$candidate"; break; fi
     done
 fi
-files=("$root/macos/Brewfile")
-if $apps; then files+=("$root/macos/Brewfile.apps"); fi
-if $dev; then files+=("$root/macos/Brewfile.dev"); fi
-for file in "${files[@]}"; do
-    echo "Packages: $file"
-    cat "$file"
-done
-if $apps; then
-    echo 'Mac App Store apps require App Store sign-in and may request administrator or Apple Account authentication.'
-fi
+files=("$root/macos/Brewfile" "$root/macos/Brewfile.apps" "$root/macos/Brewfile.dev")
+step 'Checking Homebrew'
 if [ -z "$brew_bin" ]; then
-    echo 'Install Homebrew following https://brew.sh, then re-run this command.' >&2
+    echo 'Homebrew is missing. Run the one-line Mac installer in README.md.' >&2
     exit 1
 fi
 eval "$("$brew_bin" shellenv)"
 for file in "${files[@]}"; do
+    case "$file" in
+        */Brewfile) step 'Installing base tools' ;;
+        */Brewfile.apps)
+            step 'Installing desktop applications and fonts'
+            echo 'Mac App Store apps may ask you to sign in or authenticate.' ;;
+        */Brewfile.dev) step 'Installing development tools' ;;
+    esac
     "$brew_bin" bundle install --no-upgrade --file="$file"
     if [ "$file" = "$root/macos/Brewfile" ]; then
         # Bundle's npm adapter uses the npm executable found on PATH.
@@ -47,15 +46,15 @@ for file in "${files[@]}"; do
     fi
 done
 # Shared shell configuration exposes keg-only Node 24 to future shells.
+step 'Configuring shell and Git'
 python3 "$root/setup.py" apply --platform macos
+step 'Configuring Caps Lock as Control'
 python3 "$root/macos/keyboard.py" apply
-if $apps; then
-    npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
-    node "$root/tools/vscode/setup.cjs" apply
-fi
-if $dev; then
-    python3 "$root/shared/claude_code.py" apply
-fi
+step 'Configuring VS Code and extensions'
+npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
+node "$root/tools/vscode/setup.cjs" apply
+step 'Configuring Claude Code'
+python3 "$root/shared/claude_code.py" apply
 if $with_workbench; then python3 "$root/shared/workbench.py" apply; fi
 
-echo 'Open a new terminal. Git identity, SSH and application sign-in are separate steps in README.md.'
+echo 'Workstation setup finished successfully. Open a new terminal; complete application sign-in when needed.'

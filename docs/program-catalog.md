@@ -63,19 +63,18 @@ validation and a deliberate package-source decision.
 ## Generated files and configuration
 
 Mac npm entries use `manager: npm` and their existing npm package ID. They are
-rendered as Homebrew Bundle `npm` entries in the selected optional group. The
+rendered as Homebrew Bundle `npm` entries in the selected group. The
 workstation Node installation precedes
 the optional npm group, so Bundle can find that npm executable. npm tools cannot
 belong to the base group. They are installed globally by npm, with no explicit
 sudo or change to the user's npm prefix configuration.
 
 Tommy selected Microsoft 365 CLI, elasticdump, md-mermaid-to-pdf, md-to-pdf and
-Playwright for npm on macOS on 2026-12-18. They follow the existing `--dev`
-selection. [Mac App Store CLI options](mac-app-store.md) are documented
+Playwright for npm on macOS on 2026-12-18. They are included in every Mac bootstrap run. [Mac App Store CLI options](mac-app-store.md) are documented
 separately. Tommy also selected PDFgear and Azure VPN Client through mas on
 2026-12-18. These use `manager: mas` and a positive numeric app ID in `package`.
 The renderer adds the mas tool prerequisite to their group and generates the
-App Store declarations. Both apps follow the existing `--apps` selection.
+App Store declarations. Both apps are included in every Mac bootstrap run.
 
 Run `python tools/render_catalog.py` after catalog/template changes. It creates:
 
@@ -101,7 +100,7 @@ selections are retained. The duplicate Google Cloud SDK attempt through winget
 is removed; Scoop remains its chosen Windows source. The npm TypeScript and
 language-server packages now have separate records, so drift checking sees both.
 
-The groups retain the existing macOS base/`--apps`/`--dev` selections. Windows
-keeps its existing full setup sequence. This refactor does not align installer
+The groups organize the macOS base/apps/dev installation order. All groups
+are now installed by default. Windows keeps its full setup sequence. This refactor does not align installer
 flags, select new Mac replacements, upgrade software or install anything on the
 current machine. Those decisions can be made from the shared overview next.

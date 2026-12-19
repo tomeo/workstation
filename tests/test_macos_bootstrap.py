@@ -49,36 +49,24 @@ esac
                 path.chmod(0o755)
             env = dict(os.environ, HOME=str(home), CALL_LOG=str(log),
                        FAKE_PYTHON_PREFIX=str(node), SHARED_READY=str(home / 'shared-ready'), PATH=str(commands) + os.pathsep + os.environ['PATH'])
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--dev'],
-                                    env=env, text=True, capture_output=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            calls = log.read_text().splitlines()
-            self.assertTrue(calls[0].endswith('/macos/Brewfile'))
-            self.assertTrue(calls[1].endswith('/macos/Brewfile.dev'))
-            self.assertEqual(calls[2:], ['config-apply', 'keyboard-apply', 'claude-apply'])
-            self.assertFalse((home / '.gitconfig').exists())
-            log.unlink()
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apps', '--dev'],
-                                    env=env, text=True, capture_output=True)
+            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh')], env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             calls = log.read_text().splitlines()
             self.assertTrue(calls[0].endswith('/macos/Brewfile'))
             self.assertTrue(calls[1].endswith('/macos/Brewfile.apps'))
             self.assertTrue(calls[2].endswith('/macos/Brewfile.dev'))
             self.assertEqual(calls[3:], ['config-apply', 'keyboard-apply', 'vscode-dependencies', 'vscode-apply', 'claude-apply'])
+            self.assertIn('finished successfully', result.stdout)
+            self.assertFalse((home / '.gitconfig').exists())
             log.unlink()
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--dev', '--with-workbench'],
+            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--with-workbench'],
                                     env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             calls = log.read_text().splitlines()
-            self.assertTrue(calls[0].endswith('/macos/Brewfile'))
-            self.assertTrue(calls[1].endswith('/macos/Brewfile.dev'))
-            self.assertEqual(calls[2:], ['config-apply', 'keyboard-apply', 'claude-apply', 'personal-apply'])
-            log.unlink()
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apps'],
-                                    env=env, text=True, capture_output=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertNotIn('claude-apply', log.read_text().splitlines())
+            self.assertEqual(calls[-1], 'personal-apply')
+            self.assertTrue(calls[1].endswith('/macos/Brewfile.apps'))
+            self.assertTrue(calls[2].endswith('/macos/Brewfile.dev'))
+
 
 
 

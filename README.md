@@ -46,43 +46,41 @@ tap decisions. [mRemoteNXT](docs/mremotenxt.md) is selected for Mac; three
 
 ## macOS
 
-Install Apple's command-line tools if Git is missing (`xcode-select --install`)
-and [Homebrew](https://brew.sh) using its official instructions. Then clone this
-public repository over HTTPS (no account or SSH key required):
+Paste this single line into Terminal. It installs Homebrew if missing, downloads
+or safely updates the public checkout, and installs all selected tools, desktop
+apps, development tools and configuration:
 
 ```bash
-git clone https://github.com/tomeo/workstation.git ~/code/tomeo/workstation
-cd ~/code/tomeo/workstation
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/tomeo/workstation/main/install.sh)"
 ```
 
-Bootstrap commands install immediately. Run one of these:
+The checkout is kept at `~/code/tomeo/workstation`. An existing checkout must be
+clean and on main/master; updates only fast-forward. Other repositories, feature
+branches and local changes are preserved by stopping with a clear message.
+GitHub authentication and SSH keys are not required for these public sources.
+Homebrew uses its official installer and may request your Mac password or system
+approval. Mac App Store apps may require Apple Account sign-in/authentication.
+Complete those prompts in Terminal or the App Store when asked.
 
-```bash
-bash bootstrap.sh                # Base tools/configuration and Caps Lock -> Control
-bash bootstrap.sh --apps         # Also install optional desktop applications
-bash bootstrap.sh --apps --dev   # Also install optional development tools
-python3 setup.py doctor
-```
-
-Private Workbench runs only when explicitly selected with `--with-workbench`;
-it is not required for this installation.
+From an existing checkout, `bash bootstrap.sh` also installs the complete catalog
+and configuration immediately. No apps/dev/apply flags are required. Homebrew
+must already be available when running that local entry point directly.
+Progress headings show the current step, and failures identify where setup stopped.
+Earlier successful steps are retained; rerunning does not roll them back.
 
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
-With `--dev`, the five selected npm tools are installed globally through npm
-using Bundle's npm entries after the selected Node installation.
-It also configures the [shared Claude Code MCP, skill and plugins](docs/claude-code.md).
-With `--apps`, PDFgear and Azure VPN Client are installed through mas. App Store
-sign-in and authentication may be required; see [App Store setup](docs/mac-app-store.md).
-[Personal VS Code settings and extensions](docs/vscode.md) follow `--apps`,
-with backups and preservation of unrelated settings.
+The five selected npm tools, two [Mac App Store apps](docs/mac-app-store.md),
+[VS Code settings/extensions](docs/vscode.md), [Claude Code integrations](docs/claude-code.md)
+and [Caps Lock as Control](docs/macos-keyboard.md) are all included.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
-Mac setup also maps Caps Lock to left Control using native hidutil and a user
-LaunchAgent. See [keyboard setup and rollback](docs/macos-keyboard.md).
-It does not change security settings, backups or the default shell.
+
+Private Workbench remains a separate explicit choice using `--with-workbench`
+from the local checkout. It is not part of the public one-line installation.
 
 ## Windows
 
-From a regular PowerShell, with Git available, clone using HTTPS as above, then:
+From a regular PowerShell, with Git available, clone the public repo over HTTPS
+and run the complete Windows installation:
 
 ```powershell
 ./bootstrap.ps1          # Install programs and apply Windows settings

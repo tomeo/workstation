@@ -35,8 +35,8 @@ def load_catalog():
     if not re.fullmatch(r'[a-z0-9-]+@(?:latest|[0-9.]+)', data['mcp']['package']):
         raise ValueError('Invalid MCP package')
     for entry in ['skill', 'marketplace']:
-        if not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', data[entry]['repository']):
-            raise ValueError('GitHub integration repositories must use SSH')
+        if not re.fullmatch(r'(?:git@github\.com:|https://github\.com/)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', data[entry]['repository']):
+            raise ValueError('GitHub integration repositories must use HTTPS or SSH')
     return data
 
 
@@ -64,9 +64,12 @@ def read_object(target):
 def git_environment(env):
     result = dict(env)
     count = int(result.get('GIT_CONFIG_COUNT', '0'))
-    result[f'GIT_CONFIG_KEY_{count}'] = 'url.git@github.com:.insteadOf'
-    result[f'GIT_CONFIG_VALUE_{count}'] = 'https://github.com/'
-    result['GIT_CONFIG_COUNT'] = str(count + 1)
+    # These installation sources are public; fresh machines need no SSH key.
+    for repository in ['herdrdev/herdr', 'anthropics/claude-plugins-official', 'MicrosoftDocs/mcp']:
+        result[f'GIT_CONFIG_KEY_{count}'] = f'url.https://github.com/{repository}.git.insteadOf'
+        result[f'GIT_CONFIG_VALUE_{count}'] = f'git@github.com:{repository}.git'
+        count += 1
+    result['GIT_CONFIG_COUNT'] = str(count)
     result['GIT_TERMINAL_PROMPT'] = '0'
     result['GCM_INTERACTIVE'] = 'never'
     result.setdefault('GIT_SSH_COMMAND', 'ssh -o BatchMode=yes')
@@ -150,8 +153,8 @@ def inspect(home, platform, native, components, data):
             raise ValueError('Unrecognized marketplace state; no changes made')
         market = next((m for m in markets if m.get('name') == data['marketplace']['name']), None)
         repo = data['marketplace']['repository']
-        short = repo.removeprefix('git@github.com:').removesuffix('.git')
-        if market and market.get('repo') not in [repo, short, 'https://github.com/' + short + '.git']:
+        short = repo.removeprefix('git@github.com:').removeprefix('https://github.com/').removesuffix('.git')
+        if market and market.get('repo') not in [repo, short, 'https://github.com/' + short + '.git', 'git@github.com:' + short + '.git']:
             raise ValueError('Official marketplace name points to a different source; review manually')
         state['marketplace'] = market is not None
     return state, paths

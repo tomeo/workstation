@@ -5,7 +5,7 @@ repository's package/configuration flow.
 
 Source: Tommy asked to enable the remaining 19 identified Homebrew mappings
 and propose alternatives for four Windows applications. The 19 entries now
-belong to the existing optional development group (`--dev`). The four desktop
+belong to the development group, included in the complete default installation. The four desktop
 alternatives remain proposals and emit no installation commands.
 
 ## Selected mappings

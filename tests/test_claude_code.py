@@ -2,6 +2,8 @@ import copy
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -103,7 +105,7 @@ class ClaudeSetupTests(unittest.TestCase):
                 self.assertEqual(args[args.index('--scope') + 1], 'user')
         skills = next(args for exe, args in self.native.calls if exe == 'npx')
         self.assertIn('--copy', skills)
-        self.assertIn('git@github.com:herdrdev/herdr.git', skills)
+        self.assertIn('https://github.com/herdrdev/herdr.git', skills)
 
     def test_conflicting_mcp_stops_before_any_changes(self):
         file = self.home / '.claude.json'
@@ -209,10 +211,20 @@ class ClaudeSetupTests(unittest.TestCase):
         original = {'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'some.key', 'GIT_CONFIG_VALUE_0': 'keep'}
         result = c.git_environment(original)
         self.assertEqual(original['GIT_CONFIG_COUNT'], '1')
-        self.assertEqual(result['GIT_CONFIG_COUNT'], '2')
+        self.assertEqual(result['GIT_CONFIG_COUNT'], '4')
         self.assertEqual(result['GIT_CONFIG_VALUE_0'], 'keep')
-        self.assertEqual(result['GIT_CONFIG_VALUE_1'], 'https://github.com/')
-        self.assertEqual(result['GIT_CONFIG_KEY_1'], 'url.git@github.com:.insteadOf')
+        self.assertEqual(result['GIT_CONFIG_VALUE_1'], 'git@github.com:herdrdev/herdr.git')
+        self.assertEqual(result['GIT_CONFIG_KEY_1'], 'url.https://github.com/herdrdev/herdr.git.insteadOf')
+        git = shutil.which('git')
+        if git:
+            env = dict(os.environ, **result, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+            public = subprocess.run([git, 'ls-remote', '--get-url', 'git@github.com:herdrdev/herdr.git'], env=env, cwd=self.home,
+                                    capture_output=True, text=True, check=True)
+            self.assertEqual(public.stdout.strip(), 'https://github.com/herdrdev/herdr.git')
+            private = subprocess.run([git, 'ls-remote', '--get-url', 'git@github.com:private/untouched.git'], env=env, cwd=self.home,
+                                     capture_output=True, text=True, check=True)
+            self.assertEqual(private.stdout.strip(), 'git@github.com:private/untouched.git')
+
 
 
 if __name__ == '__main__':
