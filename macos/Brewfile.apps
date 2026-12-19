@@ -1,5 +1,5 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
-tap "tomeo/workstation", "git@github.com:tomeo/workstation.git"
+tap "tomeo/workstation", "https://github.com/tomeo/workstation.git"
 brew "mas"
 cask "visual-studio-code"
 cask "font-fira-code-nerd-font"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run pinned shared/private setup layers after explicit apply, never during preview."""
+"""Preview or apply the separately selected private Workbench setup."""
 import argparse
 import json
 import os
@@ -29,18 +29,17 @@ class Native:
 
 
 def load():
-    data = json.loads((ROOT / 'catalog/layers.json').read_text(encoding='utf-8'))
+    data = json.loads((ROOT / 'catalog/workbench.json').read_text(encoding='utf-8'))
     if data['version'] != 1:
         raise ValueError('Unsupported layer catalog')
-    for key in ['shared', 'personal']:
-        item = data[key]
-        if not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', item['repository']):
-            raise ValueError('Setup sources must use GitHub SSH')
-        if not re.fullmatch(r'[0-9a-f]{40}', item['revision']) or set(item['revision']) == {'0'}:
-            raise ValueError('Setup sources must pin a reviewed commit')
-        directory = Path(item['directory'])
-        if directory.is_absolute() or '..' in directory.parts:
-            raise ValueError('Setup checkout must be relative to home')
+    item = data
+    if not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', item['repository']):
+        raise ValueError('Setup sources must use GitHub SSH')
+    if not re.fullmatch(r'[0-9a-f]{40}', item['revision']) or set(item['revision']) == {'0'}:
+        raise ValueError('Setup sources must pin a reviewed commit')
+    directory = Path(item['directory'])
+    if directory.is_absolute() or '..' in directory.parts:
+        raise ValueError('Setup checkout must be relative to home')
     return data
 
 
@@ -74,23 +73,12 @@ def prepare(item, home, native):
     return target
 
 
-def manage(layer, command, home, native=None, data=None):
-    data = data or load()
-    item = data[layer]
+def manage(command, home, native=None, data=None):
+    item = data or load()
     target = home / item['directory']
-    print(f'{layer.title()} layer: {item["repository"]} at {item["revision"][:12]}')
-    print(f'Checkout: {target}')
-    if layer == 'shared':
-        print('Installs/reuses shared apps and tools, clones declared repositories, synchronizes shared agent instructions/skills.')
-        print('Requires existing GitHub/SSH authentication. Saved personal layers are ignored.')
-        args = [sys.executable, str(target / 'scripts/integrate.py'), command]
-        saved = home / '.ws-dev-env.json'
-        config = json.loads(saved.read_text(encoding='utf-8-sig')) if saved.exists() else {}
-        if not config.get('root'):
-            args += ['--root', str(home / 'code/wesports')]
-    else:
-        print('Applies private Workbench files after shared instructions; conflicts stop without --replace.')
-        args = [sys.executable, str(target / 'bootstrap.py'), command, '--after-shared']
+    print(f'Optional private Workbench: {item["repository"]} at {item["revision"][:12]}')
+    print(f'Checkout: {target}; local conflicts stop without --replace.')
+    args = [sys.executable, str(target / 'bootstrap.py'), command]
     if command == 'plan':
         print('Preview only: no clone, fetch, authentication, upstream preview or installer is executed.')
         return 0
@@ -103,11 +91,10 @@ def manage(layer, command, home, native=None, data=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('layer', choices=['shared', 'personal'])
     parser.add_argument('command', choices=['plan', 'apply'], nargs='?', default='plan')
     args = parser.parse_args()
     try:
-        return manage(args.layer, args.command, Path.home().resolve())
+        return manage(args.command, Path.home().resolve())
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         print(f'Layer setup stopped: {error}', file=sys.stderr)
         return 1

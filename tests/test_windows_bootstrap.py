@@ -37,7 +37,7 @@ function node { Add-Content $env:STEP_LOG 'editor-config'; $global:LASTEXITCODE 
             self.assertIn('@pnp/cli-microsoft365', calls)
             self.assertIn('editor-config', calls)
 
-    def test_shared_then_personal_order_and_failure_boundary(self):
+    def test_private_setup_is_not_part_of_default_bootstrap(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             source = (ROOT / 'windows/scripts/init.ps1').read_text(encoding='utf-8')
@@ -46,7 +46,7 @@ function node { Add-Content $env:STEP_LOG 'editor-config'; $global:LASTEXITCODE 
             for name in names:
                 (home / name).write_text('''param([string]$Layer,[string]$Email,[string]$FullName,[switch]$IncludeFourFinger)
 Add-Content -LiteralPath $env:STEP_LOG -Value ($MyInvocation.MyCommand.Name + ':' + $Layer)
-if ($Layer -eq 'shared' -and $env:FAIL_SHARED -eq '1') { throw 'Fixture shared failure' }
+if ($MyInvocation.MyCommand.Name -eq 'configure-workbench.ps1' -and $env:FAIL_WORKBENCH -eq '1') { throw 'Fixture shared failure' }
 ''', encoding='utf-8')
             launcher = home / 'run.ps1'
             launcher.write_text('''$ErrorActionPreference = 'Stop'
@@ -61,25 +61,24 @@ $Options = @{WithWorkbench=($env:USE_WB -eq '1')}
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             lines = log.read_text(encoding='utf-8-sig').splitlines()
-            self.assertEqual(lines[-1], 'configure-shared-environment.ps1:shared')
-            self.assertNotIn('configure-shared-environment.ps1:personal', lines)
-            self.assertNotIn('prepare-shared-tools.ps1:', lines)
+            self.assertEqual(lines[-1], 'set-default-markdown-editor.ps1:')
+            self.assertNotIn('configure-workbench.ps1:', lines)
             log.unlink()
             env['USE_WB'] = '1'
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             lines = log.read_text(encoding='utf-8-sig').splitlines()
-            self.assertLess(lines.index('install-apps-winget.ps1:'), lines.index('configure-shared-environment.ps1:shared'))
-            self.assertLess(lines.index('install-nodejs.ps1:'), lines.index('configure-shared-environment.ps1:shared'))
-            self.assertEqual(lines[-1], 'configure-shared-environment.ps1:personal')
+            self.assertLess(lines.index('install-apps-winget.ps1:'), lines.index('configure-workbench.ps1:'))
+            self.assertLess(lines.index('install-nodejs.ps1:'), lines.index('configure-workbench.ps1:'))
+            self.assertEqual(lines[-1], 'configure-workbench.ps1:')
             self.assertNotIn('configure-herdr.ps1:', lines)
             log.unlink()
-            env['FAIL_SHARED'] = '1'
+            env['FAIL_WORKBENCH'] = '1'
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             lines = log.read_text(encoding='utf-8-sig').splitlines()
             self.assertIn('install-nodejs.ps1:', lines)
-            self.assertNotIn('configure-shared-environment.ps1:personal', lines)
+            self.assertEqual(lines[-1], 'configure-workbench.ps1:')
 
 
 if __name__ == '__main__':

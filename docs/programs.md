@@ -4,7 +4,7 @@ Generated from `catalog/programs.json`; edit that source and run
 `python tools/render_catalog.py`. Pending means no installation is enabled
 on that platform; it does not mean the program is unavailable.
 
-Workstation retains its complete provider list; ws-dev-env runs afterward.
+Package lists are installed directly by workstation.
 
 ## Base
 
@@ -40,7 +40,6 @@ Workstation retains its complete provider list; ws-dev-env runs afterward.
 | Azure VPN Client | mas: `1553936137` | winget: `Microsoft.AzureVPNClient` |
 | WhatsApp | brew cask: `whatsapp` | winget/msstore: `9NKSQGP7F2NH` |
 | ChatGPT | brew cask: `chatgpt` | winget/msstore: `9PLM9XGG6VKS` |
-| Terminal | ws-dev-env: `ghostty` | ws-dev-env: `windows-terminal` |
 
 ## Dev
 
@@ -76,10 +75,6 @@ Workstation retains its complete provider list; ws-dev-env runs afterward.
 | .NET SDK 10 | brew cask: `dotnet-sdk@10` | winget: `Microsoft.DotNet.SDK.10` |
 | cloudflared | brew: `cloudflared` | winget: `Cloudflare.cloudflared` |
 | Herdr Preview | brew: `herdr` | winget: `Herdr.Herdr.Preview` |
-| Codex CLI | ws-dev-env: `codex` | ws-dev-env: `codex` |
-| Herdr Desktop | ws-dev-env: `herdr-app` | ws-dev-env: `herdr-app` |
-| pnpm | ws-dev-env: `pnpm` | ws-dev-env: `pnpm` |
-| wsg-cli | ws-dev-env: `wsg-cli` | ws-dev-env: `wsg-cli` |
 
 ## Notes
 
@@ -88,7 +83,6 @@ Workstation retains its complete provider list; ws-dev-env runs afterward.
 - **mRemoteNG:** macOS selects mRemoteNXT 0.10.0-beta through the reviewed Workstation cask. The release requires Apple Silicon and macOS 14+. Trial with a private copy of confCons.xml; real connection compatibility is not yet verified.
 - **.NET SDK 8:** Legacy SDK retained for compatibility with the existing Windows selection. Homebrew marks the Mac cask deprecated; do not treat it as the default for new projects.
 - **Herdr Preview:** Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.
-- **Terminal:** The shared layer supplies Ghostty on macOS and Windows Terminal on Windows.
 
 ## VS Code extensions
 

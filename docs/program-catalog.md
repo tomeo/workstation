@@ -93,15 +93,6 @@ its extension IDs live in `catalog/vscode-extensions.json`, and editor settings
 live in `shared/vscode-settings.json`. Both platforms use the same merging writer
 and extension installer; see [VS Code setup](vscode.md).
 
-## Both setup flows
-
-Workstation retains its complete native provider declarations and generated
-installers. The root setup runs these and then ws-dev-env; there is no special
-overlap metadata, alternate filtered list or ws-dev-env selection flag.
-`manager: ws-dev-env` records additional tools supplied by that second setup,
-without replacing any of the original workstation definitions.
-See [setup sequence](setup-layers.md).
-
 ## Scope of the structure change, 2026-12-18
 
 Source: Tommy asked to fix program-list structure before continuing the Mac move.

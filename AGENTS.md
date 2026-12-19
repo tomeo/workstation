@@ -8,16 +8,16 @@
 - Private agent configuration and workflows belong in tomeo/workbench.
 - Root entry points preview by default. Configuration apply must preserve
   unrelated user content, back up changes and be safe to repeat.
-- Run the complete workstation setup, then ws-dev-env on both platforms.
-  Keep all native program definitions; do not filter overlaps or add a selection
-  flag for ws-dev-env (Tommy, 2026-12-19). Private Workbench remains separate.
+- Keep setup independent of external work-environment repositories.
+- Public clone instructions and this repository's read-only Homebrew tap use
+  HTTPS. Private/publishing Git operations retain SSH or existing gh authentication.
 - Keep Windows scripts under windows; keep portable configuration under shared.
 - Program choices belong in catalog/programs.json. Editor extensions belong in
   catalog/vscode-extensions.json. Never hand-edit generated package lists;
   run python tools/render_catalog.py and verify it with --check.
 - Claude Code integration choices belong in catalog/claude-code.json; shared
   installation logic belongs in shared/claude_code.py.
-- Shared/private setup revisions belong in catalog/layers.json. Never copy private
+- Optional private setup revisions belong in catalog/workbench.json. Never copy private
   source content here or execute an upstream installer during preview.
 - Installer mechanics belong in windows/templates or platform bootstrap scripts,
   separate from desired software and platform package names.

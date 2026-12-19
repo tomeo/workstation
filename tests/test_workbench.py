@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-SPEC = importlib.util.spec_from_file_location('layers', Path(__file__).resolve().parents[1] / 'shared/layers.py')
+SPEC = importlib.util.spec_from_file_location('workbench_setup', Path(__file__).resolve().parents[1] / 'shared/workbench.py')
 m = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(m)
 
@@ -44,33 +44,32 @@ class Fake:
         self.streams.append(args)
 
 
-class LayerTests(unittest.TestCase):
+class WorkbenchTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name).resolve()
         self.data = m.load()
-        self.item = copy.deepcopy(self.data['shared'])
+        self.item = copy.deepcopy(self.data)
         self.target = self.home / self.item['directory']
         self.native = Fake(self.target, self.item)
 
     def test_preview_has_no_commands_or_writes(self):
-        for layer in ['shared', 'personal']:
-            m.manage(layer, 'plan', self.home, self.native, self.data)
+        m.manage('plan', self.home, self.native, self.data)
         self.assertEqual(self.native.calls, [])
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_new_clone_uses_ssh_and_exact_pin(self):
-        m.manage('shared', 'apply', self.home, self.native, self.data)
+        m.manage('apply', self.home, self.native, self.data)
         self.assertIn(['git', 'clone', '--no-checkout', self.item['repository'], str(self.target)], self.native.calls)
-        self.assertEqual(self.native.streams[0][1:3], [str(self.target / 'scripts/integrate.py'), 'apply'])
-        self.assertEqual(self.native.streams[0][-2:], ['--root', str(self.home / 'code/wesports')])
+        self.assertEqual(self.native.streams[0][1:3], [str(self.target / 'bootstrap.py'), 'apply'])
+        self.assertNotIn('--replace', self.native.streams[0])
 
     def test_dirty_checkout_stops_before_upstream_execution(self):
         self.target.mkdir(parents=True)
         self.native.dirty = ' M local-file'
         with self.assertRaisesRegex(ValueError, 'local changes'):
-            m.manage('shared', 'apply', self.home, self.native, self.data)
+            m.manage('apply', self.home, self.native, self.data)
         self.assertEqual(self.native.streams, [])
         self.assertFalse(any('fetch' in args for args in self.native.calls))
 
@@ -99,16 +98,14 @@ class LayerTests(unittest.TestCase):
     def test_auth_failure_does_not_clone(self):
         self.native.auth_failure = True
         with self.assertRaisesRegex(RuntimeError, 'authentication'):
-            m.manage('shared', 'apply', self.home, self.native, self.data)
+            m.manage('apply', self.home, self.native, self.data)
         self.assertEqual(self.native.calls, [['gh', 'auth', 'status']])
         self.assertEqual(list(self.home.iterdir()), [])
 
-    def test_personal_layer_uses_conflict_preserving_shared_mode(self):
-        item = self.data['personal']
-        native = Fake(self.home / item['directory'], item)
-        m.manage('personal', 'apply', self.home, native, self.data)
-        self.assertEqual(native.streams[0][-2:], ['apply', '--after-shared'])
-        self.assertNotIn('--replace', native.streams[0])
+    def test_apply_does_not_force_private_file_replacement(self):
+        m.manage('apply', self.home, self.native, self.data)
+        self.assertEqual(self.native.streams[0][-1], 'apply')
+        self.assertNotIn('--replace', self.native.streams[0])
 
 
 if __name__ == '__main__':

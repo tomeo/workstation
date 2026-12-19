@@ -4,8 +4,9 @@ One public repository for machine setup and portable configuration. Combines
 the Windows setup from [winit](https://github.com/tomeo/winit) with a review of
 the original 2014 dotfiles. Both Git histories are retained.
 
-Setup runs the complete `workstation` flow, then `ws-dev-env`, on both platforms.
-No program definitions are removed or filtered. See [setup sequence](docs/setup-layers.md).
+This setup installs its own programs and configuration. It does not depend on
+an external work-environment repository. Private Workbench remains a separate,
+optional setup; see [private configuration](docs/workbench.md).
 
 ```text
 shared/         Portable shell helpers and Git defaults
@@ -46,27 +47,26 @@ tap decisions. [mRemoteNXT](docs/mremotenxt.md) is selected for Mac; three
 ## macOS
 
 Install Apple's command-line tools if Git is missing (`xcode-select --install`),
-then clone using SSH and an existing authorized key:
+then clone this public repository over HTTPS (no account or SSH key required):
 
 ```bash
-git clone git@github.com:tomeo/workstation.git ~/code/tomeo/workstation
+git clone https://github.com/tomeo/workstation.git ~/code/tomeo/workstation
 cd ~/code/tomeo/workstation
 bash bootstrap.sh
 ```
 
-The first command is a preview. Install [Homebrew](https://brew.sh) using its
+The bootstrap command above is a preview. Install [Homebrew](https://brew.sh) using its
 official instructions, review the Brewfiles, then choose:
 
 ```bash
-bash bootstrap.sh --apply                # Workstation base/configuration, then ws-dev-env
+bash bootstrap.sh --apply                # Base tools/configuration and Caps Lock -> Control
 bash bootstrap.sh --apply --apps         # Also install optional desktop applications
 bash bootstrap.sh --apply --apps --dev   # Also install optional development tools
 python3 setup.py doctor
 ```
 
-Every apply runs ws-dev-env after workstation. Existing GitHub/SSH authentication
-and access to its private repository are required. Private Workbench remains
-separately selectable with `--with-workbench`.
+Private Workbench runs only when explicitly selected with `--with-workbench`;
+it is not required for this installation.
 
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
 With `--dev`, the five selected npm tools are installed globally through npm
@@ -74,8 +74,8 @@ using Bundle's npm entries after the selected Node installation.
 It also configures the [shared Claude Code MCP, skill and plugins](docs/claude-code.md).
 With `--apps`, PDFgear and Azure VPN Client are installed through mas. App Store
 sign-in and authentication may be required; see [App Store setup](docs/mac-app-store.md).
-[Personal VS Code settings and extensions](docs/vscode.md) follow `--apps` or
-an explicitly selected ws-dev-env editor installation, with backups.
+[Personal VS Code settings and extensions](docs/vscode.md) follow `--apps`,
+with backups and preservation of unrelated settings.
 Preview optional lists with `bash bootstrap.sh --apps --dev`.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 Mac setup also maps Caps Lock to left Control using native hidutil and a user
@@ -84,7 +84,7 @@ It does not change security settings, backups or the default shell.
 
 ## Windows
 
-From a regular PowerShell, with Git available, clone using SSH as above, then:
+From a regular PowerShell, with Git available, clone using HTTPS as above, then:
 
 ```powershell
 ./bootstrap.ps1          # Preview
@@ -92,8 +92,7 @@ From a regular PowerShell, with Git available, clone using SSH as above, then:
 python setup.py doctor
 ```
 
-Every apply runs ws-dev-env after workstation. `-WithWorkbench` separately selects
-private Workbench afterward.
+Private Workbench runs only when explicitly selected with `-WithWorkbench`.
 
 Review [the Windows guide](windows/README.md) and
 [the full step list](windows/scripts/init.ps1) first. Windows apply installs apps,
@@ -133,7 +132,7 @@ git config --global user.email "your-address@example.com"
 
 Machine-specific commands can live in `~/.shell.local`. The old `vpdf` helper
 depended on a retired checkout path; add it there after choosing the current
-stylesheet. Credentials require a suitable secret store. Use SSH Git transport
+stylesheet. Credentials require a suitable secret store. Public clone examples use HTTPS. For private access or publishing, use SSH
 or existing GitHub CLI authentication; complete account sign-ins separately
 and use the actual sign-in URL.
 

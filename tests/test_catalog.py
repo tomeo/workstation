@@ -60,10 +60,8 @@ class CatalogTests(unittest.TestCase):
         node = outputs['windows/scripts/install-nodejs.ps1']
         self.assertIn("scoop install 'nodejs-lts'", node)
         self.assertIn('@anthropic-ai/claude-code', node)
-        self.assertNotIn('WithWsDevEnv', node)
         self.assertIn('brew "node@24"', outputs['macos/Brewfile'])
         self.assertIn('cask "visual-studio-code"', outputs['macos/Brewfile.apps'])
-        self.assertFalse(any('with-ws-dev-env' in name for name in outputs))
 
     def test_duplicate_identity_or_package_is_rejected(self):
         self.data['programs'].append(copy.deepcopy(self.data['programs'][0]))
@@ -129,9 +127,9 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
 
-    def test_mremotenxt_uses_the_workstation_ssh_tap(self):
+    def test_mremotenxt_uses_the_public_https_tap(self):
         apps = catalog.render()['macos/Brewfile.apps']
-        self.assertIn('tap "tomeo/workstation", "git@github.com:tomeo/workstation.git"', apps)
+        self.assertIn('tap "tomeo/workstation", "https://github.com/tomeo/workstation.git"', apps)
         self.assertIn('cask "tomeo/workstation/mremotenxt"', apps)
         self.assertLess(apps.index('tap "tomeo/workstation"'), apps.index('cask "tomeo/workstation/mremotenxt"'))
 
@@ -145,12 +143,13 @@ class CatalogTests(unittest.TestCase):
         self.assertIn('brew "hashicorp/tap/terraform", trusted: true', outputs['macos/Brewfile.dev'])
         self.assertIn('brew "azure/functions/azure-functions-core-tools@4", trusted: true', outputs['macos/Brewfile.dev'])
 
-    def test_custom_tap_url_requires_ssh_and_a_declared_tap(self):
+    def test_public_tap_https_exception_still_requires_its_declared_tap(self):
         target = next(p for p in self.data['programs'] if p['name'] == 'mRemoteNG')['platforms']['macos']
-        target['tap_url'] = 'https://github.com/tomeo/workstation.git'
+        catalog.validate(self.data, self.extensions)
+        target['tap_url'] = 'https://github.com/someone/other.git'
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)
-        target['tap_url'] = 'git@github.com:tomeo/workstation.git'
+        target['tap_url'] = 'https://github.com/tomeo/workstation.git'
         del target['tap']
         with self.assertRaises(ValueError):
             catalog.validate(self.data, self.extensions)

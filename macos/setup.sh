@@ -51,11 +51,9 @@ if [ "$mode" = plan ]; then
     if $dev; then
         echo 'Claude Code: register Chrome DevTools MCP; install Herdr skill and selected user plugins (with backups).'
     fi
-    echo 'Then run ws-dev-env in full. Existing GitHub/SSH authentication and access are required.'
-    if command -v python3 >/dev/null 2>&1; then python3 "$root/shared/layers.py" shared plan; fi
     if $with_workbench; then
         echo 'Optional private Workbench selected.'
-        if command -v python3 >/dev/null 2>&1; then python3 "$root/shared/layers.py" personal plan; fi
+        if command -v python3 >/dev/null 2>&1; then python3 "$root/shared/workbench.py" plan; fi
     fi
     exit 0
 fi
@@ -83,7 +81,6 @@ fi
 if $dev; then
     python3 "$root/shared/claude_code.py" apply
 fi
-python3 "$root/shared/layers.py" shared apply
-if $with_workbench; then python3 "$root/shared/layers.py" personal apply; fi
+if $with_workbench; then python3 "$root/shared/workbench.py" apply; fi
 
 echo 'Open a new terminal. Git identity, SSH and application sign-in are separate steps in README.md.'

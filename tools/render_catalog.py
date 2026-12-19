@@ -57,10 +57,6 @@ def validate(catalog, extensions):
             if key in packages:
                 raise ValueError(f'Duplicate platform package: {key}')
             packages.add(key)
-            if manager == 'ws-dev-env':
-                if set(target) != {'manager', 'package'}:
-                    raise ValueError(f'Delegated packages have no local installer/provider fields: {ident}')
-                continue
             if platform == 'macos':
                 if manager not in {'brew', 'npm', 'mas', 'system'}:
                     raise ValueError(f'Unsupported macOS manager: {manager}')
@@ -72,8 +68,9 @@ def validate(catalog, extensions):
                 if 'trusted' in target and (manager != 'brew' or tap is None or target['trusted'] is not True):
                     raise ValueError(f'Trust must explicitly select one qualified Homebrew package: {ident}')
                 tap_url = target.get('tap_url')
-                if tap_url is not None and (tap is None or not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', tap_url)):
-                    raise ValueError(f'Tap URLs must declare a tap and use GitHub SSH transport: {ident}')
+                public_tap = tap == 'tomeo/workstation' and tap_url == 'https://github.com/tomeo/workstation.git'
+                if tap_url is not None and not public_tap and (tap is None or not re.fullmatch(r'git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', tap_url)):
+                    raise ValueError(f'Tap URLs must use SSH, or HTTPS for the public workstation tap: {ident}')
                 if tap is not None:
                     if manager != 'brew' or not re.fullmatch(r'[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*', tap):
                         raise ValueError(f'Invalid Homebrew tap: {ident}')
@@ -135,8 +132,6 @@ def display(target):
         return 'Pending: ' + target['reason']
     if target['manager'] == 'system':
         return 'Provided by the operating system'
-    if target['manager'] == 'ws-dev-env':
-        return f"ws-dev-env: `{target['package']}`"
     source = target['manager']
     if target.get('kind') == 'cask':
         source += ' cask'
@@ -199,7 +194,7 @@ def render(root=ROOT):
              'Generated from `catalog/programs.json`; edit that source and run',
              '`python tools/render_catalog.py`. Pending means no installation is enabled',
              'on that platform; it does not mean the program is unavailable.', '',
-             'Workstation retains its complete provider list; ws-dev-env runs afterward.', '']
+             'Package lists are installed directly by workstation.', '']
     for group in GROUPS:
         lines += [f'## {group.title()}', '', '| Program | macOS | Windows |', '| --- | --- | --- |']
         for program in programs:

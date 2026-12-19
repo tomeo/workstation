@@ -723,7 +723,7 @@
           "kind": "cask",
           "package": "tomeo/workstation/mremotenxt",
           "tap": "tomeo/workstation",
-          "tap_url": "git@github.com:tomeo/workstation.git",
+          "tap_url": "https://github.com/tomeo/workstation.git",
           "trusted": true
         }
       },
@@ -949,82 +949,6 @@
           "manager": "brew",
           "kind": "formula",
           "package": "ripgrep"
-        }
-      }
-    },
-    {
-      "id": "codex",
-      "name": "Codex CLI",
-      "group": "dev",
-      "platforms": {
-        "windows": {
-          "manager": "ws-dev-env",
-          "package": "codex"
-        },
-        "macos": {
-          "manager": "ws-dev-env",
-          "package": "codex"
-        }
-      }
-    },
-    {
-      "id": "herdr-desktop",
-      "name": "Herdr Desktop",
-      "group": "dev",
-      "platforms": {
-        "windows": {
-          "manager": "ws-dev-env",
-          "package": "herdr-app"
-        },
-        "macos": {
-          "manager": "ws-dev-env",
-          "package": "herdr-app"
-        }
-      }
-    },
-    {
-      "id": "terminal",
-      "name": "Terminal",
-      "group": "apps",
-      "platforms": {
-        "windows": {
-          "manager": "ws-dev-env",
-          "package": "windows-terminal"
-        },
-        "macos": {
-          "manager": "ws-dev-env",
-          "package": "ghostty"
-        }
-      },
-      "notes": "The shared layer supplies Ghostty on macOS and Windows Terminal on Windows."
-    },
-    {
-      "id": "pnpm",
-      "name": "pnpm",
-      "group": "dev",
-      "platforms": {
-        "windows": {
-          "manager": "ws-dev-env",
-          "package": "pnpm"
-        },
-        "macos": {
-          "manager": "ws-dev-env",
-          "package": "pnpm"
-        }
-      }
-    },
-    {
-      "id": "wsg-cli",
-      "name": "wsg-cli",
-      "group": "dev",
-      "platforms": {
-        "windows": {
-          "manager": "ws-dev-env",
-          "package": "wsg-cli"
-        },
-        "macos": {
-          "manager": "ws-dev-env",
-          "package": "wsg-cli"
         }
       }
     }

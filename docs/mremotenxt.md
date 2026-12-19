@@ -8,9 +8,9 @@ The Windows mRemoteNG package remains unchanged. The Mac entry now selects
 ## Installation source
 
 Workstation also acts as a small Homebrew tap, using its `Casks/` directory.
-The catalog declares the explicit SSH URL `git@github.com:tomeo/workstation.git`
+The catalog declares the explicit HTTPS URL `https://github.com/tomeo/workstation.git`
 because this repository does not use Homebrew's default repository naming.
-Existing GitHub SSH authentication is required. No extra repository, account,
+This public tap can be cloned without an account or SSH key. No extra account,
 credential helper or machine authentication policy is created or changed.
 The Brewfile trusts only the selected cask definition via `trusted: true`.
 It does not grant whole-tap trust or bypass macOS code-signing/quarantine checks.
@@ -48,10 +48,10 @@ bash bootstrap.sh --apply --apps         # Install the selected app group
 ```
 
 This installs the whole existing optional apps group, including the two mas
-apps. To install only this reviewed cask from an already authenticated Mac:
+apps. To install only this reviewed cask on a Mac with Homebrew installed:
 
 ```bash
-brew tap tomeo/workstation git@github.com:tomeo/workstation.git
+brew tap tomeo/workstation https://github.com/tomeo/workstation.git
 brew install --cask tomeo/workstation/mremotenxt
 ```
 

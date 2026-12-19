@@ -1,7 +1,7 @@
 # Remaining macOS package choices, 2026-12-18
 
-Native provider choices below remain selected. Workstation runs its complete
-package/configuration flow, then ws-dev-env. See [setup sequence](setup-layers.md).
+Native provider choices below remain selected and are installed directly by this
+repository's package/configuration flow.
 
 Source: Tommy asked to enable the remaining 19 identified Homebrew mappings
 and propose alternatives for four Windows applications. The 19 entries now

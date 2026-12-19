@@ -50,10 +50,9 @@ Invoke-Step 'Dotfiles' { ./configure-dotfiles.ps1 } -Required
 Invoke-Step 'Windows Terminal config' { ./configure-windows-terminal.ps1 }
 Invoke-Step 'Default browser' { ./set-default-browser.ps1 }
 Invoke-Step 'Default markdown editor' { ./set-default-markdown-editor.ps1 }
-Invoke-Step 'ws-dev-env' { ./configure-shared-environment.ps1 -Layer shared } -Required
 # Legacy Herdr configuration remains opt-in pending obsolete-integration review.
 if ($WithWorkbench) {
-    Invoke-Step 'Private Workbench' { ./configure-shared-environment.ps1 -Layer personal } -Required
+    Invoke-Step 'Private Workbench' { ./configure-workbench.ps1 } -Required
 }
 } finally {
     Pop-Location
