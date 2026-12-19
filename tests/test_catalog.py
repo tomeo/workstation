@@ -55,18 +55,15 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn('Google.CloudSDK', winget)
         self.assertIn("scoop install 'extras/gcloud'", outputs['windows/scripts/install-apps-scoop.ps1'])
 
-    def test_native_providers_are_retained_and_only_filtered_in_optional_mode(self):
+    def test_full_native_providers_are_always_generated(self):
         outputs = self.render_modified(lambda data: data['programs'].reverse())
         node = outputs['windows/scripts/install-nodejs.ps1']
         self.assertIn("scoop install 'nodejs-lts'", node)
         self.assertIn('@anthropic-ai/claude-code', node)
-        self.assertIn('if (-not $WithWsDevEnv)', node)
+        self.assertNotIn('WithWsDevEnv', node)
         self.assertIn('brew "node@24"', outputs['macos/Brewfile'])
         self.assertIn('cask "visual-studio-code"', outputs['macos/Brewfile.apps'])
-        self.assertNotIn('node@24', outputs['macos/Brewfile.with-ws-dev-env'])
-        self.assertNotIn('visual-studio-code', outputs['macos/Brewfile.apps.with-ws-dev-env'])
-        self.assertIn('brew "ripgrep"', outputs['macos/Brewfile.with-ws-dev-env'])
-        self.assertIn('npm "playwright"', outputs['macos/Brewfile.dev.with-ws-dev-env'])
+        self.assertFalse(any('with-ws-dev-env' in name for name in outputs))
 
     def test_duplicate_identity_or_package_is_rejected(self):
         self.data['programs'].append(copy.deepcopy(self.data['programs'][0]))

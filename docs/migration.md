@@ -44,9 +44,9 @@ Three desktop replacements remain [unselected proposals](mac-alternatives.md).
 Tommy subsequently selected [mRemoteNXT](mremotenxt.md) for the Mac connection
 manager; the pinned installer is configured, while its target-Mac trial is pending.
 
-Standalone native package choices are retained. Optional ws-dev-env selection
-skips only overlaps, then applies personal configuration. Workbench is separately
-optional. See [setup options](setup-layers.md). Target-machine parity is unverified.
+All native package choices remain. Setup runs workstation and then ws-dev-env
+without filtering overlaps. Workbench is separately optional.
+See [setup sequence](setup-layers.md). Target-machine parity is unverified.
 
 | Area | Next verification on the Mac |
 | --- | --- |

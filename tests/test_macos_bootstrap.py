@@ -55,7 +55,7 @@ esac
             calls = log.read_text().splitlines()
             self.assertTrue(calls[0].endswith('/macos/Brewfile'))
             self.assertTrue(calls[1].endswith('/macos/Brewfile.dev'))
-            self.assertEqual(calls[2:], ['config-apply', 'keyboard-apply', 'claude-apply'])
+            self.assertEqual(calls[2:], ['config-apply', 'keyboard-apply', 'claude-apply', 'shared-apply'])
             self.assertFalse((home / '.gitconfig').exists())
             log.unlink()
             result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apply', '--apps', '--dev'],
@@ -65,16 +65,15 @@ esac
             self.assertTrue(calls[0].endswith('/macos/Brewfile'))
             self.assertTrue(calls[1].endswith('/macos/Brewfile.apps'))
             self.assertTrue(calls[2].endswith('/macos/Brewfile.dev'))
-            self.assertEqual(calls[3:], ['config-apply', 'keyboard-apply', 'vscode-dependencies', 'vscode-apply', 'claude-apply'])
+            self.assertEqual(calls[3:], ['config-apply', 'keyboard-apply', 'vscode-dependencies', 'vscode-apply', 'claude-apply', 'shared-apply'])
             log.unlink()
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apply', '--dev', '--with-ws-dev-env', '--with-workbench'],
+            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apply', '--dev', '--with-workbench'],
                                     env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             calls = log.read_text().splitlines()
-            self.assertEqual(calls[0], 'shared-apply')
-            self.assertTrue(calls[1].endswith('/macos/Brewfile.with-ws-dev-env'))
-            self.assertTrue(calls[2].endswith('/macos/Brewfile.dev.with-ws-dev-env'))
-            self.assertEqual(calls[3:], ['config-apply', 'keyboard-apply', 'vscode-dependencies', 'vscode-apply', 'claude-apply', 'personal-apply'])
+            self.assertTrue(calls[0].endswith('/macos/Brewfile'))
+            self.assertTrue(calls[1].endswith('/macos/Brewfile.dev'))
+            self.assertEqual(calls[2:], ['config-apply', 'keyboard-apply', 'claude-apply', 'shared-apply', 'personal-apply'])
             log.unlink()
             result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apply', '--apps'],
                                     env=env, text=True, capture_output=True)
@@ -82,11 +81,11 @@ esac
             self.assertNotIn('claude-apply', log.read_text().splitlines())
             log.unlink()
             env['FAIL_SHARED'] = '1'
-            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apply', '--apps', '--dev', '--with-ws-dev-env'],
+            result = subprocess.run([shutil.which('bash'), str(ROOT / 'bootstrap.sh'), '--apply', '--apps', '--dev'],
                                     env=env, text=True, capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn('personal-apply', log.read_text().splitlines())
-            self.assertNotIn('config-apply', log.read_text().splitlines())
+            self.assertIn('config-apply', log.read_text().splitlines())
 
 
 if __name__ == '__main__':

@@ -1,3 +1,2 @@
-# Installs Node.js and personal npm tools; shared tools are conditional.
-if ($WithWsDevEnv -and -not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Run the shared ws-dev-env layer first' }
+# Installs Node.js and personal npm tools.
 {{packages}}

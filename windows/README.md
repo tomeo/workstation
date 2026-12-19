@@ -1,8 +1,8 @@
 # Initialise Windows
 
-Scripts to init Windows. The root entry point is standalone by default. Select -WithWsDevEnv to skip
-only overlaps and run the shared layer; -WithWorkbench is separately optional.
-See [setup layers](../docs/setup-layers.md). The old winit URL below is retained
+Scripts to init Windows. The root entry point runs the complete workstation flow, then ws-dev-env.
+Private Workbench remains separately selectable with -WithWorkbench.
+See [setup sequence](../docs/setup-layers.md). The old winit URL below is retained
 for historical compatibility; use the workstation root bootstrap for this flow.
 
 ## New machine
@@ -100,7 +100,7 @@ It is deliberately not part of init.ps1: which repos you want differs per machin
 
 ## Maintenance
 
-* When the optional shared layer is selected, its packages are also audited there; extras in local provider
+* The final ws-dev-env run also manages its own package list; extras in local provider
   lists can include those shared installations. The legacy Herdr config installer
   is no longer called automatically pending obsolete-integration review.
 * ./scripts/check-drift.ps1 compares what is actually installed (scoop, npm, VS Code extensions, winget) with what the scripts install and reports the diff. Run it now and then to keep the scripts honest.

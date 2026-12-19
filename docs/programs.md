@@ -4,26 +4,25 @@ Generated from `catalog/programs.json`; edit that source and run
 `python tools/render_catalog.py`. Pending means no installation is enabled
 on that platform; it does not mean the program is unavailable.
 
-Native providers remain selected. Only programs marked below are skipped when
-`--with-ws-dev-env` / `-WithWsDevEnv` is explicitly selected.
+Workstation retains its complete provider list; ws-dev-env runs afterward.
 
 ## Base
 
 | Program | macOS | Windows |
 | --- | --- | --- |
-| Git | brew: `git` (skipped with ws-dev-env) | scoop: `git` (skipped with ws-dev-env) |
+| Git | brew: `git` | scoop: `git` |
 | sudo | Provided by the operating system | scoop: `sudo` |
 | jq | brew: `jq` | scoop: `jq` |
-| Python | brew: `python` (skipped with ws-dev-env) | scoop: `python` (skipped with ws-dev-env) |
-| Node.js | brew: `node@24` (skipped with ws-dev-env) | scoop: `nodejs-lts` (skipped with ws-dev-env) |
-| GitHub CLI | brew: `gh` (skipped with ws-dev-env) | winget: `GitHub.cli` (skipped with ws-dev-env) |
+| Python | brew: `python` | scoop: `python` |
+| Node.js | brew: `node@24` | scoop: `nodejs-lts` |
+| GitHub CLI | brew: `gh` | winget: `GitHub.cli` |
 | ripgrep | brew: `ripgrep` | Pending: Not part of the previous Windows selection; installation is not enabled. |
 
 ## Apps
 
 | Program | macOS | Windows |
 | --- | --- | --- |
-| Visual Studio Code | brew cask: `visual-studio-code` (skipped with ws-dev-env) | scoop: `vscode` (skipped with ws-dev-env) |
+| Visual Studio Code | brew cask: `visual-studio-code` | scoop: `vscode` |
 | Fira Code Nerd Font | brew cask: `font-fira-code-nerd-font` | scoop: `firacode-nf` |
 | Google Chrome | brew cask: `google-chrome` | winget: `Google.Chrome` |
 | Slack | brew cask: `slack` | winget: `SlackTechnologies.Slack` |
@@ -37,7 +36,7 @@ Native providers remain selected. Only programs marked below are skipped when
 | mRemoteNG | brew cask: `tomeo/workstation/mremotenxt` | winget: `mRemoteNG.mRemoteNG` |
 | WinSCP | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `WinSCP.WinSCP` |
 | TreeSize Free | Pending: Mac installation has not been selected; retained from the Windows setup. | winget: `JAMSoftware.TreeSize.Free` |
-| Claude | brew cask: `claude` (skipped with ws-dev-env) | winget: `Anthropic.Claude` (skipped with ws-dev-env) |
+| Claude | brew cask: `claude` | winget: `Anthropic.Claude` |
 | Azure VPN Client | mas: `1553936137` | winget: `Microsoft.AzureVPNClient` |
 | WhatsApp | brew cask: `whatsapp` | winget/msstore: `9NKSQGP7F2NH` |
 | ChatGPT | brew cask: `chatgpt` | winget/msstore: `9PLM9XGG6VKS` |
@@ -54,10 +53,10 @@ Native providers remain selected. Only programs marked below are skipped when
 | Google Cloud CLI | brew cask: `gcloud-cli` | scoop: `extras/gcloud` |
 | PostgreSQL | brew: `postgresql@19` | scoop: `postgresql` |
 | dbmate | brew: `dbmate` | scoop: `dbmate` |
-| Python 3.12 | brew: `python@3.12` (skipped with ws-dev-env) | scoop: `versions/python312` (skipped with ws-dev-env) |
+| Python 3.12 | brew: `python@3.12` | scoop: `versions/python312` |
 | BIND tools | brew: `bind` | scoop: `bind` |
 | Telnet | brew: `telnet` | scoop: `telnet` |
-| Claude Code | brew cask: `claude-code` (skipped with ws-dev-env) | npm: `@anthropic-ai/claude-code` (skipped with ws-dev-env) |
+| Claude Code | brew cask: `claude-code` | npm: `@anthropic-ai/claude-code` |
 | Microsoft 365 CLI | npm: `@pnp/cli-microsoft365` | npm: `@pnp/cli-microsoft365` |
 | Azure Functions Core Tools | brew: `azure/functions/azure-functions-core-tools@4` | npm: `azure-functions-core-tools` |
 | Azurite | brew: `azurite` | npm: `azurite` |
@@ -76,7 +75,7 @@ Native providers remain selected. Only programs marked below are skipped when
 | .NET SDK 8 | brew cask: `dotnet-sdk@8` | winget: `Microsoft.DotNet.SDK.8` |
 | .NET SDK 10 | brew cask: `dotnet-sdk@10` | winget: `Microsoft.DotNet.SDK.10` |
 | cloudflared | brew: `cloudflared` | winget: `Cloudflare.cloudflared` |
-| Herdr Preview | brew: `herdr` (skipped with ws-dev-env) | winget: `Herdr.Herdr.Preview` (skipped with ws-dev-env) |
+| Herdr Preview | brew: `herdr` | winget: `Herdr.Herdr.Preview` |
 | Codex CLI | ws-dev-env: `codex` | ws-dev-env: `codex` |
 | Herdr Desktop | ws-dev-env: `herdr-app` | ws-dev-env: `herdr-app` |
 | pnpm | ws-dev-env: `pnpm` | ws-dev-env: `pnpm` |

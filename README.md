@@ -4,9 +4,8 @@ One public repository for machine setup and portable configuration. Combines
 the Windows setup from [winit](https://github.com/tomeo/winit) with a review of
 the original 2014 dotfiles. Both Git histories are retained.
 
-Standalone setup is the default. Optionally select `ws-dev-env` to skip only
-overlapping local installs; private `workbench` is separately optional.
-See [options, skips and ordering](docs/setup-layers.md).
+Setup runs the complete `workstation` flow, then `ws-dev-env`, on both platforms.
+No program definitions are removed or filtered. See [setup sequence](docs/setup-layers.md).
 
 ```text
 shared/         Portable shell helpers and Git defaults
@@ -59,15 +58,15 @@ The first command is a preview. Install [Homebrew](https://brew.sh) using its
 official instructions, review the Brewfiles, then choose:
 
 ```bash
-bash bootstrap.sh --apply                # Standalone base tools/configuration and Caps Lock -> Control
+bash bootstrap.sh --apply                # Workstation base/configuration, then ws-dev-env
 bash bootstrap.sh --apply --apps         # Also install optional desktop applications
 bash bootstrap.sh --apply --apps --dev   # Also install optional development tools
 python3 setup.py doctor
 ```
 
-Add `--with-ws-dev-env` to skip overlaps and run the shared environment.
-Add `--with-workbench` separately to apply private Workbench last. Neither is
-selected by default; only selected external layers require private GitHub access.
+Every apply runs ws-dev-env after workstation. Existing GitHub/SSH authentication
+and access to its private repository are required. Private Workbench remains
+separately selectable with `--with-workbench`.
 
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
 With `--dev`, the five selected npm tools are installed globally through npm
@@ -93,8 +92,8 @@ From a regular PowerShell, with Git available, clone using SSH as above, then:
 python setup.py doctor
 ```
 
-Optional: `-WithWsDevEnv` skips overlaps and runs the shared layer;
-`-WithWorkbench` separately selects private Workbench.
+Every apply runs ws-dev-env after workstation. `-WithWorkbench` separately selects
+private Workbench afterward.
 
 Review [the Windows guide](windows/README.md) and
 [the full step list](windows/scripts/init.ps1) first. Windows apply installs apps,

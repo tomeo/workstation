@@ -16,8 +16,7 @@
           "kind": "formula",
           "package": "git"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "sudo",
@@ -191,8 +190,7 @@
           "kind": "formula",
           "package": "python"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "python-3-12",
@@ -209,8 +207,7 @@
           "kind": "formula",
           "package": "python@3.12"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "bind-tools",
@@ -261,8 +258,7 @@
           "kind": "formula",
           "package": "node@24"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "anthropic-ai-claude-code",
@@ -279,8 +275,7 @@
           "kind": "cask",
           "package": "claude-code"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "pnp-cli-microsoft365",
@@ -533,8 +528,7 @@
           "kind": "cask",
           "package": "visual-studio-code"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "fira-code-nerd-font",
@@ -784,8 +778,7 @@
           "kind": "cask",
           "package": "claude"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "azure-vpn-client",
@@ -854,8 +847,7 @@
           "kind": "formula",
           "package": "gh"
         }
-      },
-      "skip_with_ws_dev_env": true
+      }
     },
     {
       "id": "azure-cli",
@@ -942,8 +934,7 @@
           "package": "herdr"
         }
       },
-      "notes": "Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.",
-      "skip_with_ws_dev_env": true
+      "notes": "Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected."
     },
     {
       "id": "ripgrep",

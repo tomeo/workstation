@@ -1,8 +1,7 @@
 # Remaining macOS package choices, 2026-12-18
 
-Native provider choices below remain selected. Only explicit optional
-ws-dev-env installation skips overlapping local commands; the definitions remain.
-See [conditional setup options](setup-layers.md).
+Native provider choices below remain selected. Workstation runs its complete
+package/configuration flow, then ws-dev-env. See [setup sequence](setup-layers.md).
 
 Source: Tommy asked to enable the remaining 19 identified Homebrew mappings
 and propose alternatives for four Windows applications. The 19 entries now

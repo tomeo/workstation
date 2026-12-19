@@ -2,9 +2,9 @@
 
 Both platforms use `shared/vscode-settings.json` and the 46 extension IDs in
 `catalog/vscode-extensions.json`. Windows installs VS Code through Scoop; Mac installs it with `--apps` through
-Homebrew. These selections remain in this repository. Only explicit ws-dev-env
-selection skips those installation commands and uses the shared editor/Node.
-Personal configuration still runs afterward. See [setup options](setup-layers.md).
+Homebrew. These selections remain in this repository and run normally. The complete
+ws-dev-env flow follows workstation; neither editor installation nor personal
+configuration is conditionally removed. See [setup sequence](setup-layers.md).
 
 ## Independent configuration
 

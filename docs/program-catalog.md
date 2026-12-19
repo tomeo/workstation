@@ -64,7 +64,7 @@ validation and a deliberate package-source decision.
 
 Mac npm entries use `manager: npm` and their existing npm package ID. They are
 rendered as Homebrew Bundle `npm` entries in the selected optional group. The
-selected standalone/shared Node installation precedes
+workstation Node installation precedes
 the optional npm group, so Bundle can find that npm executable. npm tools cannot
 belong to the base group. They are installed globally by npm, with no explicit
 sudo or change to the user's npm prefix configuration.
@@ -93,14 +93,14 @@ its extension IDs live in `catalog/vscode-extensions.json`, and editor settings
 live in `shared/vscode-settings.json`. Both platforms use the same merging writer
 and extension installer; see [VS Code setup](vscode.md).
 
-## Optional shared-layer skips
+## Both setup flows
 
-Native provider definitions are retained. `skip_with_ws_dev_env: true` suppresses
-only overlapping installs when `--with-ws-dev-env` / `-WithWsDevEnv` is selected.
-Normal Brewfiles are complete; generated `.with-ws-dev-env` variants are filtered.
-Windows generated scripts guard those commands behind the matching switch.
-Extra `manager: ws-dev-env` records describe optional-only shared additions.
-See [setup options](setup-layers.md).
+Workstation retains its complete native provider declarations and generated
+installers. The root setup runs these and then ws-dev-env; there is no special
+overlap metadata, alternate filtered list or ws-dev-env selection flag.
+`manager: ws-dev-env` records additional tools supplied by that second setup,
+without replacing any of the original workstation definitions.
+See [setup sequence](setup-layers.md).
 
 ## Scope of the structure change, 2026-12-18
 

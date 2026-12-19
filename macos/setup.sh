@@ -4,16 +4,14 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mode=plan
 apps=false
 dev=false
-with_ws=false
 with_workbench=false
 for argument in "$@"; do
     case "$argument" in
         --apply) mode=apply ;;
         --apps) apps=true ;;
         --dev) dev=true ;;
-        --with-ws-dev-env) with_ws=true ;;
         --with-workbench) with_workbench=true ;;
-        *) echo "Usage: bash bootstrap.sh [--apply] [--apps] [--dev] [--with-ws-dev-env] [--with-workbench]" >&2; exit 2 ;;
+        *) echo "Usage: bash bootstrap.sh [--apply] [--apps] [--dev] [--with-workbench]" >&2; exit 2 ;;
     esac
 done
 if [ "$(uname -s)" != Darwin ]; then
@@ -29,9 +27,6 @@ fi
 files=("$root/macos/Brewfile")
 if $apps; then files+=("$root/macos/Brewfile.apps"); fi
 if $dev; then files+=("$root/macos/Brewfile.dev"); fi
-if $with_ws; then
-    for index in "${!files[@]}"; do files[$index]="${files[$index]}.with-ws-dev-env"; done
-fi
 for file in "${files[@]}"; do
     echo "Packages: $file"
     cat "$file"
@@ -56,12 +51,8 @@ if [ "$mode" = plan ]; then
     if $dev; then
         echo 'Claude Code: register Chrome DevTools MCP; install Herdr skill and selected user plugins (with backups).'
     fi
-    if $with_ws; then
-        echo 'Optional ws-dev-env selected: skip overlapping local installs; run shared tools/instructions/skills.'
-        if command -v python3 >/dev/null 2>&1; then python3 "$root/shared/layers.py" shared plan; fi
-    else
-        echo 'Standalone installation: all workstation providers remain enabled.'
-    fi
+    echo 'Then run ws-dev-env in full. Existing GitHub/SSH authentication and access are required.'
+    if command -v python3 >/dev/null 2>&1; then python3 "$root/shared/layers.py" shared plan; fi
     if $with_workbench; then
         echo 'Optional private Workbench selected.'
         if command -v python3 >/dev/null 2>&1; then python3 "$root/shared/layers.py" personal plan; fi
@@ -73,19 +64,9 @@ if [ -z "$brew_bin" ]; then
     exit 1
 fi
 eval "$("$brew_bin" shellenv)"
-if $with_ws; then
-    # Seed only the prerequisites for the selected optional shared installer.
-    for tool in git gh; do
-        if ! command -v "$tool" >/dev/null 2>&1; then "$brew_bin" install "$tool"; fi
-    done
-    if ! command -v python3.12 >/dev/null 2>&1; then "$brew_bin" install python@3.12; fi
-    python_prefix="$("$brew_bin" --prefix python@3.12)"
-    if [ -d "$python_prefix/libexec/bin" ]; then export PATH="$python_prefix/libexec/bin:$PATH"; fi
-    python3.12 "$root/shared/layers.py" shared apply
-fi
 for file in "${files[@]}"; do
     "$brew_bin" bundle install --no-upgrade --file="$file"
-    if ! $with_ws && [ "$file" = "$root/macos/Brewfile" ]; then
+    if [ "$file" = "$root/macos/Brewfile" ]; then
         # Bundle's npm adapter uses the npm executable found on PATH.
         # Select the versioned Node installed in the base pass before dev tools.
         node_prefix="$("$brew_bin" --prefix node@24)"
@@ -95,13 +76,14 @@ done
 # Shared shell configuration exposes keg-only Node 24 to future shells.
 python3 "$root/setup.py" apply --platform macos
 python3 "$root/macos/keyboard.py" apply
-if $apps || $with_ws; then
+if $apps; then
     npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund
     node "$root/tools/vscode/setup.cjs" apply
 fi
 if $dev; then
     python3 "$root/shared/claude_code.py" apply
 fi
+python3 "$root/shared/layers.py" shared apply
 if $with_workbench; then python3 "$root/shared/layers.py" personal apply; fi
 
 echo 'Open a new terminal. Git identity, SSH and application sign-in are separate steps in README.md.'
