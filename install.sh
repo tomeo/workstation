@@ -71,4 +71,4 @@ else
     # The local setup already printed its detailed failure and log location.
     exit "$?"
 fi
-printf '\nWorkstation installation finished successfully.\n'
+printf '\nWorkstation installation finished. Review any warnings above for skipped tools.\n'

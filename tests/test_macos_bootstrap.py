@@ -35,6 +35,7 @@ case "$*" in
   *workbench.py\\ apply) echo personal-apply >> "$CALL_LOG" ;;
   */macos/keyboard.py*) echo keyboard-apply >> "$CALL_LOG" ;;
   */shared/claude_code.py*) echo claude-apply >> "$CALL_LOG" ;;
+  */shared/cli_tools.py*) echo cli-tools-apply >> "$CALL_LOG" ;;
   *) echo config-apply >> "$CALL_LOG" ;;
 esac
 ''',
@@ -72,6 +73,7 @@ case "$1" in
 esac
 ''',
         }
+        scripts['../node/bin/python3.12'] = scripts['python3']
         for name, content in scripts.items():
             target = self.commands / name
             target.write_text(content, encoding='utf-8')
@@ -98,7 +100,7 @@ esac
         self.assertTrue(installs[2].endswith('/macos/Brewfile.dev'))
         self.assertTrue(all('--no-upgrade' in line for line in installs))
         self.assertIn('vscode-dependencies', self.log.read_text())
-        self.assertIn('finished successfully', result.stdout)
+        self.assertIn('finished', result.stdout)
         self.assertFalse((self.home / '.gitconfig').exists())
         self.log.unlink()
         result = self.run_bootstrap()
@@ -108,6 +110,7 @@ esac
         self.assertIn('config-apply', self.log.read_text())
         self.assertIn('keyboard-apply', self.log.read_text())
         self.assertIn('claude-apply', self.log.read_text())
+        self.assertIn('cli-tools-apply', self.log.read_text())
         self.assertNotIn('personal-apply', self.log.read_text())
 
     def test_changed_catalog_only_installs_the_changed_group(self):
@@ -149,7 +152,7 @@ esac
     def test_private_setup_remains_explicit(self):
         result = self.run_bootstrap('--with-workbench')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.log.read_text().splitlines()[-1], 'personal-apply')
+        self.assertEqual(self.log.read_text().splitlines()[-2:], ['personal-apply', 'cli-tools-apply'])
 
 
 if __name__ == '__main__':

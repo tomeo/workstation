@@ -22,6 +22,10 @@
 - Program choices belong in catalog/programs.json. Editor extensions belong in
   catalog/vscode-extensions.json. Never hand-edit generated package lists;
   run python tools/render_catalog.py and verify it with --check.
+- Shared CLI installation belongs in shared/cli_tools.py. Keep Python tools
+  isolated, preserve existing commands and use GitHub CLI authentication for
+  private source archives. Missing repository access must warn with sign-in and
+  rerun instructions while allowing the remaining installation to continue.
 - Claude Code integration choices belong in catalog/claude-code.json; shared
   installation logic belongs in shared/claude_code.py.
 - Optional private setup revisions belong in catalog/workbench.json. Never copy private

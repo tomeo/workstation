@@ -76,6 +76,11 @@ Package lists are installed directly by workstation.
 | .NET SDK 10 | brew cask: `dotnet-sdk@10` | winget: `Microsoft.DotNet.SDK.10` |
 | cloudflared | brew: `cloudflared` | winget: `Cloudflare.cloudflared` |
 | Herdr Preview | brew: `herdr` | winget: `Herdr.Herdr.Preview` |
+| Codex CLI | npm: `@openai/codex@latest` | npm: `@openai/codex@latest` |
+| pnpm 9 | npm: `pnpm@9` | npm: `pnpm@9` |
+| wsg-cli | Python CLI: `wsg` from `Wesports-Scandinavia-AB/wsg-cli` | Python CLI: `wsg` from `Wesports-Scandinavia-AB/wsg-cli` |
+| wa-cli | Python CLI: `wa` from `tomeo/wa-cli` | Python CLI: `wa` from `tomeo/wa-cli` |
+| fb-cli | Python CLI: `fb` from `tomeo/fb-cli` | Python CLI: `fb` from `tomeo/fb-cli` |
 
 ## Notes
 

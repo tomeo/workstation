@@ -62,5 +62,9 @@ step 'Configuring Claude Code'
 run_logged python3 "$root/shared/claude_code.py" apply
 if $with_workbench; then run_logged python3 "$root/shared/workbench.py" apply; fi
 
-echo 'Workstation setup finished successfully. Open a new terminal; complete application sign-in when needed.'
+step 'Installing additional command-line tools'
+python_prefix="$("$brew_bin" --prefix python@3.12)"
+export PATH="$HOME/bin:$PATH"
+run_logged "$python_prefix/bin/python3.12" "$root/shared/cli_tools.py"
+echo 'Workstation setup finished. Review warnings above for skipped tools. Open a new terminal to use installed commands.'
 printf 'Installation log: %s\n' "$log_file"

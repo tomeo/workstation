@@ -89,12 +89,26 @@ repository is adopted automatically. Unknown or locally edited files still requi
 explicit review instead of being overwritten.
 
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
-The five selected npm tools, two [Mac App Store apps](docs/mac-app-store.md),
+The selected npm tools, two [Mac App Store apps](docs/mac-app-store.md),
 [VS Code settings/extensions](docs/vscode.md), [Claude Code integrations](docs/claude-code.md)
 and [Caps Lock as Control](docs/macos-keyboard.md) are all included.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 Ghostty is installed as the Mac terminal app. Open it from Applications or
 Spotlight after setup; the shared shell configuration also applies there.
+
+## Additional command-line tools
+
+Both platforms include Codex CLI, pnpm 9, `wsg-cli`, `wa-cli` and `fb-cli`.
+Run them as `codex`, `pnpm`, `wsg`, `wa` and `fb`. Existing tools are reused;
+pnpm is kept on major version 9. Python CLIs use isolated Python 3.12 environments
+with command launchers in `~/bin`.
+
+The WhatsApp and Messenger tools require access to their private GitHub repositories.
+If access cannot be verified, setup prints a warning, continues with other tools
+and asks you to sign in with `gh auth login`, check repository access and run
+the same installer again. It then installs the missing tools. Setup never starts
+account sign-in or copies existing browser sessions; sign in to each tool when needed.
+See [CLI tool installation](docs/cli-tools.md) for sources and troubleshooting.
 
 Private Workbench remains a separate explicit choice using `--with-workbench`
 from the local checkout. It is not part of the public one-line installation.

@@ -54,6 +54,7 @@ Invoke-Step 'Default markdown editor' { ./set-default-markdown-editor.ps1 }
 if ($WithWorkbench) {
     Invoke-Step 'Private Workbench' { ./configure-workbench.ps1 } -Required
 }
+Invoke-Step 'Additional command-line tools' { ./install-cli-tools.ps1 } -Required
 } finally {
     Pop-Location
 }
@@ -62,5 +63,5 @@ Write-Host ""
 if ($Failed) {
     Write-Host "Done, but these steps reported errors: $($Failed -join ', ')" -ForegroundColor Yellow
 } else {
-    Write-Host "Done. Reboot to apply the caps lock remap and finish the WSL install." -ForegroundColor Green
+    Write-Host "Done. Review warnings for skipped tools. Reboot to apply the caps lock remap and finish the WSL install." -ForegroundColor Green
 }

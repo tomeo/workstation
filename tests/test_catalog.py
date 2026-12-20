@@ -63,6 +63,18 @@ class CatalogTests(unittest.TestCase):
         self.assertIn('brew "node@24"', outputs['macos/Brewfile'])
         self.assertIn('cask "visual-studio-code"', outputs['macos/Brewfile.apps'])
 
+    def test_isolated_cli_sources_and_npm_selectors_are_validated(self):
+        original = copy.deepcopy(self.data)
+        cases = [('wa-cli', 'repository', '../other'), ('wa-cli', 'command', '../wa'),
+                 ('wa-cli', 'private', 'yes'), ('pnpm', 'version', '9;other')]
+        for ident, field, value in cases:
+            with self.subTest(ident=ident, field=field):
+                self.data = copy.deepcopy(original)
+                entry = next(p for p in self.data['programs'] if p['id'] == ident)
+                entry['platforms']['macos'][field] = value
+                with self.assertRaises(ValueError):
+                    catalog.validate(self.data, self.extensions)
+
     def test_duplicate_identity_or_package_is_rejected(self):
         self.data['programs'].append(copy.deepcopy(self.data['programs'][0]))
         with self.assertRaises(ValueError):

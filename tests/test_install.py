@@ -87,7 +87,7 @@ esac
         calls = self.log.read_text()
         self.assertIn('clone --branch main https://github.com/tomeo/workstation.git', calls)
         self.assertTrue(calls.rstrip().endswith('complete-bootstrap'))
-        self.assertIn('finished successfully', result.stdout)
+        self.assertIn('finished', result.stdout)
 
     def test_missing_homebrew_uses_official_installer_then_continues(self):
         (self.commands / 'brew').unlink()

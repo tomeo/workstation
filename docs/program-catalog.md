@@ -28,8 +28,8 @@ Do not treat an omitted/unreviewed Mac package as proof that no Mac version exis
 | id | Stable logical program name, independent of package source |
 | name | Human-readable program name |
 | group | base, apps or dev |
-| platforms.macos | Homebrew formula/cask, npm tool, mas app, OS-provided tool or explicit pending decision |
-| platforms.windows | Scoop, winget or npm mapping, or explicit pending decision |
+| platforms.macos | Homebrew formula/cask, npm/Python CLI, mas app, OS-provided tool or explicit pending decision |
+| platforms.windows | Scoop, winget or npm/Python CLI mapping, or explicit pending decision |
 | notes | Optional reason for an important package/source choice |
 
 Vendor Homebrew entries declare a `tap` (for example `hashicorp/tap`) and a
@@ -59,6 +59,17 @@ app already exists. `source: msstore` preserves Microsoft Store product IDs.
 The supported adapters reflect existing choices. OneGet/PackageManagement is
 not configured in this repository; adding another manager requires an adapter,
 validation and a deliberate package-source decision.
+
+Isolated Python entries use `manager: python`, the distribution `package`, its
+`command`, a GitHub `repository` (`owner/repo`) and an explicit boolean `private`.
+They omit the native Windows stage because `shared/cli_tools.py` handles them
+on both platforms at the end of setup. No source code or credentials are stored
+in the catalog. See [CLI tool installation](cli-tools.md).
+
+Managed npm entries add `command` and `version` (`latest` or a numeric major).
+The shared CLI installer checks command availability and the selected major,
+then installs only when required. These entries are not emitted as ordinary
+Homebrew Bundle npm entries; Windows retains a generated comment in its npm stage.
 
 ## Generated files and configuration
 

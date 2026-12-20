@@ -31,3 +31,5 @@ npm.cmd install --global 'wrangler'
 if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
 npm.cmd install --global 'yarn'
 if ($LASTEXITCODE -ne 0) { throw 'npm package installation failed' }
+# @openai/codex@latest is installed by shared/cli_tools.py.
+# pnpm@9 is installed by shared/cli_tools.py.

@@ -54,7 +54,8 @@ def validate(catalog, extensions):
             if 'status' in target:
                 raise ValueError(f'Unknown platform status: {ident}')
             manager, package = target['manager'], target['package']
-            allowed = {'manager', 'package', 'kind', 'tap', 'tap_url', 'trusted'} if platform == 'macos' else {'manager', 'package', 'stage', 'source', 'detect_scoop'}
+            allowed = ({'manager', 'package', 'kind', 'tap', 'tap_url', 'trusted'} if platform == 'macos'
+                       else {'manager', 'package', 'stage', 'source', 'detect_scoop'}) | {'command', 'version', 'repository', 'private'}
             if set(target) - allowed:
                 raise ValueError(f'Unknown platform field: {ident}')
             if not TOKEN.fullmatch(package):
@@ -63,6 +64,20 @@ def validate(catalog, extensions):
             if key in packages:
                 raise ValueError(f'Duplicate platform package: {key}')
             packages.add(key)
+            if manager == 'python':
+                if (set(target) != {'manager', 'package', 'command', 'repository', 'private'} or
+                        not re.fullmatch(r'[a-z0-9-]+', package) or
+                        not re.fullmatch(r'[a-z][a-z0-9-]*', target['command']) or
+                        not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9_.-]*', target['repository']) or
+                        type(target['private']) is not bool or program['group'] != 'dev'):
+                    raise ValueError(f'Invalid isolated Python CLI: {ident}')
+                continue
+            if 'repository' in target or 'private' in target:
+                raise ValueError(f'Only Python CLI entries declare GitHub sources: {ident}')
+            if 'version' in target or 'command' in target:
+                if (manager != 'npm' or not re.fullmatch(r'latest|[1-9][0-9]*', target.get('version', '')) or
+                        not re.fullmatch(r'[a-z][a-z0-9-]*', target.get('command', '')) or program['group'] != 'dev'):
+                    raise ValueError(f'Invalid managed npm CLI: {ident}')
             if platform == 'macos':
                 if manager not in {'brew', 'npm', 'mas', 'system'}:
                     raise ValueError(f'Unsupported macOS manager: {manager}')
@@ -124,6 +139,8 @@ def windows_command(target):
     if manager == 'scoop':
         return f'scoop install {package}'
     if manager == 'npm':
+        if target.get('version'):
+            return f"# {target['package']}@{target['version']} is installed by shared/cli_tools.py."
         return f"npm.cmd install --global {package}\nif ($LASTEXITCODE -ne 0) {{ throw 'npm package installation failed' }}"
     command = f'Install-App {package}'
     if target.get('detect_scoop'):
@@ -139,11 +156,14 @@ def display(target):
     if target['manager'] == 'system':
         return 'Provided by the operating system'
     source = target['manager']
+    if source == 'python':
+        return f"Python CLI: `{target['command']}` from `{target['repository']}`"
     if target.get('kind') == 'cask':
         source += ' cask'
     if target.get('source'):
         source += '/' + target['source']
-    return f"{source}: `{target['package']}`"
+    package = target['package'] + ('@' + target['version'] if target.get('version') else '')
+    return f"{source}: `{package}`"
 
 
 def render(root=ROOT):
@@ -166,7 +186,7 @@ def render(root=ROOT):
             if target.get('manager') == 'brew':
                 kind = 'brew' if target['kind'] == 'formula' else 'cask'
                 lines.append(f'{kind} "{target["package"]}"' + (', trusted: true' if target.get('trusted') else ''))
-            elif target.get('manager') == 'npm':
+            elif target.get('manager') == 'npm' and not target.get('version'):
                 lines.append(f'npm "{target["package"]}"')
             elif target.get('manager') == 'mas':
                 lines.append(f'mas {ruby_string(program["name"])}, id: {target["package"]}')

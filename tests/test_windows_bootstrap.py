@@ -84,7 +84,7 @@ $Options = @{WithWorkbench=($env:USE_WB -eq '1')}
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             lines = log.read_text(encoding='utf-8-sig').splitlines()
-            self.assertEqual(lines[-1], 'set-default-markdown-editor.ps1:')
+            self.assertEqual(lines[-1], 'install-cli-tools.ps1:')
             self.assertNotIn('configure-workbench.ps1:', lines)
             log.unlink()
             env['USE_WB'] = '1'
@@ -93,7 +93,7 @@ $Options = @{WithWorkbench=($env:USE_WB -eq '1')}
             lines = log.read_text(encoding='utf-8-sig').splitlines()
             self.assertLess(lines.index('install-apps-winget.ps1:'), lines.index('configure-workbench.ps1:'))
             self.assertLess(lines.index('install-nodejs.ps1:'), lines.index('configure-workbench.ps1:'))
-            self.assertEqual(lines[-1], 'configure-workbench.ps1:')
+            self.assertEqual(lines[-2:], ['configure-workbench.ps1:', 'install-cli-tools.ps1:'])
             self.assertNotIn('configure-herdr.ps1:', lines)
             log.unlink()
             env['FAIL_WORKBENCH'] = '1'

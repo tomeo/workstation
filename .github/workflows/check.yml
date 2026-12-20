@@ -51,6 +51,7 @@ jobs:
           $files += Get-ChildItem windows/scripts/install-*.ps1 | ForEach-Object { $_.FullName }
           $files += Get-ChildItem windows/scripts/configure-claude-*.ps1 | ForEach-Object { $_.FullName }
           $files += @('windows/scripts/init.ps1', 'windows/scripts/configure-workbench.ps1')
+          $files += 'windows/scripts/install-cli-tools.ps1'
           foreach ($file in $files) {
             $errors = $null
             $tokens = $null

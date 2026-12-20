@@ -967,6 +967,109 @@
           "package": "ripgrep"
         }
       }
+    },
+    {
+      "id": "codex",
+      "name": "Codex CLI",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "@openai/codex",
+          "command": "codex",
+          "version": "latest",
+          "stage": "node"
+        },
+        "macos": {
+          "manager": "npm",
+          "package": "@openai/codex",
+          "command": "codex",
+          "version": "latest"
+        }
+      }
+    },
+    {
+      "id": "pnpm",
+      "name": "pnpm 9",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "npm",
+          "package": "pnpm",
+          "command": "pnpm",
+          "version": "9",
+          "stage": "node"
+        },
+        "macos": {
+          "manager": "npm",
+          "package": "pnpm",
+          "command": "pnpm",
+          "version": "9"
+        }
+      }
+    },
+    {
+      "id": "wsg-cli",
+      "name": "wsg-cli",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "python",
+          "package": "wsg-cli",
+          "command": "wsg",
+          "repository": "Wesports-Scandinavia-AB/wsg-cli",
+          "private": false
+        },
+        "macos": {
+          "manager": "python",
+          "package": "wsg-cli",
+          "command": "wsg",
+          "repository": "Wesports-Scandinavia-AB/wsg-cli",
+          "private": false
+        }
+      }
+    },
+    {
+      "id": "wa-cli",
+      "name": "wa-cli",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "python",
+          "package": "wa-cli",
+          "command": "wa",
+          "repository": "tomeo/wa-cli",
+          "private": true
+        },
+        "macos": {
+          "manager": "python",
+          "package": "wa-cli",
+          "command": "wa",
+          "repository": "tomeo/wa-cli",
+          "private": true
+        }
+      }
+    },
+    {
+      "id": "fb-cli",
+      "name": "fb-cli",
+      "group": "dev",
+      "platforms": {
+        "windows": {
+          "manager": "python",
+          "package": "fb-cli",
+          "command": "fb",
+          "repository": "tomeo/fb-cli",
+          "private": true
+        },
+        "macos": {
+          "manager": "python",
+          "package": "fb-cli",
+          "command": "fb",
+          "repository": "tomeo/fb-cli",
+          "private": true
+        }
+      }
     }
   ]
 }
