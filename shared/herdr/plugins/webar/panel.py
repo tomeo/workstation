@@ -1,7 +1,7 @@
 """Read-only Outlook agenda for a Herdr terminal pane, using existing wsg auth.
 
-Windows local time must be Stockholm time, as configured by winit. Graph values
-are requested in UTC; Windows supplies local DST rules without a tzdata package.
+Graph values are requested in UTC and displayed in system local time. The OS
+supplies local DST rules; the user's timezone is not changed by this plugin.
 Calendar data and credentials stay in memory and are never written to disk.
 """
 

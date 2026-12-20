@@ -2,7 +2,9 @@
 
 from datetime import datetime, timedelta, timezone
 import importlib.util
+import os
 from pathlib import Path
+import time
 import unittest
 from unittest.mock import patch
 
@@ -51,10 +53,27 @@ class AgendaTests(unittest.TestCase):
             panel.parse_time({"dateTime": "2026-12-08T13:00:00", "timeZone": "unknown"})
 
     def test_day_bounds_at_swedish_dst_transitions(self):
-        # This plugin deliberately uses the verified Stockholm Windows timezone.
-        for date, expected_hours in [(datetime(2026, 3, 29, 12), 23), (datetime(2026, 10, 25, 12), 25)]:
-            start, end = panel.day_bounds(date.astimezone())
-            self.assertEqual((end.astimezone(timezone.utc) - start.astimezone(timezone.utc)).total_seconds() / 3600, expected_hours)
+        # POSIX TZ affects only this test process, not the machine's timezone.
+        if not hasattr(time, 'tzset'):
+            winter = datetime(2026, 1, 1).astimezone().utcoffset()
+            summer = datetime(2026, 7, 1).astimezone().utcoffset()
+            if (winter, summer) != (timedelta(hours=1), timedelta(hours=2)):
+                self.skipTest('Windows local timezone is not Central European')
+        try:
+            with patch.dict(os.environ, {'TZ': 'Europe/Stockholm'} if hasattr(time, 'tzset') else {}):
+                if hasattr(time, 'tzset'):
+                    time.tzset()
+                for date, expected_hours in [(datetime(2026, 3, 29, 12), 23), (datetime(2026, 10, 25, 12), 25)]:
+                    start, end = panel.day_bounds(date.astimezone())
+                    self.assertEqual((end.astimezone(timezone.utc) - start.astimezone(timezone.utc)).total_seconds() / 3600, expected_hours)
+        finally:
+            if hasattr(time, 'tzset'):
+                time.tzset()
+
+    def test_day_bounds_use_local_midnight_on_any_host(self):
+        start, end = panel.day_bounds(self.now)
+        self.assertEqual(start.replace(tzinfo=None), datetime.combine(self.now.date(), datetime.min.time()))
+        self.assertEqual(end.replace(tzinfo=None), datetime.combine(self.now.date() + timedelta(days=1), datetime.min.time()))
 
     def test_pagination_and_account_verification(self):
         credentials = type("Token", (), {"returncode": 0, "stdout": "test-token"})()
