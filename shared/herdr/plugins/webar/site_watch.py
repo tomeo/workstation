@@ -148,7 +148,7 @@ def select_problems(targets, now=None, opened=None):
 
 def arena_get(path):
     return subprocess.run(
-        ["wsg", "arena", "get", path],
+        [shutil.which("wsg") or "wsg", "arena", "get", path],
         capture_output=True, text=True, encoding="utf-8", timeout=12,
         stdin=subprocess.DEVNULL,
         env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"),

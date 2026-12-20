@@ -50,7 +50,7 @@ class FetchError(Exception):
 
 
 def arena_token():
-    response = subprocess.run(["wsg", "arena", "token"], capture_output=True, text=True,
+    response = subprocess.run([shutil.which("wsg") or "wsg", "arena", "token"], capture_output=True, text=True,
                               encoding="utf-8", timeout=12, stdin=subprocess.DEVNULL,
                               env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"))
     token = response.stdout.strip()

@@ -170,6 +170,15 @@ class HerdrSetupTests(unittest.TestCase):
         h.prepare_runtime(self.home, 'macos', native)
         self.assertTrue(any('--force-reinstall' in args for args in calls))
 
+    def test_native_resolves_command_wrappers_on_path(self):
+        directory = self.home / 'fake bin'
+        directory.mkdir()
+        script = directory / ('workstation-herdr-check.cmd' if os.name == 'nt' else 'workstation-herdr-check')
+        script.write_text('@echo off\necho worked\n' if os.name == 'nt' else '#!/bin/sh\necho worked\n')
+        script.chmod(0o700)
+        with mock.patch.dict(os.environ, PATH=str(directory) + os.pathsep + os.environ.get('PATH', '')):
+            self.assertEqual(h.Native().run(['workstation-herdr-check']).stdout.strip(), 'worked')
+
     def test_mac_metrics_use_available_memory_and_real_swap_in_counters(self):
         metrics = runpy.run_path(str(ROOT / 'shared/herdr/bin/trycket'))
         virtual = type('Memory', (), {'total': 100, 'available': 30})()

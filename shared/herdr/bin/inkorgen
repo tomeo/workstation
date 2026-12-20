@@ -10,6 +10,7 @@ Failures exit nonzero for status-entry to show a warning.
 """
 
 import json
+import shutil
 import subprocess
 import sys
 import urllib.parse
@@ -31,7 +32,7 @@ def get_json(path, token):
 
 
 def main():
-    out = subprocess.run(["wsg", "token", "--scopes", "Mail.ReadWrite"],
+    out = subprocess.run([shutil.which("wsg") or "wsg", "token", "--scopes", "Mail.ReadWrite"],
                          capture_output=True, text=True, timeout=5)
     if out.returncode != 0:
         raise RuntimeError("Token acquisition failed")

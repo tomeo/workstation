@@ -28,7 +28,8 @@ class Native:
     def run(self, args, check=True):
         stream = '-m' in args and any(value in args for value in ['venv', 'pip'])
         options = {} if stream else dict(capture_output=True, text=True, errors='replace')
-        result = subprocess.run([str(arg) for arg in args], stdin=subprocess.DEVNULL,
+        executable = shutil.which(str(args[0])) or str(args[0])
+        result = subprocess.run([executable, *[str(arg) for arg in args[1:]]], stdin=subprocess.DEVNULL,
                                 timeout=600 if stream else 30, **options)
         if check and result.returncode:
             details = 'See the command output above.' if stream else (result.stderr or result.stdout)

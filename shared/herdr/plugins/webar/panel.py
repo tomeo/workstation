@@ -107,7 +107,7 @@ def fetch_events(now):
     deadline = time.monotonic() + 25
     try:
         credentials = subprocess.run(
-            ["wsg", "token", "--scopes", "Calendars.ReadWrite"],
+            [shutil.which("wsg") or "wsg", "token", "--scopes", "Calendars.ReadWrite"],
             capture_output=True, text=True, timeout=8,
             stdin=subprocess.DEVNULL,
             env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"),
