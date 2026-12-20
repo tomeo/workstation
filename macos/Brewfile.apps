@@ -2,6 +2,7 @@
 tap "tomeo/workstation", "https://github.com/tomeo/workstation.git"
 brew "mas"
 cask "visual-studio-code"
+cask "ghostty"
 cask "font-fira-code-nerd-font"
 cask "google-chrome"
 cask "slack"

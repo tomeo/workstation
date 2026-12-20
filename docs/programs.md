@@ -23,6 +23,7 @@ Package lists are installed directly by workstation.
 | Program | macOS | Windows |
 | --- | --- | --- |
 | Visual Studio Code | brew cask: `visual-studio-code` | scoop: `vscode` |
+| Ghostty | brew cask: `ghostty` | Pending: Selected for macOS only; Windows installation is not enabled. |
 | Fira Code Nerd Font | brew cask: `font-fira-code-nerd-font` | scoop: `firacode-nf` |
 | Google Chrome | brew cask: `google-chrome` | winget: `Google.Chrome` |
 | Slack | brew cask: `slack` | winget: `SlackTechnologies.Slack` |

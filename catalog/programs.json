@@ -531,6 +531,22 @@
       }
     },
     {
+      "id": "ghostty",
+      "name": "Ghostty",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "status": "unmapped",
+          "reason": "Selected for macOS only; Windows installation is not enabled."
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "ghostty"
+        }
+      }
+    },
+    {
       "id": "fira-code-nerd-font",
       "name": "Fira Code Nerd Font",
       "group": "apps",
