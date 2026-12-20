@@ -17,7 +17,10 @@ jobs:
           node-version: '24'
       - run: npm ci --prefix tools/vscode --ignore-scripts --no-audit --no-fund
       - run: node --test tools/vscode/setup.test.cjs tools/vscode/dependencies.test.cjs
+      - run: python -m pip install -r shared/herdr/requirements.txt --disable-pip-version-check
       - run: python -B -m unittest discover -s tests -v
+      - run: python -B -m unittest discover -s shared/herdr/plugins/webar -v
+      - run: python -B windows/scripts/test-herdr-status.py
       - run: python tools/render_catalog.py --check
       - run: git diff --check
       - name: Check shell syntax
@@ -52,6 +55,7 @@ jobs:
           $files += Get-ChildItem windows/scripts/configure-claude-*.ps1 | ForEach-Object { $_.FullName }
           $files += @('windows/scripts/init.ps1', 'windows/scripts/configure-workbench.ps1')
           $files += 'windows/scripts/install-cli-tools.ps1'
+          $files += 'windows/scripts/configure-herdr.ps1'
           foreach ($file in $files) {
             $errors = $null
             $tokens = $null

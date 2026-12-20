@@ -36,6 +36,7 @@ case "$*" in
   */macos/keyboard.py*) echo keyboard-apply >> "$CALL_LOG" ;;
   */shared/claude_code.py*) echo claude-apply >> "$CALL_LOG" ;;
   */shared/cli_tools.py*) echo cli-tools-apply >> "$CALL_LOG" ;;
+  */shared/herdr_setup.py*) echo herdr-apply >> "$CALL_LOG" ;;
   *) echo config-apply >> "$CALL_LOG" ;;
 esac
 ''',
@@ -152,7 +153,7 @@ esac
     def test_private_setup_remains_explicit(self):
         result = self.run_bootstrap('--with-workbench')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.log.read_text().splitlines()[-2:], ['personal-apply', 'cli-tools-apply'])
+        self.assertEqual(self.log.read_text().splitlines()[-3:], ['personal-apply', 'cli-tools-apply', 'herdr-apply'])
 
 
 if __name__ == '__main__':

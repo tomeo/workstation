@@ -1,7 +1,9 @@
 """Offline reconciliation tests; no live Herdr or external API calls."""
 
 import copy
+import os
 from pathlib import Path
+import shlex
 import unittest
 from unittest.mock import patch
 
@@ -152,6 +154,39 @@ class FollowTests(unittest.TestCase):
         with patch.object(follow,"shell_has_children",return_value=True):
             follow.resume_restored_panels(api,{})
         self.assertFalse(any(c[:2]==("pane","run") for c in api.calls))
+
+    def test_restored_posix_shell_quotes_environment_and_runtime(self):
+        api = FakeHerdr()
+        original = api.call
+        def call(*args):
+            if args[:2] == ("pane", "process-info"):
+                return {"process_info": {"shell_pid": 100, "foreground_processes": [
+                    {"pid": 100, "name": "-zsh"}]}}
+            return original(*args)
+        api.call = call
+        with patch.object(follow, 'shell_has_children', return_value=False), patch.dict(
+                os.environ, HERDR_PLUGIN_CONFIG_DIR="/home/example/space and 'quote"):
+            follow.resume_restored_panels(api, {})
+        runs = [c for c in api.calls if c[:2] == ('pane', 'run')]
+        self.assertEqual(len(runs), 6)
+        for run in runs:
+            args = shlex.split(run[3])
+            self.assertEqual(args[0], 'env')
+            self.assertIn("HERDR_PLUGIN_CONFIG_DIR=/home/example/space and 'quote", args)
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX process and lock adapters')
+    def test_posix_process_check_and_lock(self):
+        import tempfile
+        from types import SimpleNamespace
+        for code, busy in [(0, True), (1, False), (2, True)]:
+            with patch('subprocess.run', return_value=SimpleNamespace(returncode=code)):
+                self.assertEqual(follow.shell_has_children(100), busy)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'panels.lock'
+            with follow.locked(path):
+                self.assertTrue(path.is_file())
+            with follow.locked(path):
+                pass
 
     def test_right_column_width_follows_recorded_content(self):
         api=FakeHerdr(); snap=api.snapshot()

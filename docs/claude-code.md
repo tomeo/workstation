@@ -17,7 +17,7 @@ These are the existing Windows choices, shared without adding new integrations.
 Private instructions, private skills, credentials, permissions, hooks and account
 sign-in remain separate in the private workbench/account setup. Nothing in that
 repository is read or copied by this installer. Herdr application configuration
-is also separate from its agent skill.
+is installed by the separate [Herdr setup](herdr.md) step, independently of its agent skill.
 
 ## Commands
 

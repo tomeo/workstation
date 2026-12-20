@@ -6,6 +6,7 @@ No network or live mail/calendar access is used.
 
 import contextlib
 import io
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -15,7 +16,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-BIN = Path(__file__).resolve().parents[1] / "apps/herdr/bin"
+BIN = Path(__file__).resolve().parents[2] / "shared/herdr/bin"
 
 
 def load(name):
@@ -54,10 +55,11 @@ class StatusTests(unittest.TestCase):
         time.sleep(1.6)
         self.assertFalse(marker.exists(), "Timed-out provider left a running child")
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows metrics adapter")
     def test_provider_failures_exit_nonzero(self):
         for name in ("agenterna", "trycket", "inkorgen"):
             with self.subTest(name=name):
-                with patch("subprocess.run", side_effect=RuntimeError("simulated failure")), patch("ctypes.windll.kernel32.GlobalMemoryStatusEx", side_effect=OSError("simulated failure")), patch.object(sys, "argv", [name]):
+                with patch.dict(os.environ, LOCALAPPDATA=str(self.root)), patch("subprocess.run", side_effect=RuntimeError("simulated failure")), patch("ctypes.windll.kernel32.GlobalMemoryStatusEx", side_effect=OSError("simulated failure")), patch.object(sys, "argv", [name]):
                     with self.assertRaises(SystemExit) as failure:
                         runpy.run_path(str(BIN / name), run_name="__main__")
                     self.assertNotEqual(failure.exception.code, 0)

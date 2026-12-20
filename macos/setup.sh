@@ -66,5 +66,7 @@ step 'Installing additional command-line tools'
 python_prefix="$("$brew_bin" --prefix python@3.12)"
 export PATH="$HOME/bin:$PATH"
 run_logged "$python_prefix/bin/python3.12" "$root/shared/cli_tools.py"
+step 'Configuring Herdr, webar and the status row'
+run_logged "$python_prefix/bin/python3.12" "$root/shared/herdr_setup.py"
 echo 'Workstation setup finished. Review warnings above for skipped tools. Open a new terminal to use installed commands.'
 printf 'Installation log: %s\n' "$log_file"

@@ -1,0 +1,2 @@
+psutil>=6,<8
+tomlkit>=0.13,<1

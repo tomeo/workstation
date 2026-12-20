@@ -8,6 +8,7 @@ import argparse
 import contextlib
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -157,7 +158,12 @@ def reconcile(api, state, save=lambda: None, wanted=None):
 
 
 def shell_has_children(pid):
-    """Windows foreground metadata may show only PowerShell even with a running child."""
+    """Check for children before submitting anything to a restored plugin shell."""
+    if not isinstance(pid, int) or pid <= 0:
+        return True
+    if os.name != "nt":
+        result = subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, timeout=3)
+        return result.returncode != 1
     import ctypes
     from ctypes import wintypes
     class Entry(ctypes.Structure):
@@ -198,22 +204,34 @@ def resume_restored_panels(api, state):
         processes = info.get("foreground_processes", [])
         shell = info.get("shell_pid")
         if (len(processes) != 1 or processes[0].get("pid") != shell
-                or processes[0].get("name", "").lower() not in ("powershell.exe", "pwsh.exe")
+                or Path(processes[0].get("name", "").lower()).name.lstrip("-") not in
+                ("powershell.exe", "pwsh.exe", "pwsh", "zsh", "bash", "sh", "fish")
                 or shell_has_children(shell)):
             continue
+        powershell = Path(processes[0]["name"].lower()).name in ("powershell.exe", "pwsh.exe", "pwsh")
         def quote(value):
             return "'" + value.replace("'", "''") + "'"
         environment = []
         for name in ("HERDR_PLUGIN_ID", "HERDR_PLUGIN_ROOT", "HERDR_PLUGIN_CONFIG_DIR", "HERDR_PLUGIN_STATE_DIR"):
             if name in os.environ:
-                environment.append("$env:" + name + " = " + quote(os.environ[name]))
-        command = "& " + " ".join(quote(arg) for arg in commands[key])
-        api.call("pane", "run", pane["pane_id"], "; ".join(environment + [command]))
+                if powershell:
+                    environment.append("$env:" + name + " = " + quote(os.environ[name]))
+                else:
+                    environment.append(name + "=" + os.environ[name])
+        if powershell:
+            command = "& " + " ".join(quote(arg) for arg in commands[key])
+            line = "; ".join(environment + [command])
+        else:
+            line = shlex.join(["env", *environment, *commands[key]])
+        api.call("pane", "run", pane["pane_id"], line)
 
 
 @contextlib.contextmanager
 def locked(path):
-    import msvcrt
+    if os.name == "nt":
+        import msvcrt
+    else:
+        import fcntl
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as stream:
         if stream.tell() == 0:
@@ -223,7 +241,10 @@ def locked(path):
         while True:
             try:
                 stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                if os.name == "nt":
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except OSError:
                 if time.monotonic() >= end:
@@ -233,7 +254,10 @@ def locked(path):
             yield
         finally:
             stream.seek(0)
-            msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            if os.name == "nt":
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
 
 def main():

@@ -28,9 +28,9 @@ are retained under legacy/2014. That directory is never installed or executed.
 - The Windows guide retains old winit bootstrap URLs. Use the root entry point
   here; the original winit repository is unchanged for compatibility.
 - No changes to the live Windows machine are required for this work.
-- Herdr configuration/providers remain Windows-scoped. They contain platform
-  assumptions and older Grit integration. Do not copy them to Mac or enable Grit
-  during migration. Review before future Herdr work.
+- Herdr configuration, webar and the three active status providers are shared
+  and installed by default on both platforms. Historical Grit integration is
+  excluded. See [Herdr setup](herdr.md); native session validation remains.
 - Windows Git configuration still supplies Windows-specific diff/color setup;
   shared aliases and line-ending defaults are included by the shared installer.
 
@@ -56,7 +56,7 @@ Target-machine parity is unverified.
 | Private workbench | Clone privately; review path portability before applying its installer |
 | Agent CLIs/MCP/skills | Shared Claude Code MCP/Herdr skill/three-plugin setup implemented; verify native runtime/authentication; private workbench remains separate; see [Claude Code setup](claude-code.md) |
 | VS Code | Shared settings/46-extension installer implemented for both platforms; verify editor/fonts and Marketplace compatibility on target machines; see [VS Code setup](vscode.md) |
-| Herdr and panels | Verify supported macOS release, config location and provider portability |
+| Herdr and panels | Shared setup implemented; verify native rendering, focus hooks, status metrics and account access; see [Herdr setup](herdr.md) |
 | VPN/remote desktop | Select approved vendor Mac clients; Windows clients are not copied |
 | .NET/PostgreSQL/Terraform/Google Cloud | Select required versions and official package sources |
 | Fonts/keyboard/gestures | Fira Code Nerd Font is optional; confirm Mac preferences before scripting |

@@ -8,6 +8,7 @@ The provider deadline leaves time before Herdr's own 20-second timeout.
 import os
 from pathlib import Path
 import subprocess
+import signal
 import sys
 
 LABELS = {
@@ -26,6 +27,11 @@ def stop_tree(process):
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             timeout=3, creationflags=subprocess.CREATE_NO_WINDOW,
         )
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
     if process.poll() is None:
         process.kill()
 
@@ -38,6 +44,9 @@ def render(name, timeout=TIMEOUT_SECONDS):
             [sys.executable, str(Path(__file__).with_name(name))],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, encoding="utf-8",
+            start_new_session=os.name != "nt",
+            env=dict(os.environ, PATH=os.pathsep.join([str(Path.home() / "bin"), "/opt/homebrew/bin",
+                                                      "/usr/local/bin", os.environ.get("PATH", "")])),
         )
         try:
             output, _ = process.communicate(timeout=timeout)

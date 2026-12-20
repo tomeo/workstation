@@ -50,11 +50,11 @@ Invoke-Step 'Dotfiles' { ./configure-dotfiles.ps1 } -Required
 Invoke-Step 'Windows Terminal config' { ./configure-windows-terminal.ps1 }
 Invoke-Step 'Default browser' { ./set-default-browser.ps1 }
 Invoke-Step 'Default markdown editor' { ./set-default-markdown-editor.ps1 }
-# Legacy Herdr configuration remains opt-in pending obsolete-integration review.
 if ($WithWorkbench) {
     Invoke-Step 'Private Workbench' { ./configure-workbench.ps1 } -Required
 }
 Invoke-Step 'Additional command-line tools' { ./install-cli-tools.ps1 } -Required
+Invoke-Step 'Herdr, webar and status row' { ./configure-herdr.ps1 } -Required
 } finally {
     Pop-Location
 }

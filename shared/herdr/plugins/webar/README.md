@@ -15,18 +15,18 @@ The account must match the `account` value in the plugin's user-owned
 `settings.json`. That file is outside this repository. Authentication reuses `wsg
 token` with the same scope as the previous next-meeting status provider; this
 plugin performs only Graph GET requests. It does not send responses, change
-events, or initiate a sign-in flow. The Windows timezone must be Stockholm
-(`W. Europe Standard Time`).
+events, or initiate a sign-in flow. Set the local timezone to Stockholm on either platform.
 
 Completed, cancelled, declined, all-day and free events are hidden, along with
 recurring `🔒 Upptagen` and `🚗 Restid` blocks.
 Single-instance blocks remain visible. Pagination is followed for the day with a
 bounded request count and timeout. Graph timestamps are requested in UTC and
-displayed in Windows local time, including daylight-saving transitions.
+displayed in system local time, including daylight-saving transitions.
 
 ## Install and open
 
-Run `scripts/configure-herdr.ps1` from the winit checkout to link the plugin.
+The standard Workstation bootstrap installs and links this plugin on macOS and
+Windows. See [Herdr setup](../../../../docs/herdr.md).
 Run `herdr plugin config-dir tomeo.webar` to locate the user config
 directory. Add `settings.json` there with `{"account":"name@example.com"}` for
 the intended existing account. Do not commit this user config.
@@ -36,11 +36,11 @@ the intended existing account. Do not commit this user config.
 The plugin keeps one shared Meetings/Site Watch/Vartex Pulse/PRs/Projects/On/Offboarding set and moves the live panes to
 whichever workspace/tab becomes active. Existing and newly created workspaces
 are covered on focus. This avoids starting duplicate fetchers for every tab.
-Focus hooks are short-lived and serialized with a Windows file lock. A registry
+Focus hooks are short-lived and serialized with a platform file lock. A registry
 under `HERDR_PLUGIN_STATE_DIR` stores terminal IDs only, scoped to the session.
 It contains no calendar content, API payloads or credentials.
 
-Linking the plugin registers the hooks. To enable the pair immediately in an
+Linking the plugin registers the hooks. To open the panel set immediately in an
 already-running session, invoke its idempotent action once:
 
 ```powershell
@@ -48,7 +48,7 @@ herdr plugin action invoke tomeo.webar.ensure
 ```
 
 The same handler runs on server startup. It adopts restored panels only from the
-plugin's own directory and known labels. Restored idle PowerShell panes resume
+plugin's own directory and known labels. Restored idle PowerShell or POSIX shell panes resume
 the declared provider command with plugin environment restored; shells with any
 running child process are left alone. All work terminals and their processes
 remain running, and moves never request keyboard focus.
@@ -75,11 +75,11 @@ its focus hooks. It does not create background daemons.
 ## Verify
 
 ```powershell
-python apps/herdr/plugins/webar/test_today_meetings.py
-python apps/herdr/plugins/webar/test_follow.py
-python apps/herdr/plugins/webar/test_fit.py
+python shared/herdr/plugins/webar/test_today_meetings.py
+python shared/herdr/plugins/webar/test_follow.py
+python shared/herdr/plugins/webar/test_fit.py
 $env:HERDR_PLUGIN_CONFIG_DIR = herdr plugin config-dir tomeo.webar
-python apps/herdr/plugins/webar/panel.py --once
+python shared/herdr/plugins/webar/panel.py --once
 ```
 
 The tests are offline. `--once` reads the real calendar and prints one snapshot;
@@ -118,8 +118,8 @@ This stacks the two panels within the right-hand column without splitting the
 main work pane. To verify the new provider:
 
 ```powershell
-python apps/herdr/plugins/webar/test_site_watch.py
-python apps/herdr/plugins/webar/site_watch.py --once
+python shared/herdr/plugins/webar/test_site_watch.py
+python shared/herdr/plugins/webar/site_watch.py --once
 ```
 
 ## Vartex Pulse
@@ -148,8 +148,8 @@ and applies its normal address rules. Interactive re-login is disabled. Nothing
 is stored. A failed fetch shows a warning and marks the last result stale.
 
 ```powershell
-python apps/herdr/plugins/webar/test_pulse.py
-python apps/herdr/plugins/webar/pulse.py --once
+python shared/herdr/plugins/webar/test_pulse.py
+python shared/herdr/plugins/webar/pulse.py --once
 ```
 
 Panes from earlier versions labelled `Pulse` are adopted and renamed to
@@ -172,8 +172,8 @@ It asks GitHub's search API for the open PRs of both organizations through the e
 counts stale.
 
 ```powershell
-python apps/herdr/plugins/webar/test_pulls.py
-python apps/herdr/plugins/webar/pulls.py --once
+python shared/herdr/plugins/webar/test_pulls.py
+python shared/herdr/plugins/webar/pulls.py --once
 ```
 
 ## Active projects
@@ -204,8 +204,8 @@ The files are checked every 30 seconds and reread only when one has changed. Set
 is never read; nothing is written or stored.
 
 ```powershell
-python apps/herdr/plugins/webar/test_projects.py
-python apps/herdr/plugins/webar/projects.py --once
+python shared/herdr/plugins/webar/test_projects.py
+python shared/herdr/plugins/webar/projects.py --once
 ```
 
 ## On/Offboarding
@@ -230,6 +230,6 @@ The file is checked every 30 seconds and reread only when it has changed. Set
 written or stored.
 
 ```powershell
-python apps/herdr/plugins/webar/test_boarding.py
-python apps/herdr/plugins/webar/boarding.py --once
+python shared/herdr/plugins/webar/test_boarding.py
+python shared/herdr/plugins/webar/boarding.py --once
 ```

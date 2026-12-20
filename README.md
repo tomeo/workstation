@@ -8,6 +8,9 @@ This setup installs its own programs and configuration. It does not depend on
 an external work-environment repository. Private Workbench remains a separate,
 optional setup; see [private configuration](docs/workbench.md).
 
+The default setup also includes your [Herdr theme, status row and webar panels](docs/herdr.md)
+on both platforms. Account sign-in remains local to each computer.
+
 ```text
 shared/         Portable shell helpers and Git defaults
 catalog/        Program choices, platform mappings and editor extensions

@@ -37,3 +37,7 @@
 - Run python -B -m unittest discover -s tests -v and git diff --check.
 - Validate shell syntax and PowerShell parsing. macOS runtime validation must
   be reported separately from checks performed on Windows or Linux.
+
+- Herdr configuration, webar and active status providers belong in shared/herdr.
+  Both bootstraps apply shared/herdr_setup.py. Preserve local plugin settings and
+  disabled state; never install the historical Grit provider or migrate sessions.

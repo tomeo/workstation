@@ -26,6 +26,7 @@ import ctypes
 import ctypes.wintypes as w
 import json
 import os
+from pathlib import Path
 import sys
 import tempfile
 import time
@@ -35,9 +36,11 @@ import time
 # mätpunkter som aldrig ser varandra.
 _HOME = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
 STATE = os.path.join(_HOME, "herdr", "trycket-state.json")
+if sys.platform == "darwin":
+    STATE = str(Path.home() / "Library/Caches/workstation/herdr/trycket-state.json")
 STALE_SECONDS = 900        # äldre mätpunkt än så säger inget om nuet
 FALLBACK_SLEEP = 0.4       # används bara när det inte finns någon mätpunkt
-PAGE_BYTES = 4096
+PAGE_BYTES = os.sysconf("SC_PAGE_SIZE") if sys.platform == "darwin" else 4096
 
 # Sidor per sekund in från disk. Under PAGES_SHOW är det brus — ett program som
 # startar läser in sig själv och det är inte att swappa.
@@ -87,6 +90,10 @@ class PDH_RAW_COUNTER(ctypes.Structure):
 
 def memory():
     """Fysiskt minne: (i bruk, totalt, ledigt) i byte."""
+    if sys.platform == "darwin":
+        import psutil
+        values = psutil.virtual_memory()
+        return values.total - values.available, values.total, values.available
     m = MEMORYSTATUSEX()
     m.dwLength = ctypes.sizeof(m)
     if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
@@ -96,6 +103,11 @@ def memory():
 
 def cpu_ticks():
     """(sysselsatt, totalt) i 100 ns sedan uppstart. Kernel rymmer idle."""
+    if sys.platform == "darwin":
+        import psutil
+        values = psutil.cpu_times()
+        total = sum(values)
+        return total - values.idle, total
     idle, kern, user = w.FILETIME(), w.FILETIME(), w.FILETIME()
     if not ctypes.windll.kernel32.GetSystemTimes(
             ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(user)):
@@ -112,6 +124,9 @@ def pages_in():
     Windows, så raden fungerar oavsett språkpaket. Ett enda PdhCollectQueryData
     räcker eftersom råvärdet är kumulativt — hastigheten räknar vi ut själva.
     """
+    if sys.platform == "darwin":
+        import psutil
+        return psutil.swap_memory().sin / PAGE_BYTES
     pdh = ctypes.WinDLL("pdh.dll")
     query = w.HANDLE()
     if pdh.PdhOpenQueryW(None, 0, ctypes.byref(query)):
