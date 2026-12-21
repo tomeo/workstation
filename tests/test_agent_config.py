@@ -156,6 +156,86 @@ class AgentSettingsTests(unittest.TestCase):
         self.assertIs(tomllib.loads(self.codex.read_text())['sandbox_workspace_write']['network_access'], True)
         self.assertEqual(self.run_config('doctor'), 0)
 
+    def test_workspace_profile_migrates_with_preview_backup_and_repeat(self):
+        original = ('# My defaults\ndefault_permissions = ":workspace" # Existing selection\n'
+                    'model = "local"\n[windows]\nsandbox = "elevated"\n')
+        self.put(self.codex, original)
+        before = self.snapshot()
+        self.assertEqual(self.run_config('plan'), 0)
+        self.assertEqual(self.run_config('doctor'), 1)
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(self.run_config(), 0)
+        parsed = tomllib.loads(self.codex.read_text())
+        self.assertNotIn('default_permissions', parsed)
+        self.assertEqual(parsed['sandbox_mode'], 'workspace-write')
+        self.assertIs(parsed['sandbox_workspace_write']['network_access'], True)
+        self.assertEqual(parsed['model'], 'local')
+        self.assertEqual(parsed['windows'], {'sandbox': 'elevated'})
+        self.assertIn('# My defaults', self.codex.read_text())
+        self.assertIn('# default_permissions = ":workspace" # Existing selection', self.codex.read_text())
+        self.assertEqual(next(self.codex.parent.glob('config.toml.workstation-backup-*')).read_text(), original)
+        after = self.snapshot()
+        self.assertEqual(self.run_config(), 0)
+        self.assertEqual(self.run_config('doctor'), 0)
+        self.assertEqual(after, self.snapshot())
+
+    def test_profile_migration_supports_quoted_keys_and_multiline_values(self):
+        for assignment in ['"default_permissions" = ":workspace"',
+                           "'default_permissions' = ':workspace'",
+                           'default_permissions = """\n:workspace"""']:
+            with self.subTest(assignment=assignment):
+                original = assignment + '\nlocal_setting = "kept"\n'
+                codex, _ = config.defaults()
+                merged, _, _ = config.codex_config(original, codex, None)
+                parsed = tomllib.loads(merged)
+                self.assertNotIn('default_permissions', parsed)
+                self.assertEqual(parsed['local_setting'], 'kept')
+
+    def test_profile_migration_does_not_change_strings_or_nested_lookalike_keys(self):
+        original = ('note = \'\'\'\ndefault_permissions = ":workspace"\n\'\'\'\n'
+                    'default_permissions = ":workspace"\n'
+                    '[local]\ndefault_permissions = "unrelated"\n')
+        self.put(self.codex, original)
+        self.assertEqual(self.run_config(), 0)
+        parsed = tomllib.loads(self.codex.read_text())
+        self.assertNotIn('default_permissions', parsed)
+        self.assertEqual(parsed['note'], tomllib.loads(original)['note'])
+        self.assertEqual(parsed['local'], {'default_permissions': 'unrelated'})
+
+    def test_custom_or_more_restrictive_profiles_stop_all_writes(self):
+        cases = ['default_permissions = ":read-only"\n',
+                 'default_permissions = ":danger-full-access"\n',
+                 'default_permissions = "custom"\n',
+                 'default_permissions = ":workspace"\n[permissions.custom]\nextends = ":workspace"\n',
+                 '[permissions.custom]\nextends = ":workspace"\n',
+                 '[profiles.custom]\ndefault_permissions = ":read-only"\n']
+        for original in cases:
+            with self.subTest(original=original):
+                self.put(self.codex, original)
+                self.put(self.claude, '{"model":"local"}\n')
+                before = self.snapshot()
+                self.assertEqual(self.run_config(), 1)
+                self.assertEqual(before, self.snapshot())
+                self.assertFalse((self.home / config.STATE).exists())
+
+    def test_migration_of_previous_mixed_install_keeps_legacy_overrides(self):
+        self.assertEqual(self.run_config(), 0)
+        original = self.codex.read_text() + 'default_permissions = ":workspace"\n'
+        self.put(self.codex, original)
+        self.assertEqual(self.run_config(), 0)
+        parsed = tomllib.loads(self.codex.read_text())
+        self.assertNotIn('default_permissions', parsed)
+        self.assertEqual(parsed['sandbox_mode'], 'workspace-write')
+        self.assertEqual(self.run_config('doctor'), 0)
+
+    def test_migration_with_edited_managed_block_stops_without_partial_writes(self):
+        self.assertEqual(self.run_config(), 0)
+        self.put(self.codex, self.codex.read_text().replace('medium', 'high') +
+                 'default_permissions = ":workspace"\n')
+        before = self.snapshot()
+        self.assertEqual(self.run_config(), 1)
+        self.assertEqual(before, self.snapshot())
+
     def test_invalid_baseline_directory_and_custom_roots_are_rejected(self):
         self.put(self.home / config.STATE, '{"version": 2}')
         before = self.snapshot()

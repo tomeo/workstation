@@ -29,6 +29,30 @@ never test apply against the real user profile. Custom `CODEX_HOME` and
 `CLAUDE_CONFIG_DIR` are rejected before writes rather than targeting the wrong
 configuration. Restart the agents after applying settings.
 
+## Permission-system compatibility
+
+Workstation uses `sandbox_mode` and `sandbox_workspace_write`. These are the
+established sandbox settings; the alternative `default_permissions` / `permissions`
+profiles are currently beta. Do not mix the two systems.
+
+When a user configuration selects only the built-in `default_permissions = ":workspace"`,
+setup retires that assignment as comments and installs the sandbox defaults.
+The original file is backed up before replacement. Existing legacy sandbox and
+network overrides still take precedence. Preview and doctor report the migration
+without writing; a repeated apply makes no further changes.
+
+Custom permission definitions, named config profiles using permission profiles,
+and any selector other than `:workspace` stop the entire agent settings apply
+before writes. Those configurations need manual migration so setup cannot silently
+discard restrictions or replace a deliberate policy. An edited managed Codex block
+also blocks profile migration. Setup changes only the selected home configuration;
+managed requirements and other configuration layers remain authoritative.
+
+See [Codex permission profiles](https://developers.openai.com/codex/permissions/)
+for the compatibility rules. A loaded `sandbox_mode` selects the older sandbox
+system in ordinary configurations; managed permission-profile allowlists are an
+exception. Policy enforcement is separate from this file migration.
+
 ## Preservation and updates
 
 - Existing settings take precedence. Missing defaults are added without changing
@@ -74,6 +98,7 @@ Configuration locations and selected setting names were checked on 2026-12-21:
 - [Claude model aliases](https://code.claude.com/docs/en/model-config).
 
 Disposable-home tests cover previews, repeated apply, repository updates, local
-overrides, unrelated integrations, backups, invalid input and interrupted runs.
+overrides, unrelated integrations, backups, invalid input, interrupted runs and
+permission-selector migration, including refusal to change custom restrictions.
 Bootstrap fixtures use fake installers. Actual model access and agent behavior
 still require validation on the target machine.

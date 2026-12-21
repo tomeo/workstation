@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sys
 import tomllib
@@ -49,6 +50,8 @@ def defaults():
     codex = tomllib.loads((ROOT / 'shared/codex/config.toml').read_text(encoding='utf-8'))
     claude = json_object((ROOT / 'shared/claude/settings.json').read_text(encoding='utf-8'))
     validate_defaults(codex, tables=True)
+    if 'default_permissions' in codex or 'permissions' in codex:
+        raise ValueError('Workstation Codex defaults must use legacy sandbox settings only')
     validate_defaults(claude)
     return codex, claude
 
@@ -72,6 +75,44 @@ def toml_value(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+def legacy_permissions(text, desired):
+    """Retire only the built-in workspace selector; retain its text as comments."""
+    if not {'sandbox_mode', 'sandbox_workspace_write'} & desired.keys():
+        return text
+    data = tomllib.loads(text)
+    profiles = data.get('profiles', {})
+    if ('permissions' in data or (isinstance(profiles, dict) and any(
+            isinstance(profile, dict) and {'default_permissions', 'permissions'} & profile.keys()
+            for profile in profiles.values()))):
+        raise ValueError('Custom or named Codex permission profiles need manual migration; no files changed')
+    if 'default_permissions' not in data:
+        return text
+    if data['default_permissions'] != ':workspace':
+        raise ValueError('Only default_permissions = ":workspace" can be migrated automatically; no files changed')
+    expected = {key: value for key, value in data.items() if key != 'default_permissions'}
+    lines = text.splitlines(keepends=True)
+    key = re.compile(r'''^[ \t]*(?:default_permissions|"default_permissions"|'default_permissions')[ \t]*=''')
+    for start, line in enumerate(lines):
+        if not key.match(line):
+            continue
+        # Check the parsed result rather than assuming a match is outside a table
+        # or multiline string. Multiline TOML string assignments are also valid.
+        for end in range(start + 1, len(lines) + 1):
+            retired = ''.join('# ' + part for part in lines[start:end])
+            if not retired.endswith('\n'):
+                retired += '\n'
+            replacement = '# Workstation: replaced workspace profile selection with sandbox settings.\n' + retired
+            candidate = ''.join(lines[:start]) + replacement + ''.join(lines[end:])
+            try:
+                matches = tomllib.loads(candidate) == expected
+            except tomllib.TOMLDecodeError:
+                matches = False
+            if matches:
+                print('MIGRATE .codex/config.toml: retire default_permissions in favor of sandbox settings')
+                return candidate
+    raise ValueError('Unsupported default_permissions syntax; migrate it manually; no files changed')
+
+
 def codex_config(original, desired, baseline):
     text = original or ''
     tomllib.loads(text)
@@ -81,6 +122,8 @@ def codex_config(original, desired, baseline):
             raise ValueError('Malformed Codex managed block; preserving configuration')
         body, text = text[len(START):].split(END)
         old_block = START + body + END
+    previous_text = text
+    text = legacy_permissions(text, desired)
     existing = tomllib.loads(text)
     selected = {key: value for key, value in desired.items() if key not in existing}
     for key in desired.keys() & existing.keys():
@@ -91,10 +134,15 @@ def codex_config(original, desired, baseline):
         block = START + body + END
     # A matching block can be adopted after an interrupted apply before state was saved.
     if old_block and fingerprint(old_block) != baseline and old_block != block:
+        if text != previous_text or {'default_permissions', 'permissions'} & tomllib.loads(original).keys():
+            raise ValueError('Cannot migrate permission selection with an edited Codex managed block; no files changed')
         print('KEEP .codex/config.toml: locally edited or untracked managed block')
         return original, baseline, True
     result = block + text
     parsed = tomllib.loads(result)
+    if ({'sandbox_mode', 'sandbox_workspace_write'} & parsed.keys() and
+            {'default_permissions', 'permissions'} & parsed.keys()):
+        raise ValueError('Mixed Codex permission systems are not supported; no files changed')
     if any(parsed.get(key) != value for key, value in existing.items()):
         raise ValueError('Codex merge would change unrelated configuration')
     return result, fingerprint(block) if block else None, False
