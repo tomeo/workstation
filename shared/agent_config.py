@@ -48,12 +48,28 @@ def json_object(text):
 def defaults():
     codex = tomllib.loads((ROOT / 'shared/codex/config.toml').read_text(encoding='utf-8'))
     claude = json_object((ROOT / 'shared/claude/settings.json').read_text(encoding='utf-8'))
-    # Tables, hooks, permissions and integrations have separate installation logic.
-    for data in [codex, claude]:
-        if not data or any(not key.replace('_', '').isalnum() or
-                           type(value) not in (str, bool, int) for key, value in data.items()):
-            raise ValueError('Agent defaults must contain top-level string, boolean or integer settings')
+    validate_defaults(codex, tables=True)
+    validate_defaults(claude)
     return codex, claude
+
+
+def validate_defaults(data, tables=False):
+    if not isinstance(data, dict) or not data:
+        raise ValueError('Agent defaults must be a nonempty object')
+    for key, value in data.items():
+        if not key.isascii() or not key.replace('_', '').isalnum():
+            raise ValueError('Agent defaults require simple ASCII keys')
+        if tables and isinstance(value, dict):
+            validate_defaults(value, tables=True)
+        elif type(value) not in (str, bool, int):
+            raise ValueError('Agent defaults require string, boolean or integer values')
+
+
+def toml_value(value):
+    # Inline tables keep the following user's root keys in their original scope.
+    if isinstance(value, dict):
+        return '{ ' + ', '.join(f'{key} = {toml_value(item)}' for key, item in value.items()) + ' }'
+    return json.dumps(value, ensure_ascii=False)
 
 
 def codex_config(original, desired, baseline):
@@ -71,7 +87,7 @@ def codex_config(original, desired, baseline):
         print(f'KEEP .codex/config.toml: existing {key}')
     block = ''
     if selected:
-        body = ''.join(f'{key} = {json.dumps(value, ensure_ascii=False)}\n' for key, value in selected.items())
+        body = ''.join(f'{key} = {toml_value(value)}\n' for key, value in selected.items())
         block = START + body + END
     # A matching block can be adopted after an interrupted apply before state was saved.
     if old_block and fingerprint(old_block) != baseline and old_block != block:

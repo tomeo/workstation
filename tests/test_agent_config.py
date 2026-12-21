@@ -117,6 +117,45 @@ class AgentSettingsTests(unittest.TestCase):
         self.assertEqual(data['notes'], tomllib.loads(original)['notes'])
         self.assertTrue(self.codex.read_text().endswith(original))
 
+    def test_network_default_is_enabled_without_changing_user_root_key_scope(self):
+        original = 'local_preference = "kept"\n[mcp_servers.example]\ncommand = "example"\n'
+        self.put(self.codex, original)
+        self.assertEqual(self.run_config(), 0)
+        data = tomllib.loads(self.codex.read_text())
+        self.assertEqual(data['sandbox_mode'], 'workspace-write')
+        self.assertIs(data['sandbox_workspace_write']['network_access'], True)
+        self.assertEqual(data['local_preference'], 'kept')
+        self.assertEqual(data['mcp_servers'], {'example': {'command': 'example'}})
+        self.assertTrue(self.codex.read_text().endswith(original))
+
+    def test_existing_network_table_and_sandbox_choice_take_precedence(self):
+        original = ('sandbox_mode = "read-only"\n[sandbox_workspace_write]\n'
+                    'network_access = false\nwritable_roots = ["/custom"]\n')
+        self.put(self.codex, original)
+        self.assertEqual(self.run_config(), 0)
+        data = tomllib.loads(self.codex.read_text())
+        self.assertEqual(data['sandbox_mode'], 'read-only')
+        self.assertEqual(data['sandbox_workspace_write'],
+                         {'network_access': False, 'writable_roots': ['/custom']})
+        self.assertTrue(self.codex.read_text().endswith(original))
+        self.assertEqual(self.run_config('doctor'), 0)
+
+    def test_existing_partial_network_table_is_preserved_as_a_local_override(self):
+        original = '[sandbox_workspace_write]\nexclude_slash_tmp = true\n'
+        self.put(self.codex, original)
+        self.assertEqual(self.run_config(), 0)
+        self.assertEqual(tomllib.loads(self.codex.read_text())['sandbox_workspace_write'],
+                         {'exclude_slash_tmp': True})
+
+    def test_previous_scalar_only_install_receives_new_network_defaults(self):
+        previous = {'model': 'gpt-6.1-sol', 'model_reasoning_effort': 'medium'}
+        _, claude = config.defaults()
+        with mock.patch.object(config, 'defaults', return_value=(previous, claude)):
+            self.assertEqual(self.run_config(), 0)
+        self.assertEqual(self.run_config(), 0)
+        self.assertIs(tomllib.loads(self.codex.read_text())['sandbox_workspace_write']['network_access'], True)
+        self.assertEqual(self.run_config('doctor'), 0)
+
     def test_invalid_baseline_directory_and_custom_roots_are_rejected(self):
         self.put(self.home / config.STATE, '{"version": 2}')
         before = self.snapshot()

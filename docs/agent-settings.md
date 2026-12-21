@@ -4,13 +4,15 @@ Both bootstraps merge these versioned user defaults after installing the CLI too
 
 | Source | Destination | Selected defaults |
 | --- | --- | --- |
-| [Codex](../shared/codex/config.toml) | `~/.codex/config.toml` | `gpt-6.1-sol`, medium reasoning |
+| [Codex](../shared/codex/config.toml) | `~/.codex/config.toml` | `gpt-6.1-sol`, medium reasoning, workspace-write with outbound network access |
 | [Claude Code](../shared/claude/settings.json) | `~/.claude/settings.json` | `opus[1m]`, latest update channel |
 
 These are portable model/update preferences selected from the existing setup on
-2026-12-21. Model availability depends on the signed-in account. Authentication,
-private instructions, machine paths, hooks, permissions and trust decisions are
-not copied. [Claude integrations](claude-code.md) remain a separate setup step.
+2026-12-21. Model availability depends on the signed-in account. Codex uses
+`sandbox_mode = "workspace-write"` and `sandbox_workspace_write.network_access = true`
+so sandboxed workspace commands can access the network. Authentication, private
+instructions, machine paths, hooks and trust decisions are not copied.
+[Claude integrations](claude-code.md) remain a separate setup step.
 
 ## Preview, apply and check
 
@@ -38,8 +40,13 @@ configuration. Restart the agents after applying settings.
 - Claude settings are merged by top-level key. A setting still matching its last
   installed value follows repository updates; a changed local value is preserved
   and doctor reports drift. JSON formatting changes only when values change.
-- Sources currently accept top-level string, boolean and integer defaults.
-  Nested integrations have their own installers. Removed Claude defaults are
+- Sources accept string, boolean and integer defaults, plus Codex tables.
+  Codex tables are emitted as inline tables to preserve the scope of subsequent
+  user keys. An existing user table takes precedence as a whole, including when
+  it omits a default field; setup never replaces its other options. For example,
+  an existing `sandbox_workspace_write` table is kept, including an explicit
+  `network_access = false`. On that installation, add the network setting to the
+  existing table manually if wanted. Removed Claude defaults are
   relinquished without deleting the user's value; removed unedited Codex defaults
   disappear from the managed block.
 - Baselines live in `~/.config/workstation/agent-config.json`. Repeated apply is a
@@ -61,6 +68,7 @@ of real user configuration.
 Configuration locations and selected setting names were checked on 2026-12-21:
 
 - [Codex configuration](https://developers.openai.com/codex/config-basic/).
+- [Codex network setting reference](https://developers.openai.com/codex/config-reference/).
 - [Claude Code settings](https://code.claude.com/docs/en/settings).
 - [Claude Code setting reference](https://code.claude.com/docs/en/settings-reference).
 - [Claude model aliases](https://code.claude.com/docs/en/model-config).
