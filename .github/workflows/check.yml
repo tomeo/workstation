@@ -56,6 +56,7 @@ jobs:
           $files += @('windows/scripts/init.ps1', 'windows/scripts/configure-workbench.ps1')
           $files += 'windows/scripts/install-cli-tools.ps1'
           $files += 'windows/scripts/configure-herdr.ps1'
+          $files += 'windows/scripts/configure-agent-settings.ps1'
           foreach ($file in $files) {
             $errors = $null
             $tokens = $null

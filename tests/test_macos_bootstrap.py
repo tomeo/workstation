@@ -36,6 +36,7 @@ case "$*" in
   */macos/keyboard.py*) echo keyboard-apply >> "$CALL_LOG" ;;
   */shared/claude_code.py*) echo claude-apply >> "$CALL_LOG" ;;
   */shared/cli_tools.py*) echo cli-tools-apply >> "$CALL_LOG" ;;
+  */shared/agent_config.py*) echo agent-settings-apply >> "$CALL_LOG" ;;
   */shared/herdr_setup.py*) echo herdr-apply >> "$CALL_LOG" ;;
   *) echo config-apply >> "$CALL_LOG" ;;
 esac
@@ -112,6 +113,7 @@ esac
         self.assertIn('keyboard-apply', self.log.read_text())
         self.assertIn('claude-apply', self.log.read_text())
         self.assertIn('cli-tools-apply', self.log.read_text())
+        self.assertIn('agent-settings-apply', self.log.read_text())
         self.assertNotIn('personal-apply', self.log.read_text())
 
     def test_changed_catalog_only_installs_the_changed_group(self):
@@ -153,7 +155,8 @@ esac
     def test_private_setup_remains_explicit(self):
         result = self.run_bootstrap('--with-workbench')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.log.read_text().splitlines()[-3:], ['personal-apply', 'cli-tools-apply', 'herdr-apply'])
+        self.assertEqual(self.log.read_text().splitlines()[-4:],
+                         ['personal-apply', 'cli-tools-apply', 'agent-settings-apply', 'herdr-apply'])
 
 
 if __name__ == '__main__':

@@ -93,7 +93,8 @@ $Options = @{WithWorkbench=($env:USE_WB -eq '1')}
             lines = log.read_text(encoding='utf-8-sig').splitlines()
             self.assertLess(lines.index('install-apps-winget.ps1:'), lines.index('configure-workbench.ps1:'))
             self.assertLess(lines.index('install-nodejs.ps1:'), lines.index('configure-workbench.ps1:'))
-            self.assertEqual(lines[-3:], ['configure-workbench.ps1:', 'install-cli-tools.ps1:', 'configure-herdr.ps1:'])
+            self.assertEqual(lines[-4:], ['configure-workbench.ps1:', 'install-cli-tools.ps1:',
+                                          'configure-agent-settings.ps1:', 'configure-herdr.ps1:'])
             log.unlink()
             env['FAIL_WORKBENCH'] = '1'
             result = subprocess.run(command, env=env, capture_output=True, text=True)

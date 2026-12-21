@@ -54,6 +54,7 @@ if ($WithWorkbench) {
     Invoke-Step 'Private Workbench' { ./configure-workbench.ps1 } -Required
 }
 Invoke-Step 'Additional command-line tools' { ./install-cli-tools.ps1 } -Required
+Invoke-Step 'Codex and Claude Code user settings' { ./configure-agent-settings.ps1 } -Required
 Invoke-Step 'Herdr, webar and status row' { ./configure-herdr.ps1 } -Required
 } finally {
     Pop-Location

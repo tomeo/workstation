@@ -28,6 +28,9 @@
   rerun instructions while allowing the remaining installation to continue.
 - Claude Code integration choices belong in catalog/claude-code.json; shared
   installation logic belongs in shared/claude_code.py.
+- Portable user settings belong in shared/codex/config.toml and
+  shared/claude/settings.json. Apply them through shared/agent_config.py;
+  preserve local overrides and never copy live configuration into this public repo.
 - Optional private setup revisions belong in catalog/workbench.json. Never copy private
   source content here or execute an upstream installer during preview.
 - Installer mechanics belong in windows/templates or platform bootstrap scripts,

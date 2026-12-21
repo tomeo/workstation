@@ -1,5 +1,8 @@
 # Shared Claude Code user integrations
 
+User settings such as the default model are versioned separately in
+[agent settings](agent-settings.md), together with Codex `config.toml`.
+
 Both platforms consume `catalog/claude-code.json` through
 `shared/claude_code.py`. This replaces the three Windows-only implementations.
 Windows retains their compatibility entry points and full setup sequence.

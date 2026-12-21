@@ -26,6 +26,10 @@ setup.py        Merge, back up and check managed files
 Private agent instructions, signatures and workflows stay in `tomeo/workbench`.
 No passwords, keys, tokens or sign-in sessions belong here.
 
+Portable [Codex `config.toml` and Claude Code `settings.json` defaults](docs/agent-settings.md)
+are versioned here and merged by both bootstraps, preserving local preferences
+and backing up changed files.
+
 ## Programs and installation sources
 
 Edit [the shared program catalog](catalog/programs.json) to choose software and
