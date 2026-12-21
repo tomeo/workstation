@@ -26,6 +26,7 @@ Package lists are installed directly by workstation.
 | Ghostty | brew cask: `ghostty` | Pending: Selected for macOS only; Windows installation is not enabled. |
 | Fira Code Nerd Font | brew cask: `font-fira-code-nerd-font` | scoop: `firacode-nf` |
 | Google Chrome | brew cask: `google-chrome` | winget: `Google.Chrome` |
+| Microsoft Office | brew cask: `microsoft-office` | Pending: Selected for macOS only; Windows installation is not enabled. |
 | Slack | brew cask: `slack` | winget: `SlackTechnologies.Slack` |
 | Spotify | brew cask: `spotify` | winget: `Spotify.Spotify` |
 | VLC | brew cask: `vlc` | winget: `VideoLAN.VLC` |
@@ -86,6 +87,7 @@ Package lists are installed directly by workstation.
 
 - **Google Cloud CLI:** Use Scoop on Windows; the previous setup also attempted the same Google Cloud SDK through winget.
 - **PostgreSQL:** macOS selects PostgreSQL major 19. Installing the formula can initialize a local cluster; this setup does not start a database service or migrate existing databases.
+- **Microsoft Office:** Installs the Microsoft Office suite on macOS. Activation requires an eligible license/account; the current cask requires macOS 15 or later.
 - **mRemoteNG:** macOS selects mRemoteNXT 0.10.0-beta through the reviewed Workstation cask. The release requires Apple Silicon and macOS 14+. Trial with a private copy of confCons.xml; real connection compatibility is not yet verified.
 - **.NET SDK 8:** Legacy SDK retained for compatibility with the existing Windows selection. Homebrew marks the Mac cask deprecated; do not treat it as the default for new projects.
 - **Herdr Preview:** Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.

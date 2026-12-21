@@ -582,6 +582,23 @@
       }
     },
     {
+      "id": "microsoft-office",
+      "name": "Microsoft Office",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "status": "unmapped",
+          "reason": "Selected for macOS only; Windows installation is not enabled."
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "microsoft-office"
+        }
+      },
+      "notes": "Installs the Microsoft Office suite on macOS. Activation requires an eligible license/account; the current cask requires macOS 15 or later."
+    },
+    {
       "id": "slack",
       "name": "Slack",
       "group": "apps",

@@ -61,7 +61,20 @@ or rewritten by this setup change.
   Preview-channel/configuration parity and target-Mac runtime behavior remain
   unverified. Installing software does not migrate Herdr profiles or agent skills.
 
-## Evidence
+## Microsoft Office, 2026-12-21
+
+Microsoft Office is selected in the apps group through Homebrew's official
+[`microsoft-office` cask](https://formulae.brew.sh/cask/microsoft-office).
+It is included in the default Mac setup and installed on rerun when missing.
+Activation requires an eligible Microsoft license/account. The reviewed cask
+requires macOS 15 or later and conflicts with Homebrew's individual Word,
+Excel, PowerPoint, Outlook and OneNote casks. No individual Office casks are
+selected in this catalog. Windows installation is not selected.
+
+Package availability was verified against Homebrew on 2026-12-21; actual
+installation and activation on a target Mac remain unverified.
+
+## Evidence for earlier package choices
 
 On 2026-12-18, the 17 core/cask records were read from Homebrew's current JSON
 API; all were enabled. The .NET 8 cask was marked deprecated. The two vendor
