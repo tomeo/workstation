@@ -184,7 +184,9 @@ separate operations and are not undone by file rollback.
 
 See [migration decisions and validation limits](docs/migration.md).
 
+Run the checks locally the way CI does. The script installs the test dependencies
+(`shared/herdr/requirements.txt`) into a git-ignored `.venv` first:
+
 ```bash
-python -B -m unittest discover -s tests -v
-git diff --check
+python3 tools/check.py
 ```

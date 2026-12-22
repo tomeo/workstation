@@ -37,7 +37,9 @@
   separate from desired software and platform package names.
 - legacy/2014 is historical reference only and must never be sourced or executed.
 - Do not run installation against the current user's home while developing.
-- Run python -B -m unittest discover -s tests -v and git diff --check.
+- Run python3 tools/check.py: it installs shared/herdr/requirements.txt into
+  .venv and runs the unit tests, catalog check and git diff --check as CI does.
+  Do not run the tests with the system Python; it lacks psutil and tomlkit.
 - Validate shell syntax and PowerShell parsing. macOS runtime validation must
   be reported separately from checks performed on Windows or Linux.
 
