@@ -24,9 +24,8 @@
       "group": "base",
       "platforms": {
         "windows": {
-          "manager": "scoop",
-          "package": "starship",
-          "stage": "scoop"
+          "status": "unmapped",
+          "reason": "Selected for macOS only; Windows installation is not enabled."
         },
         "macos": {
           "manager": "brew",

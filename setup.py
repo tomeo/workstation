@@ -58,7 +58,6 @@ def block(existing, payload, git=False):
 def desired(home, platform):
     files = {
         '.config/workstation/shell.sh': (ROOT / 'shared/shell.sh').read_text(encoding='utf-8'),
-        '.config/workstation/starship.toml': (ROOT / 'shared/starship.toml').read_text(encoding='utf-8'),
         '.config/workstation/gitconfig': (ROOT / 'shared/gitconfig').read_text(encoding='utf-8')
         + '\n[core]\n\tautocrlf = ' + ('true' if platform == 'windows' else 'input') + '\n',
     }
@@ -70,6 +69,7 @@ def desired(home, platform):
         '.gitconfig': '[include]\n\tpath = ~/.config/workstation/gitconfig',
     }
     if platform == 'macos':
+        files['.config/workstation/starship.toml'] = (ROOT / 'shared/starship.toml').read_text(encoding='utf-8')
         profiles['.zshrc'] = source + '''
 if command -v starship >/dev/null 2>&1; then
     export STARSHIP_CONFIG="$HOME/.config/workstation/starship.toml"
