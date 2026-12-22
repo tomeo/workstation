@@ -19,6 +19,23 @@
       }
     },
     {
+      "id": "starship",
+      "name": "Starship",
+      "group": "base",
+      "platforms": {
+        "windows": {
+          "manager": "scoop",
+          "package": "starship",
+          "stage": "scoop"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "formula",
+          "package": "starship"
+        }
+      }
+    },
+    {
       "id": "sudo",
       "name": "sudo",
       "group": "base",

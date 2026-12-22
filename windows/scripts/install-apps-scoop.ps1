@@ -1,5 +1,6 @@
 # Generated from catalog/programs.json by tools/render_catalog.py; do not edit.
 # Installs CLI and development tools via Scoop.
+scoop install 'starship'
 scoop install '7zip'
 scoop install 'jq'
 scoop install 'pandoc'

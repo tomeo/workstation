@@ -11,6 +11,7 @@ Package lists are installed directly by workstation.
 | Program | macOS | Windows |
 | --- | --- | --- |
 | Git | brew: `git` | scoop: `git` |
+| Starship | brew: `starship` | scoop: `starship` |
 | sudo | Provided by the operating system | scoop: `sudo` |
 | jq | brew: `jq` | scoop: `jq` |
 | Python | brew: `python` | scoop: `python` |

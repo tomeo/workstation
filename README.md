@@ -152,7 +152,8 @@ python setup.py doctor
 
 The installer updates a marked block in shell profiles and `.gitconfig`,
 preserving unrelated content and Git identity. Managed payloads live in
-`~/.config/workstation`. Conflicting payload files stop the entire file apply;
+`~/.config/workstation`; on macOS the managed zsh block also loads the shared
+Starship prompt from `~/.config/workstation/starship.toml`. Conflicting payload files stop the entire file apply;
 `--force` permits replacement with a unique backup. Every modified existing file
 gets a `.workstation-backup-<id>` sibling. Repeated apply is a no-op. Linked targets
 or parents are rejected. `doctor` returns nonzero for drift.

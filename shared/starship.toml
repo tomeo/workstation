@@ -1,0 +1,28 @@
+add_newline = false
+
+format = "$directory$git_branch$git_status$character"
+right_format = "$cmd_duration"
+
+[directory]
+style = "fg:black bg:cyan bold"
+format = "[  $path ]($style)"
+truncation_length = 3
+truncate_to_repo = false
+
+[git_branch]
+format = "[](fg:cyan bg:yellow)[ $branch ]($style)"
+style = "fg:black bg:yellow bold"
+
+[git_status]
+format = "[$all_status$ahead_behind ]($style)"
+style = "fg:black bg:yellow bold"
+
+[cmd_duration]
+min_time = 2000
+format = "[ took $duration ]($style)"
+style = "fg:black bg:yellow"
+
+[character]
+success_symbol = "[](fg:yellow)"
+error_symbol = "[](fg:yellow)"
+vimcmd_symbol = "[](fg:yellow)"
