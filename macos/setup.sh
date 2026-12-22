@@ -53,6 +53,8 @@ step 'Configuring shell and Git'
 run_logged python3 "$root/setup.py" apply --platform macos
 step 'Configuring Caps Lock as Control'
 run_logged python3 "$root/macos/keyboard.py" apply
+step 'Configuring Cmd+< to cycle app windows'
+run_logged python3 "$root/macos/window_shortcut.py" apply
 step 'Configuring VS Code and extensions'
 if ! node "$root/tools/vscode/dependencies.cjs"; then
     run_logged npm ci --prefix "$root/tools/vscode" --ignore-scripts --no-audit --no-fund

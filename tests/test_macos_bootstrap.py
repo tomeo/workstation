@@ -34,6 +34,7 @@ class MacBootstrapTests(unittest.TestCase):
 case "$*" in
   *workbench.py\\ apply) echo personal-apply >> "$CALL_LOG" ;;
   */macos/keyboard.py*) echo keyboard-apply >> "$CALL_LOG" ;;
+  */macos/window_shortcut.py\\ apply) echo window-shortcut-apply >> "$CALL_LOG" ;;
   */shared/claude_code.py*) echo claude-apply >> "$CALL_LOG" ;;
   */shared/cli_tools.py*) echo cli-tools-apply >> "$CALL_LOG" ;;
   */shared/agent_config.py*) echo agent-settings-apply >> "$CALL_LOG" ;;
@@ -111,6 +112,7 @@ esac
         self.assertNotIn('vscode-dependencies', self.log.read_text())
         self.assertIn('config-apply', self.log.read_text())
         self.assertIn('keyboard-apply', self.log.read_text())
+        self.assertIn('window-shortcut-apply', self.log.read_text())
         self.assertIn('claude-apply', self.log.read_text())
         self.assertIn('cli-tools-apply', self.log.read_text())
         self.assertIn('agent-settings-apply', self.log.read_text())

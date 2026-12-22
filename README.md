@@ -97,8 +97,9 @@ explicit review instead of being overwritten.
 
 Homebrew Bundle uses `--no-upgrade`; required dependencies can still change.
 The selected npm tools, two [Mac App Store apps](docs/mac-app-store.md),
-[VS Code settings/extensions](docs/vscode.md), [Claude Code integrations](docs/claude-code.md)
-and [Caps Lock as Control](docs/macos-keyboard.md) are all included.
+[VS Code settings/extensions](docs/vscode.md), [Claude Code integrations](docs/claude-code.md),
+[Caps Lock as Control](docs/macos-keyboard.md) and
+[Cmd+< to cycle app windows](docs/macos-window-shortcut.md) are all included.
 Shell setup supports Zsh and Bash and discovers Homebrew on Apple Silicon and Intel.
 Ghostty is installed as the Mac terminal app. Open it from Applications or
 Spotlight after setup; the shared shell configuration also applies there.
