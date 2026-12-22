@@ -615,6 +615,23 @@
       "notes": "Installs the Microsoft Office suite on macOS. Activation requires an eligible license/account; the current cask requires macOS 15 or later."
     },
     {
+      "id": "microsoft-teams",
+      "name": "Microsoft Teams",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "status": "unmapped",
+          "reason": "Selected for macOS only; Windows installation is not enabled."
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "microsoft-teams"
+        }
+      },
+      "notes": "The microsoft-office cask does not include Teams on macOS, so it is installed separately."
+    },
+    {
       "id": "slack",
       "name": "Slack",
       "group": "apps",
