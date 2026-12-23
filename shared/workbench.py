@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preview or apply the separately selected private Workbench setup."""
+"""Preview or apply the private Workbench setup that both bootstraps always install."""
 import argparse
 import json
 import os
@@ -9,6 +9,12 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+# Private sources are fetched over HTTPS with the GitHub CLI's sign-in, so no SSH key is needed.
+CREDENTIALS = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
+
+
+class AccessError(RuntimeError):
+    """GitHub sign-in or repository access is missing; the rest of setup continues."""
 
 
 class Native:
@@ -43,6 +49,23 @@ def load():
     return data
 
 
+def slug(repository):
+    match = re.fullmatch(r'(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)'
+                         r'([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?', repository)
+    return match.group(1).casefold() if match else None
+
+
+def https(repository):
+    return f'https://github.com/{slug(repository)}.git'
+
+
+def network(native, args):
+    try:
+        return native.run(args)
+    except RuntimeError as error:
+        raise AccessError(str(error)) from error
+
+
 def prepare(item, home, native):
     target = home / item['directory']
     for path in [target, *target.parents]:
@@ -53,19 +76,19 @@ def prepare(item, home, native):
     repo, revision = item['repository'], item['revision']
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
-        native.run(['git', 'clone', '--no-checkout', repo, str(target)])
+        network(native, ['git', *CREDENTIALS, 'clone', '--no-checkout', https(repo), str(target)])
         native.run(['git', '-C', str(target), 'checkout', '--detach', revision])
     else:
         if native.run(['git', '-C', str(target), 'rev-parse', '--show-toplevel']).replace('\\', '/').casefold() != target.as_posix().casefold():
             raise ValueError('Existing path is not the expected checkout')
         origin = native.run(['git', '-C', str(target), 'remote', 'get-url', 'origin'])
-        if origin.removesuffix('.git') != repo.removesuffix('.git'):
+        if slug(origin) != slug(repo):
             raise ValueError('Existing setup checkout has a different origin; preserving it')
         if native.run(['git', '-C', str(target), 'status', '--porcelain']):
             raise ValueError('Setup checkout has local changes; preserving it')
         current = native.run(['git', '-C', str(target), 'rev-parse', 'HEAD'])
         if current != revision:
-            native.run(['git', '-C', str(target), 'fetch', repo, revision])
+            network(native, ['git', *CREDENTIALS, '-C', str(target), 'fetch', https(repo), revision])
             # Only fast-forward; never reset, switch an existing branch or move a checkout.
             native.run(['git', '-C', str(target), 'merge', '--ff-only', revision])
     if native.run(['git', '-C', str(target), 'rev-parse', 'HEAD']) != revision:
@@ -76,15 +99,22 @@ def prepare(item, home, native):
 def manage(command, home, native=None, data=None):
     item = data or load()
     target = home / item['directory']
-    print(f'Optional private Workbench: {item["repository"]} at {item["revision"][:12]}')
+    print(f'Private Workbench: {item["repository"]} at {item["revision"][:12]}')
     print(f'Checkout: {target}; local conflicts stop without --replace.')
     args = [sys.executable, str(target / 'bootstrap.py'), command]
     if command == 'plan':
         print('Preview only: no clone, fetch, authentication, upstream preview or installer is executed.')
         return 0
     native = native or Native()
-    native.run(['gh', 'auth', 'status'])
-    prepare(item, home, native)
+    try:
+        network(native, ['gh', 'auth', 'status'])
+        prepare(item, home, native)
+    except AccessError as error:
+        print(f'WARNING: skipped private Workbench; GitHub access to {item["repository"]} could not be verified ({error}).', flush=True)
+        print('Sign in to GitHub with: gh auth login', flush=True)
+        print('Sign-in URL: https://github.com/login/device', flush=True)
+        print('Then run setup again.', flush=True)
+        return 0
     native.stream(args)
     return 0
 

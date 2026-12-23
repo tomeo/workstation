@@ -60,7 +60,7 @@ function node { Add-Content $env:STEP_LOG 'editor-config'; $global:LASTEXITCODE 
             self.assertIn('@pnp/cli-microsoft365', calls)
             self.assertIn('editor-config', calls)
 
-    def test_private_setup_is_not_part_of_default_bootstrap(self):
+    def test_private_setup_always_runs_last(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             source = (ROOT / 'windows/scripts/init.ps1').read_text(encoding='utf-8')
@@ -84,17 +84,14 @@ $Options = @{WithWorkbench=($env:USE_WB -eq '1')}
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             lines = log.read_text(encoding='utf-8-sig').splitlines()
-            self.assertEqual(lines[-1], 'configure-herdr.ps1:')
-            self.assertNotIn('configure-workbench.ps1:', lines)
+            self.assertEqual(lines[-4:], ['install-cli-tools.ps1:', 'configure-agent-settings.ps1:',
+                                          'configure-herdr.ps1:', 'configure-workbench.ps1:'])
             log.unlink()
             env['USE_WB'] = '1'
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             lines = log.read_text(encoding='utf-8-sig').splitlines()
-            self.assertLess(lines.index('install-apps-winget.ps1:'), lines.index('configure-workbench.ps1:'))
-            self.assertLess(lines.index('install-nodejs.ps1:'), lines.index('configure-workbench.ps1:'))
-            self.assertEqual(lines[-4:], ['configure-workbench.ps1:', 'install-cli-tools.ps1:',
-                                          'configure-agent-settings.ps1:', 'configure-herdr.ps1:'])
+            self.assertEqual(lines[-1], 'configure-workbench.ps1:')
             log.unlink()
             env['FAIL_WORKBENCH'] = '1'
             result = subprocess.run(command, env=env, capture_output=True, text=True)

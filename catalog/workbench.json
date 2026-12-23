@@ -2,5 +2,5 @@
   "version": 1,
   "repository": "git@github.com:tomeo/workbench.git",
   "revision": "9830cc917de70eebece7cd26328cb915e902d681",
-  "directory": "code/workbench"
+  "directory": "code/tomeo/workbench"
 }

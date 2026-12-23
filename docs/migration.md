@@ -45,7 +45,7 @@ Tommy subsequently selected [mRemoteNXT](mremotenxt.md) for the Mac connection
 manager; the pinned installer is configured, while its target-Mac trial is pending.
 
 All native package choices remain. Setup installs this repository's programs
-and configuration directly. Private Workbench is separately optional; see
+and configuration directly, then private Workbench; see
 [private setup](workbench.md). Mac now defaults to all catalog groups and has a public one-line installer.
 Target-machine parity is unverified.
 

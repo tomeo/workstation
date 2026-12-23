@@ -31,7 +31,9 @@
 - Portable user settings belong in shared/codex/config.toml and
   shared/claude/settings.json. Apply them through shared/agent_config.py;
   preserve local overrides and never copy live configuration into this public repo.
-- Optional private setup revisions belong in catalog/workbench.json. Never copy private
+- Both bootstraps always install private Workbench last (Tommy, 2026-12-23); its
+  pinned revision belongs in catalog/workbench.json. Fetch it over HTTPS with GitHub
+  CLI sign-in; missing access warns and lets setup finish. Never copy private
   source content here or execute an upstream installer during preview.
 - Installer mechanics belong in windows/templates or platform bootstrap scripts,
   separate from desired software and platform package names.

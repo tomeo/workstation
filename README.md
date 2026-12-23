@@ -5,8 +5,8 @@ the Windows setup from [winit](https://github.com/tomeo/winit) with a review of
 the original 2014 dotfiles. Both Git histories are retained.
 
 This setup installs its own programs and configuration. It does not depend on
-an external work-environment repository. Private Workbench remains a separate,
-optional setup; see [private configuration](docs/workbench.md).
+an external work-environment repository. Both bootstraps also install your private
+Workbench configuration last; see [private configuration](docs/workbench.md).
 
 The default setup also includes your [Herdr theme, status row and webar panels](docs/herdr.md)
 on both platforms. Account sign-in remains local to each computer.
@@ -118,8 +118,9 @@ the same installer again. It then installs the missing tools. Setup never starts
 account sign-in or copies existing browser sessions; sign in to each tool when needed.
 See [CLI tool installation](docs/cli-tools.md) for sources and troubleshooting.
 
-Private Workbench remains a separate explicit choice using `--with-workbench`
-from the local checkout. It is not part of the public one-line installation.
+Private Workbench is installed last, also by the one-line installation. Without
+GitHub CLI sign-in or repository access it is skipped with a warning; sign in
+with `gh auth login` and run setup again.
 
 ## Windows
 
@@ -131,7 +132,7 @@ and run the complete Windows installation:
 python setup.py doctor
 ```
 
-Private Workbench runs only when explicitly selected with `-WithWorkbench`.
+Private Workbench is installed last, as on macOS.
 
 Review [the Windows guide](windows/README.md) and
 [the full step list](windows/scripts/init.ps1) first. Windows apply installs apps,

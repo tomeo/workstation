@@ -3,12 +3,11 @@ set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 current_step='checking prerequisites'
 source "$root/macos/logging.sh"
-with_workbench=false
 for argument in "$@"; do
     case "$argument" in
-        --apps|--dev) : ;; # Accepted for existing commands; all groups are installed.
-        --with-workbench) with_workbench=true ;;
-        *) echo "Usage: bash bootstrap.sh [--with-workbench]" >&2; exit 2 ;;
+        # Accepted for existing commands; all groups and Workbench are installed.
+        --apps|--dev|--with-workbench) : ;;
+        *) echo "Usage: bash bootstrap.sh" >&2; exit 2 ;;
     esac
 done
 if [ "$(uname -s)" != Darwin ]; then
@@ -62,7 +61,6 @@ fi
 run_logged node "$root/tools/vscode/setup.cjs" apply
 step 'Configuring Claude Code'
 run_logged python3 "$root/shared/claude_code.py" apply
-if $with_workbench; then run_logged python3 "$root/shared/workbench.py" apply; fi
 
 step 'Installing additional command-line tools'
 python_prefix="$("$brew_bin" --prefix python@3.12)"
@@ -72,5 +70,7 @@ step 'Configuring Codex and Claude Code user settings'
 run_logged "$python_prefix/bin/python3.12" "$root/shared/agent_config.py" apply
 step 'Configuring Herdr, webar and the status row'
 run_logged "$python_prefix/bin/python3.12" "$root/shared/herdr_setup.py"
+step 'Installing private Workbench configuration'
+run_logged python3 "$root/shared/workbench.py" apply
 echo 'Workstation setup finished. Review warnings above for skipped tools. Open a new terminal to use installed commands.'
 printf 'Installation log: %s\n' "$log_file"

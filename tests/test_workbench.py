@@ -1,4 +1,6 @@
+import contextlib
 import copy
+import io
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -18,6 +20,7 @@ class Fake:
         self.calls = []
         self.streams = []
         self.auth_failure = False
+        self.clone_failure = False
         self.newer = False
 
     def run(self, args, allowed=()):
@@ -25,7 +28,9 @@ class Fake:
         if args[:2] == ['gh', 'auth']:
             if self.auth_failure:
                 raise RuntimeError('No authentication')
-        elif args[1] == 'clone':
+        elif 'clone' in args:
+            if self.clone_failure:
+                raise RuntimeError('git failed (128)')
             self.target.mkdir(parents=True)
         elif '--show-toplevel' in args:
             return self.target.as_posix()
@@ -59,9 +64,11 @@ class WorkbenchTests(unittest.TestCase):
         self.assertEqual(self.native.calls, [])
         self.assertEqual(list(self.home.iterdir()), [])
 
-    def test_new_clone_uses_ssh_and_exact_pin(self):
+    def test_new_clone_uses_github_cli_sign_in_and_exact_pin(self):
         m.manage('apply', self.home, self.native, self.data)
-        self.assertIn(['git', 'clone', '--no-checkout', self.item['repository'], str(self.target)], self.native.calls)
+        self.assertIn(['git', *m.CREDENTIALS, 'clone', '--no-checkout', 'https://github.com/tomeo/workbench.git',
+                       str(self.target)], self.native.calls)
+        self.assertIn(['git', '-C', str(self.target), 'checkout', '--detach', self.item['revision']], self.native.calls)
         self.assertEqual(self.native.streams[0][1:3], [str(self.target / 'bootstrap.py'), 'apply'])
         self.assertNotIn('--replace', self.native.streams[0])
 
@@ -72,6 +79,14 @@ class WorkbenchTests(unittest.TestCase):
             m.manage('apply', self.home, self.native, self.data)
         self.assertEqual(self.native.streams, [])
         self.assertFalse(any('fetch' in args for args in self.native.calls))
+
+    def test_https_origin_of_same_repository_is_accepted(self):
+        self.target.mkdir(parents=True)
+        self.native.origin = 'https://github.com/tomeo/workbench'
+        self.assertEqual(m.prepare(self.item, self.home, self.native), self.target)
+
+    def test_checkout_lives_beside_workstation(self):
+        self.assertEqual(self.data['directory'], 'code/tomeo/workbench')
 
     def test_wrong_origin_is_preserved(self):
         self.target.mkdir(parents=True)
@@ -84,6 +99,8 @@ class WorkbenchTests(unittest.TestCase):
         self.target.mkdir(parents=True)
         self.native.head = 'a' * 40
         m.prepare(self.item, self.home, self.native)
+        self.assertIn(['git', *m.CREDENTIALS, '-C', str(self.target), 'fetch', 'https://github.com/tomeo/workbench.git',
+                       self.item['revision']], self.native.calls)
         self.assertIn(['git', '-C', str(self.target), 'merge', '--ff-only', self.item['revision']], self.native.calls)
         self.assertFalse(any('reset' in args or 'checkout' in args for args in self.native.calls))
 
@@ -95,12 +112,21 @@ class WorkbenchTests(unittest.TestCase):
             m.prepare(self.item, self.home, self.native)
         self.assertEqual(self.native.head, 'b' * 40)
 
-    def test_auth_failure_does_not_clone(self):
+    def test_missing_sign_in_warns_and_continues_without_cloning(self):
         self.native.auth_failure = True
-        with self.assertRaisesRegex(RuntimeError, 'authentication'):
-            m.manage('apply', self.home, self.native, self.data)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(m.manage('apply', self.home, self.native, self.data), 0)
+        self.assertIn('gh auth login', output.getvalue())
         self.assertEqual(self.native.calls, [['gh', 'auth', 'status']])
+        self.assertEqual(self.native.streams, [])
         self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_missing_repository_access_warns_and_continues(self):
+        self.native.clone_failure = True
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(m.manage('apply', self.home, self.native, self.data), 0)
+        self.assertIn('WARNING: skipped private Workbench', output.getvalue())
+        self.assertEqual(self.native.streams, [])
 
     def test_apply_does_not_force_private_file_replacement(self):
         m.manage('apply', self.home, self.native, self.data)

@@ -116,7 +116,7 @@ esac
         self.assertIn('claude-apply', self.log.read_text())
         self.assertIn('cli-tools-apply', self.log.read_text())
         self.assertIn('agent-settings-apply', self.log.read_text())
-        self.assertNotIn('personal-apply', self.log.read_text())
+        self.assertEqual(self.log.read_text().splitlines()[-1], 'personal-apply')
 
     def test_changed_catalog_only_installs_the_changed_group(self):
         self.assertEqual(self.run_bootstrap().returncode, 0)
@@ -154,11 +154,14 @@ esac
         self.assertTrue(self.installations()[1].endswith('/macos/Brewfile.dev'))
         self.assertIn('config-apply', self.log.read_text())
 
-    def test_private_setup_remains_explicit(self):
-        result = self.run_bootstrap('--with-workbench')
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.log.read_text().splitlines()[-4:],
-                         ['personal-apply', 'cli-tools-apply', 'agent-settings-apply', 'herdr-apply'])
+    def test_private_setup_always_runs_last_and_old_flag_is_accepted(self):
+        for args in [(), ('--with-workbench',)]:
+            if self.log.exists():
+                self.log.unlink()
+            result = self.run_bootstrap(*args)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(self.log.read_text().splitlines()[-4:],
+                             ['cli-tools-apply', 'agent-settings-apply', 'herdr-apply', 'personal-apply'])
 
 
 if __name__ == '__main__':

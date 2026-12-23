@@ -1,8 +1,8 @@
 # Initialise Windows
 
 Scripts to init Windows. The root entry point installs this repository's programs
-and configuration directly. Private Workbench is separately selectable with
--WithWorkbench; see [private setup](../docs/workbench.md). The old winit URL below is retained
+and configuration directly, followed by private Workbench; see
+[private setup](../docs/workbench.md). The old winit URL below is retained
 for historical compatibility; use the workstation root bootstrap for this flow.
 
 ## New machine

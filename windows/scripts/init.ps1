@@ -1,5 +1,6 @@
 # Runs all scripts in order (normally invoked by ../bootstrap.ps1).
 # Can also be run on its own from a regular (non-admin) PowerShell.
+# -WithWorkbench is accepted for existing commands; Workbench is always installed.
 param([switch]$WithWorkbench)
 Push-Location $PSScriptRoot
 try {
@@ -50,12 +51,10 @@ Invoke-Step 'Dotfiles' { ./configure-dotfiles.ps1 } -Required
 Invoke-Step 'Windows Terminal config' { ./configure-windows-terminal.ps1 }
 Invoke-Step 'Default browser' { ./set-default-browser.ps1 }
 Invoke-Step 'Default markdown editor' { ./set-default-markdown-editor.ps1 }
-if ($WithWorkbench) {
-    Invoke-Step 'Private Workbench' { ./configure-workbench.ps1 } -Required
-}
 Invoke-Step 'Additional command-line tools' { ./install-cli-tools.ps1 } -Required
 Invoke-Step 'Codex and Claude Code user settings' { ./configure-agent-settings.ps1 } -Required
 Invoke-Step 'Herdr, webar and status row' { ./configure-herdr.ps1 } -Required
+Invoke-Step 'Private Workbench' { ./configure-workbench.ps1 } -Required
 } finally {
     Pop-Location
 }
