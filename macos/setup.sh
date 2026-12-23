@@ -5,8 +5,7 @@ current_step='checking prerequisites'
 source "$root/macos/logging.sh"
 for argument in "$@"; do
     case "$argument" in
-        # Accepted for existing commands; all groups and Workbench are installed.
-        --apps|--dev|--with-workbench) : ;;
+        --apps|--dev) : ;; # Accepted for existing commands; all groups are installed.
         *) echo "Usage: bash bootstrap.sh" >&2; exit 2 ;;
     esac
 done

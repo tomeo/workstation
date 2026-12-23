@@ -1,7 +1,5 @@
 # Runs all scripts in order (normally invoked by ../bootstrap.ps1).
 # Can also be run on its own from a regular (non-admin) PowerShell.
-# -WithWorkbench is accepted for existing commands; Workbench is always installed.
-param([switch]$WithWorkbench)
 Push-Location $PSScriptRoot
 try {
 

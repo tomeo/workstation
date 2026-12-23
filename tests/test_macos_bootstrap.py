@@ -154,14 +154,17 @@ esac
         self.assertTrue(self.installations()[1].endswith('/macos/Brewfile.dev'))
         self.assertIn('config-apply', self.log.read_text())
 
-    def test_private_setup_always_runs_last_and_old_flag_is_accepted(self):
-        for args in [(), ('--with-workbench',)]:
-            if self.log.exists():
-                self.log.unlink()
-            result = self.run_bootstrap(*args)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertEqual(self.log.read_text().splitlines()[-4:],
-                             ['cli-tools-apply', 'agent-settings-apply', 'herdr-apply', 'personal-apply'])
+    def test_private_setup_always_runs_last(self):
+        result = self.run_bootstrap()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.log.read_text().splitlines()[-4:],
+                         ['cli-tools-apply', 'agent-settings-apply', 'herdr-apply', 'personal-apply'])
+
+    def test_removed_workbench_flag_is_rejected_before_installation(self):
+        result = self.run_bootstrap('--with-workbench')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('Usage: bash bootstrap.sh', result.stderr)
+        self.assertFalse(self.log.exists())
 
 
 if __name__ == '__main__':

@@ -12,9 +12,6 @@ bash bootstrap.sh
 ./bootstrap.ps1
 ```
 
-The old `--with-workbench` and `-WithWorkbench` options are still accepted and
-change nothing.
-
 `catalog/workbench.json` pins the reviewed private revision. The checkout is
 `~/code/tomeo/workbench`, beside this repository. Workbench is cloned and
 fetched over HTTPS with the GitHub CLI's sign-in, so no SSH key is needed; an

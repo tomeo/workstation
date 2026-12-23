@@ -19,8 +19,7 @@ class WindowsBootstrapTests(unittest.TestCase):
             scripts.mkdir(parents=True)
             shutil.copyfile(ROOT / 'bootstrap.ps1', home / 'bootstrap.ps1')
             shutil.copyfile(ROOT / 'windows/bootstrap.ps1', home / 'windows/bootstrap.ps1')
-            (scripts / 'init.ps1').write_text('''param([switch]$WithWorkbench)
-Add-Content -LiteralPath $env:STEP_LOG -Value ('installed:' + $WithWorkbench)
+            (scripts / 'init.ps1').write_text('''Add-Content -LiteralPath $env:STEP_LOG -Value 'installed'
 ''', encoding='utf-8')
             log = home / 'calls.log'
             env = dict(os.environ, OS='Windows_NT', STEP_LOG=str(log))
@@ -28,12 +27,13 @@ Add-Content -LiteralPath $env:STEP_LOG -Value ('installed:' + $WithWorkbench)
                 result = subprocess.run([POWERSHELL, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(home / entry)],
                                         env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertEqual(log.read_text(encoding='utf-8-sig').splitlines(), ['installed:False', 'installed:False'])
+            self.assertEqual(log.read_text(encoding='utf-8-sig').splitlines(), ['installed', 'installed'])
             log.unlink()
-            result = subprocess.run([POWERSHELL, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(home / 'bootstrap.ps1'), '-Apply:$false'],
-                                    env=env, capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse(log.exists(), 'Removed arguments must not silently trigger installation')
+            for removed in ['-Apply:$false', '-WithWorkbench']:
+                result = subprocess.run([POWERSHELL, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(home / 'bootstrap.ps1'), removed],
+                                        env=env, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(log.exists(), 'Removed arguments must not silently trigger installation')
 
     def test_generated_installers_run_complete_provider_lists(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -75,8 +75,7 @@ if ($MyInvocation.MyCommand.Name -eq 'configure-workbench.ps1' -and $env:FAIL_WO
             launcher.write_text('''$ErrorActionPreference = 'Stop'
 function git { 'fixture identity' }
 function sudo { }
-$Options = @{WithWorkbench=($env:USE_WB -eq '1')}
-& "$PSScriptRoot/init.ps1" @Options
+& "$PSScriptRoot/init.ps1"
 ''', encoding='utf-8')
             log = home / 'steps.log'
             command = [POWERSHELL, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(launcher)]
@@ -86,12 +85,6 @@ $Options = @{WithWorkbench=($env:USE_WB -eq '1')}
             lines = log.read_text(encoding='utf-8-sig').splitlines()
             self.assertEqual(lines[-4:], ['install-cli-tools.ps1:', 'configure-agent-settings.ps1:',
                                           'configure-herdr.ps1:', 'configure-workbench.ps1:'])
-            log.unlink()
-            env['USE_WB'] = '1'
-            result = subprocess.run(command, env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            lines = log.read_text(encoding='utf-8-sig').splitlines()
-            self.assertEqual(lines[-1], 'configure-workbench.ps1:')
             log.unlink()
             env['FAIL_WORKBENCH'] = '1'
             result = subprocess.run(command, env=env, capture_output=True, text=True)
