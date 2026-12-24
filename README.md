@@ -71,7 +71,7 @@ Apple Account sign-in/authentication.
 Complete those prompts in Terminal or the App Store when asked.
 
 From an existing checkout, `bash bootstrap.sh` also installs the complete catalog
-and configuration immediately. No apps/dev/apply flags are required. Homebrew
+and configuration immediately. It always installs everything and takes no options. Homebrew
 must already be available when running that local entry point directly.
 Progress headings show the current step, and failures identify where setup stopped.
 Earlier successful steps are retained; rerunning does not roll them back.

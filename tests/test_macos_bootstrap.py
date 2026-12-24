@@ -160,11 +160,12 @@ esac
         self.assertEqual(self.log.read_text().splitlines()[-4:],
                          ['cli-tools-apply', 'agent-settings-apply', 'herdr-apply', 'personal-apply'])
 
-    def test_removed_workbench_flag_is_rejected_before_installation(self):
-        result = self.run_bootstrap('--with-workbench')
-        self.assertEqual(result.returncode, 2)
-        self.assertIn('Usage: bash bootstrap.sh', result.stderr)
-        self.assertFalse(self.log.exists())
+    def test_removed_options_are_rejected_before_installation(self):
+        for option in ['--with-workbench', '--apps', '--dev']:
+            result = self.run_bootstrap(option)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('Usage: bash bootstrap.sh', result.stderr)
+            self.assertFalse(self.log.exists())
 
 
 if __name__ == '__main__':

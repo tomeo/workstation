@@ -3,12 +3,11 @@ set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 current_step='checking prerequisites'
 source "$root/macos/logging.sh"
-for argument in "$@"; do
-    case "$argument" in
-        --apps|--dev) : ;; # Accepted for existing commands; all groups are installed.
-        *) echo "Usage: bash bootstrap.sh" >&2; exit 2 ;;
-    esac
-done
+# Setup always installs everything; it takes no options.
+if [ "$#" -ne 0 ]; then
+    echo "Usage: bash bootstrap.sh (installs everything; no options)" >&2
+    exit 2
+fi
 if [ "$(uname -s)" != Darwin ]; then
     echo 'This entry point requires macOS. Use bootstrap.ps1 on Windows.' >&2
     exit 1

@@ -6,8 +6,8 @@
 - This repository is public. Never add credentials, private instructions,
   correspondence, sessions or machine-specific identity.
 - Private agent configuration and workflows belong in tomeo/workbench.
-- Bootstrap entry points install the full program catalog immediately, without
-  app/dev/apply flags. The public Mac install.sh also handles Homebrew and a safe
+- Bootstrap entry points always install everything immediately and take no
+  options (Tommy, 2026-12-24). The public Mac install.sh also handles Homebrew and a safe
   HTTPS checkout/update. Preserve
   unrelated user content, back up configuration changes and be safe to repeat.
 - Keep reruns incremental: check Homebrew groups with --no-upgrade, reuse matching
