@@ -44,6 +44,7 @@ Package lists are installed directly by workstation.
 | Azure VPN Client | mas: `1553936137` | winget: `Microsoft.AzureVPNClient` |
 | WhatsApp | brew cask: `whatsapp` | winget/msstore: `9NKSQGP7F2NH` |
 | ChatGPT | brew cask: `chatgpt` | winget/msstore: `9PLM9XGG6VKS` |
+| Tailscale | brew cask: `tailscale-app` | winget: `tailscale.tailscale` |
 
 ## Dev
 
@@ -92,6 +93,7 @@ Package lists are installed directly by workstation.
 - **Microsoft Office:** Installs the Microsoft Office suite on macOS. Activation requires an eligible license/account; the current cask requires macOS 15 or later.
 - **Microsoft Teams:** The microsoft-office cask does not include Teams on macOS, so it is installed separately.
 - **mRemoteNG:** macOS selects mRemoteNXT 0.10.0-beta through the reviewed Workstation cask. The release requires Apple Silicon and macOS 14+. Trial with a private copy of confCons.xml; real connection compatibility is not yet verified.
+- **Tailscale:** The app installs on both desktop platforms; signing in and approving the VPN configuration remain local to each computer.
 - **.NET SDK 8:** Legacy SDK retained for compatibility with the existing Windows selection. Homebrew marks the Mac cask deprecated; do not treat it as the default for new projects.
 - **Herdr Preview:** Windows uses Herdr Preview. macOS selects the stable herdr CLI formula; release-channel and configuration parity remain unverified. The separate herdr-app desktop cask is not selected.
 

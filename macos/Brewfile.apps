@@ -19,3 +19,4 @@ cask "claude"
 mas 'Azure VPN Client', id: 1553936137
 cask "whatsapp"
 cask "chatgpt"
+cask "tailscale-app"

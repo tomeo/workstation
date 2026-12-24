@@ -899,6 +899,24 @@
       }
     },
     {
+      "id": "tailscale",
+      "name": "Tailscale",
+      "group": "apps",
+      "platforms": {
+        "windows": {
+          "manager": "winget",
+          "package": "tailscale.tailscale",
+          "stage": "winget"
+        },
+        "macos": {
+          "manager": "brew",
+          "kind": "cask",
+          "package": "tailscale-app"
+        }
+      },
+      "notes": "The app installs on both desktop platforms; signing in and approving the VPN configuration remain local to each computer."
+    },
+    {
       "id": "github-cli",
       "name": "GitHub CLI",
       "group": "base",
