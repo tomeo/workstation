@@ -4,11 +4,12 @@ Both bootstraps merge these versioned user defaults after installing the CLI too
 
 | Source | Destination | Selected defaults |
 | --- | --- | --- |
-| [Codex](../shared/codex/config.toml) | `~/.codex/config.toml` | `gpt-6.1-sol`, medium reasoning, workspace-write with outbound network access |
+| [Codex](../shared/codex/config.toml) | `~/.codex/config.toml` | workspace-write with outbound network access |
 | [Claude Code](../shared/claude/settings.json) | `~/.claude/settings.json` | `opus[1m]`, latest update channel |
 
-These are portable model/update preferences selected from the existing setup on
-2026-12-21. Model availability depends on the signed-in account. Codex uses
+These are portable policy settings selected from the existing setup on
+2026-12-21. Model and reasoning preferences remain local to each installation.
+Codex uses
 `sandbox_mode = "workspace-write"` and `sandbox_workspace_write.network_access = true`
 so sandboxed workspace commands can access the network. Authentication, private
 instructions, machine paths, hooks and trust decisions are not copied.
@@ -57,10 +58,10 @@ exception. Policy enforcement is separate from this file migration.
 
 - Existing settings take precedence. Missing defaults are added without changing
   unrelated keys, integrations, disabled plugins or account information.
-- Codex defaults live in a marked block at the start of the actual `config.toml`.
+- Required Codex sandbox settings live in a marked block at the start of the actual `config.toml`.
   The rest of the TOML, including comments and tables, stays intact. If that block
-  is edited locally, apply preserves it and doctor reports drift. Review the block
-  manually before replacing it. Existing keys outside the block are always kept.
+  contains local model or reasoning preferences, apply preserves them and adds
+  required sandbox values. Existing keys outside the block are always kept.
 - Claude settings are merged by top-level key. A setting still matching its last
   installed value follows repository updates; a changed local value is preserved
   and doctor reports drift. JSON formatting changes only when values change.

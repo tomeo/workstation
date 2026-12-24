@@ -1,6 +1,4 @@
-# Portable user defaults. Local settings outside the managed block take precedence.
-model = "gpt-6.1-sol"
-model_reasoning_effort = "medium"
+# Required sandbox policy. Model and reasoning preferences remain local.
 sandbox_mode = "workspace-write"
 
 [sandbox_workspace_write]

@@ -70,25 +70,42 @@ class AgentSettingsTests(unittest.TestCase):
         self.assertEqual(self.run_config(), 0)
         codex, claude = config.defaults()
         self.put(self.claude, json.dumps({**claude, 'autoUpdatesChannel': 'stable', 'local': True}))
-        changed_codex = {**codex, 'model_reasoning_effort': 'high', 'web_search': 'cached'}
+        changed_codex = {**codex, 'web_search': 'cached'}
         changed_claude = {**claude, 'model': 'sonnet', 'autoUpdatesChannel': 'latest'}
         with mock.patch.object(config, 'defaults', return_value=(changed_codex, changed_claude)):
             self.assertEqual(self.run_config('doctor'), 1)
             self.assertEqual(self.run_config(), 0)
-            self.assertEqual(tomllib.loads(self.codex.read_text()), changed_codex)
+            self.assertEqual(tomllib.loads(self.codex.read_text()), {**changed_codex})
             self.assertEqual(json.loads(self.claude.read_text()),
                              {'model': 'sonnet', 'autoUpdatesChannel': 'stable', 'local': True})
             before = self.snapshot()
             self.assertEqual(self.run_config(), 0)
             self.assertEqual(before, self.snapshot())
 
-    def test_locally_changed_managed_toml_block_is_retained_and_reported(self):
+    def test_locally_changed_preferences_are_retained_and_required_values_added(self):
+        self.put(self.codex, 'model = "local-model"\n')
         self.assertEqual(self.run_config(), 0)
-        self.put(self.codex, self.codex.read_text().replace('medium', 'high'))
-        before = self.snapshot()
+        data = tomllib.loads(self.codex.read_text())
+        self.assertEqual(data['model'], 'local-model')
+        self.assertEqual(data['sandbox_mode'], 'workspace-write')
+        self.assertIs(data['sandbox_workspace_write']['network_access'], True)
+
+    def test_old_managed_preferences_receive_new_required_values(self):
+        old_block = (config.START + 'model = "old-model"\n'
+                     'model_reasoning_effort = "medium"\n' + config.END)
+        self.put(self.codex, old_block + 'notify = ["local-hook"]\n')
+        self.put(self.home / config.STATE, json.dumps({
+            'version': 1,
+            'codex_block': config.fingerprint(old_block),
+            'claude': {},
+        }) + '\n')
         self.assertEqual(self.run_config(), 0)
-        self.assertEqual(self.run_config('doctor'), 1)
-        self.assertEqual(before, self.snapshot())
+        data = tomllib.loads(self.codex.read_text())
+        self.assertEqual(data['model'], 'old-model')
+        self.assertEqual(data['model_reasoning_effort'], 'medium')
+        self.assertEqual(data['sandbox_mode'], 'workspace-write')
+        self.assertIs(data['sandbox_workspace_write']['network_access'], True)
+        self.assertEqual(data['notify'], ['local-hook'])
 
     def test_malformed_configuration_prevents_all_writes(self):
         for path, text in [(self.claude, '{broken'), (self.codex, '[broken'),
@@ -230,7 +247,7 @@ class AgentSettingsTests(unittest.TestCase):
 
     def test_migration_with_edited_managed_block_stops_without_partial_writes(self):
         self.assertEqual(self.run_config(), 0)
-        self.put(self.codex, self.codex.read_text().replace('medium', 'high') +
+        self.put(self.codex, self.codex.read_text().replace('workspace-write', 'read-only') +
                  'default_permissions = ":workspace"\n')
         before = self.snapshot()
         self.assertEqual(self.run_config(), 1)

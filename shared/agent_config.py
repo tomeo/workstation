@@ -125,7 +125,10 @@ def codex_config(original, desired, baseline):
     previous_text = text
     text = legacy_permissions(text, desired)
     existing = tomllib.loads(text)
-    selected = {key: value for key, value in desired.items() if key not in existing}
+    # Values in an older managed block are still installed configuration. Count
+    # them when deciding which required values need to be appended below.
+    configured = tomllib.loads(original) if old_block else existing
+    selected = {key: value for key, value in desired.items() if key not in configured}
     for key in desired.keys() & existing.keys():
         print(f'KEEP .codex/config.toml: existing {key}')
     block = ''
@@ -133,11 +136,18 @@ def codex_config(original, desired, baseline):
         body = ''.join(f'{key} = {toml_value(value)}\n' for key, value in selected.items())
         block = START + body + END
     # A matching block can be adopted after an interrupted apply before state was saved.
-    if old_block and fingerprint(old_block) != baseline and old_block != block:
-        if text != previous_text or {'default_permissions', 'permissions'} & tomllib.loads(original).keys():
+    if old_block and old_block != block:
+        block_edited = baseline is not None and fingerprint(old_block) != baseline
+        if (text != previous_text and block_edited) or {'permissions'} & tomllib.loads(original).keys():
             raise ValueError('Cannot migrate permission selection with an edited Codex managed block; no files changed')
-        print('KEEP .codex/config.toml: locally edited or untracked managed block')
-        return original, baseline, True
+        # Keep existing model and reasoning values, while adding newly required
+        # sandbox values. The managed block is policy, not a model preference.
+        print('KEEP .codex/config.toml: preserve local preferences; merge required sandbox values')
+        body = block[len(START):-len(END)] if block else ''
+        block = old_block[:-len(END)] + body + END
+        return block + text, fingerprint(block), False
+    if old_block:
+        return old_block + text, fingerprint(old_block), False
     result = block + text
     parsed = tomllib.loads(result)
     if ({'sandbox_mode', 'sandbox_workspace_write'} & parsed.keys() and
