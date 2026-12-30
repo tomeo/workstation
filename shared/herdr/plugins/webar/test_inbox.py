@@ -74,24 +74,33 @@ class InboxTests(unittest.TestCase):
         lines = inbox.lines_for((42, None, 0, 9), {}, None, 14)
         self.assertEqual([line.strip() for line in lines], ["✉️ 42", "🚧 —", "⬇️ 0", "⬆️ 9"])
 
-    def test_corner_graphics_leaves_a_straight_text_fallback(self):
-        rows = inbox.summary_rows((42, 3, 11, 5), 36)
+    def test_backgrounds_add_fractional_padding_without_covering_text(self):
+        rows = inbox.lines_for((42, 3, 11, 5), {"First Person": 2}, None, 36)
         with patch.object(inbox, "draw") as draw:
-            inbox.draw_inbox(rows, 8)
-        fallback = draw.call_args.args[0]
-        self.assertEqual([row.spans[0] for row in fallback], [(" ", None), (" ", None)])
-        self.assertEqual([row.spans[-1] for row in fallback], [(" ", None), (" ", None)])
-        self.assertEqual([str(row) for row in fallback], [str(row) for row in rows])
+            self.assertEqual(inbox.draw_inbox(rows, 8), 2)
+        display = draw.call_args.args[0]
+        self.assertEqual([display[index] for index in (0, 3, 5)], ["", "", ""])
+        self.assertEqual(display[1:3], rows[:2])
+        self.assertEqual(display[4].strip(), "2 FP")
         graphics = draw.call_args.kwargs["graphics"]
         self.assertIn("\033[1;1H\033_Ga=T,", graphics)
-        self.assertIn("\033[1;17H\033_Ga=T,", graphics)
-        left, right = [
+        self.assertIn("\033[4;1H\033_Ga=T,", graphics)
+        summary, senders = [
             zlib.decompress(base64.b64decode(command.split(";", 1)[1].split("\033\\", 1)[0]))
             for command in graphics.split("a=T,")[1:]
         ]
-        for strip, rgb, edge in ((left, (184, 23, 89), 0), (right, (143, 18, 72), 15)):
-            self.assertEqual(len(strip), 16 * 48 * 4)
-            for y, alpha in ((0, 0), (24, 128), (47, 0)):
-                offset = (16 * y + edge) * 4
-                self.assertEqual(strip[offset:offset + 4], bytes((*rgb, alpha)))
+        for pixels, width, height, rgb in (
+            (summary, 17 * 16, 4 * 24, (184, 23, 89)),
+            (senders, 8 * 16, 3 * 24, (88, 88, 88)),
+        ):
+            self.assertEqual(len(pixels), width * height * 4)
+            for y, expected in ((15, bytes(4)), (16, bytes((*rgb, 128))),
+                                (17, bytes((*rgb, 255))), (24, bytes(4)),
+                                (height - 18, bytes((*rgb, 255)))):
+                offset = (width * y + 16) * 4
+                self.assertEqual(pixels[offset:offset + 4], expected)
+        with patch.object(inbox, "draw") as draw:
+            self.assertEqual(inbox.draw_inbox(rows, 6, previous_images=2), 0)
+        self.assertEqual(draw.call_args.args[0], rows)
+        self.assertNotIn("a=T,", draw.call_args.kwargs["graphics"])
 

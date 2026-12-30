@@ -25,7 +25,7 @@ SENDER_RED = "180;30;36"
 POWERLINE_TRIANGLE = "\ue0b0"
 POWERLINE_CHEVRON = "\ue0b1"
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
-CORNER_IMAGE_IDS = (31, 32)
+FIRST_IMAGE_ID = 31
 
 
 def inbox_settings():
@@ -216,39 +216,84 @@ def lines_for(summary, counts, error, width, red_senders=()):
     return lines + senders
 
 
-def corner_graphics(column, *, right=False):
-    """A transparent one-column, two-row strip with two rounded outside corners."""
-    width, height, radius = 16, 48, 10
-    background = SUMMARY_DARK_PINK if right else SUMMARY_PINK
-    rgb = tuple(map(int, background.split(";")))
+def padded_background(rows, position, image_id):
+    """Paint fractional-row padding and rounded edges around preserved terminal text."""
+    cell_width, cell_height, padding, radius = 16, 24, 8, 10
+    palettes = []
+    for row in rows:
+        colors = []
+        for text, style in row.spans:
+            rgb = bytes(map(int, style.rsplit(";48;2;", 1)[-1].removeprefix("38;2;").split(";")))
+            colors.extend([rgb] * (fit.cells(text) or 1))
+        palettes.append(colors)
+    columns = len(palettes[0])
+    width, height = columns * cell_width, (len(rows) + 2) * cell_height
+    top, bottom = cell_height - padding, height - cell_height + padding
     pixels = bytearray()
     for y in range(height):
-        dy = max(0, radius - min(y, height - 1 - y))
+        if not top <= y < bottom:
+            pixels.extend(bytes(width * 4))
+            continue
+        colors = palettes[min(len(rows) - 1, max(0, y // cell_height - 1))]
+        dy = max(0, radius - min(y - top, bottom - 1 - y))
+        text_row = cell_height <= y < height - cell_height
         for x in range(width):
-            edge = width - 1 - x if right else x
+            edge = min(x, width - 1 - x)
+            if text_row and edge >= cell_width:
+                pixels.extend(b"\0\0\0\0")
+                continue
             dx = max(0, radius - edge)
             distance = (dx * dx + dy * dy) ** 0.5
             alpha = round(255 * max(0, min(1, radius + 0.5 - distance)))
-            pixels.extend((*rgb, alpha))
+            pixels.extend(colors[x // cell_width] + bytes([alpha]))
     payload = base64.b64encode(zlib.compress(pixels)).decode("ascii")
-    return (f"\033[1;{column}H\033_Ga=T,f=32,o=z,s={width},v={height},c=1,r=2,"
-            f"i={CORNER_IMAGE_IDS[int(right)]},q=2,C=1;{payload}\033\\")
+    chunks = [payload[i:i + 4096] for i in range(0, len(payload), 4096)]
+    header = f"a=T,f=32,o=z,s={width},v={height},c={columns},r={len(rows) + 2},i={image_id},C=1,"
+    return f"\033[{position};1H" + "".join(
+        f"\033_G{header if i == 0 else ''}q=2,m={int(i + 1 < len(chunks))};{chunk}\033\\"
+        for i, chunk in enumerate(chunks))
 
 
-def draw_inbox(lines, terminal_rows):
-    graphics = "".join(f"\033_Ga=d,d=I,i={image_id},q=2\033\\" for image_id in CORNER_IMAGE_IDS)
-    if (terminal_rows >= 4 and len(lines) >= 2 and
-            all(isinstance(line, StyledRow) and len(line.spans) == 3 for line in lines[:2])):
-        lines = list(lines)
-        for index, line in enumerate(lines[:2]):
-            (left, light), divider, (right, dark) = line.spans
-            # Blank edge cells keep the fallback rectangular on text-only clients.
-            lines[index] = StyledRow([(" ", None), (left[1:], light), divider,
-                                      (right[:-1], dark), (" ", None)])
-        # The Powerline divider takes one terminal cell.
-        right_column = fit.cells(left) + 1 + fit.cells(right)
-        graphics += corner_graphics(1) + corner_graphics(right_column, right=True)
-    draw(lines, render_line, graphics=graphics)
+def padded_layout(lines):
+    """Reserve space for the background graphics while retaining ordinary text rows."""
+    display, blocks = [], []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if index == 0 and len(lines) >= 2 and all(
+                isinstance(row, StyledRow) and len(row.spans) == 3 for row in lines[:2]):
+            rows = lines[:2]
+        elif isinstance(line, StyledRow) and line.startswith(ROUND_CAPS[0]):
+            rows = [line]
+        else:
+            display.append(line)
+            index += 1
+            continue
+        if not display or display[-1] != "":
+            display.append("")
+        blocks.append((len(display), rows))
+        for row in rows:
+            (left, light), *middle, (right, dark) = row.spans
+            display.append(StyledRow([(" ", None), (left[1:], light), *middle,
+                                      (right[:-1], dark), (" ", None)]))
+        display.append("")
+        index += len(rows)
+        if index < len(lines) and lines[index] == "":
+            index += 1
+    return display, blocks
+
+
+def draw_inbox(lines, terminal_rows, previous_images=0):
+    display, blocks = padded_layout(lines)
+    graphics = "".join(f"\033_Ga=d,d=I,i={FIRST_IMAGE_ID + i},q=2\033\\"
+                       for i in range(previous_images))
+    if len(display) >= terminal_rows:
+        draw(lines, render_line, graphics=graphics)
+        return 0
+    graphics += "".join(padded_background(rows, position, FIRST_IMAGE_ID + i)
+                        for i, (position, rows) in enumerate(blocks))
+    draw(display, render_line, graphics=graphics)
+    return len(blocks)
 
 
 def main():
@@ -259,6 +304,7 @@ def main():
     summary, counts, error, next_refresh = None, None, None, 0
     red_senders = set()
     previous_frame = None
+    previous_images = 0
     fitter = fit.Fitter("email")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
@@ -282,11 +328,12 @@ def main():
                 return 1 if error else 0
             frame = (size, summary, counts, error, red_senders)
             if frame != previous_frame:
-                draw_inbox(lines, size.lines)
+                previous_images = draw_inbox(lines, size.lines, previous_images)
                 previous_frame = frame
             # Leave room for the shared renderer's bottom margin.
-            fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED, red_senders), lines,
-                          minimum_top_rows=len(lines) + 1)
+            padded, _ = padded_layout(lines)
+            fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED, red_senders), padded,
+                          minimum_top_rows=len(padded) + 1)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0
