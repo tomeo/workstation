@@ -13,10 +13,11 @@ from badges import POWERLINE_TRIANGLE, badge_cells
 
 class DashboardTests(unittest.TestCase):
     def test_boarding_shows_date_and_countdown_including_unknown_and_past_dates(self):
-        rows = dashboard.boarding_lines([
+        rows = dashboard.boarding_groups([
             ("on", date(2027, 1, 4), "Alex"), ("off", date(2026, 12, 29), "Sam"),
             ("on", None, "Morgan"),
         ], None, 34, date(2026, 12, 30))
+        rows = [row for group in rows for row in group]
         text = "\n".join(rows)
         self.assertIn("Jan 04 2027 · 5d", text)
         self.assertIn("Dec 29 · 1d ago", text)
@@ -49,10 +50,12 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(all(badge_cells(row.spans) <= 32 for row in rows))
 
     def test_project_groups_join_neighboring_pills_then_wrap(self):
-        rows = dashboard.project_lines(([], [
+        rows = dashboard.project_groups(([], [
             ("WSG", [("Arena", False), ("Data", True), ("Long reporting dashboard", False)]),
             ("VTX", [("Libellus", True), ("Pulse", False)]),
         ]), None, 34)
+        self.assertEqual(len(rows), 2)
+        rows = [row for group in rows for row in group]
         self.assertEqual(len(rows), 3)
         self.assertIn(" WSG " + POWERLINE_TRIANGLE, rows[0])
         self.assertIn(" Data " + POWERLINE_TRIANGLE + " Arena ", rows[0])
@@ -62,9 +65,10 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(all(badge_cells(row.spans) <= 34 for row in rows))
 
     def test_boarding_puts_date_on_second_line_to_keep_a_long_name(self):
-        rows = dashboard.boarding_lines([
+        rows = dashboard.boarding_groups([
             ("off", date(2027, 1, 4), "A Very Long Person Name"),
         ], None, 34, date(2026, 12, 30))
+        rows, = rows
         self.assertEqual(len(rows), 2)
         self.assertIn("A Very Long Person Name", rows[0])
         self.assertIn("Jan 04 2027 · 5d", rows[1])
@@ -135,7 +139,7 @@ class DashboardTests(unittest.TestCase):
         view.email.value = ((3, 0, 1, 0), {"First Person": 3})
         view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
-        surface, totals = blocks
+        surface, totals = blocks[:2]
         self.assertEqual(surface.position, 2)
         self.assertEqual(totals.column, 1)
         self.assertIn("Arena sign-in needed", rows[0])
@@ -155,6 +159,29 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(rgba[24 * stride:24 * stride + 4], bytes((70, 97, 106, 255)))
         visible = surface.visible(1, 1)
         self.assertEqual((visible.position, visible.first_row, visible.visible_rows), (1, 1, 1))
+
+    def test_nested_sections_keep_groups_inside_their_outer_surfaces(self):
+        view = dashboard.Dashboard()
+        view.pulls.value = [
+            {"repo": "wesports-arena", "number": 5, "author": "tomeo", "title": "First"},
+            {"repo": "libellus", "number": 8, "author": "tomeo", "title": "Second"},
+        ]
+        view.projects.value = ([], [("WSG", [("Arena", False)]), ("VTX", [("Libellus", False)])])
+        view.boarding.value = [("on", date(2027, 1, 4), "Alex"), ("off", date(2027, 1, 8), "Sam")]
+        rows, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, False)
+        self.assertEqual(len(blocks), 9)
+        for index in (0, 3, 6):
+            outside, first, second = blocks[index:index + 3]
+            self.assertEqual(outside.column, 0)
+            self.assertEqual((first.column, second.column), (1, 1))
+            self.assertEqual(outside.color, (70, 97, 106))
+            self.assertEqual(first.color, (52, 73, 82))
+            self.assertLess(outside.layer, first.layer)
+            self.assertEqual(first.position + first.height - 1, second.position)
+            self.assertLessEqual(second.position + second.height, outside.position + outside.height)
+        for row in rows:
+            if hasattr(row, "spans"):
+                self.assertLessEqual(badge_cells(row.spans), 36)
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]

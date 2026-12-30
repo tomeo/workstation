@@ -86,8 +86,10 @@ scrollable webar pane. Use the mouse wheel or focus the pane and use the arrow
 keys, Page Up/Down, or Home/End. The sections size to their content and the
 existing column width setting still applies. The consolidated PR list omits
 the summary counters. In the dashboard, the email section uses a reusable
-rounded grey card behind its text and badges. On/Offboarding shows the date and calendar days until
-the event, or how many days ago it occurred. Set `"dashboard": false` and
+rounded grey card behind its text and badges. PRs, Projects, and On/Offboarding
+use a shared outer card per section and an inset card per PR, project group,
+or person. On/Offboarding shows the date and calendar days until the event,
+or how many days ago it occurred. Set `"dashboard": false` and
 invoke the `ensure` action to return to the individual panes.
 
 The panels stay in a right column, with E-mail above Meetings when configured. Each panel is only as

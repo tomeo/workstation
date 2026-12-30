@@ -10,6 +10,7 @@ CARD_BACKGROUND = (70, 97, 106)  # Cool grey-blue for the workstation's Solarize
 # ANSI cell backgrounds so that colored badge segments stay in front.
 BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
+INNER_BACKGROUND = (52, 73, 82)
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,11 @@ class RoundedCard:
     width: int
     height: int
     color: tuple
+    column: int = 0
+    top: int = 4
+    bottom: int = 12
+    radius: int = 14
+    layer: int = BEHIND_CELL_BACKGROUNDS
     first_row: int = 0
     visible_rows: int = 0
 
@@ -39,8 +45,8 @@ class RoundedCard:
     def render(self, image_id):
         width = self.width * CELL_WIDTH
         height = self.height * CELL_HEIGHT
-        top, bottom = 4, height - 12
-        radius = 14
+        top, bottom = self.top, height - self.bottom
+        radius = self.radius
         rows = self.visible_rows or self.height
         pixels = bytearray()
         rgb = bytes(self.color)
@@ -62,10 +68,11 @@ class RoundedCard:
             pixels.extend(opaque * (width - 2 * radius))
             for x in range(radius - 1, -1, -1):
                 pixels.extend(edge[x * 4:(x + 1) * 4])
-        return draw_rgba(pixels, self.width, rows, self.position, image_id, layer=BEHIND_CELL_BACKGROUNDS)
+        return draw_rgba(pixels, self.width, rows, self.position, image_id,
+                         column=self.column, layer=self.layer)
 
 
-def card_section(rows, blocks, width, *, color=CARD_BACKGROUND):
+def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False):
     """Wrap native text and optional child graphics in a rounded card."""
     if not rows or width < 4:
         return rows, blocks
@@ -88,6 +95,29 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND):
             color_code = "33" if row.startswith("!") else None
             body.append(StyledRow([(" " * CARD_INSET, None), (row, color_code)]))
     body.extend([""] * bottom)
-    surface = RoundedCard(1, width, len(body), color)
+    if inner:
+        surface = RoundedCard(1, width, len(body), color, top=15, bottom=15, radius=10)
+    else:
+        nested = any(isinstance(block, RoundedCard) for block in blocks)
+        surface = RoundedCard(1, width, len(body), color, bottom=4 if nested else 12,
+                              layer=BEHIND_CELL_BACKGROUNDS - int(nested))
     children = [replace(block.shifted(top), column=block.column + CARD_INSET) for block in blocks]
     return body, [surface, *children]
+
+
+def card_stack(groups, width):
+    """Compose a common surface and one smaller rounded card per group."""
+    rows, blocks = [], []
+    for group in groups:
+        if not group:
+            continue
+        if width < 8:
+            rows.extend(group)
+            continue
+        body, surfaces = card_section(group, [], width - 2 * CARD_INSET,
+                                      color=INNER_BACKGROUND, inner=True)
+        shared_gap = bool(rows and not rows[-1] and not body[0])
+        offset = len(rows) - int(shared_gap)
+        rows.extend(body[int(shared_gap):])
+        blocks.extend(block.shifted(offset) for block in surfaces)
+    return card_section(rows, blocks, width)

@@ -138,6 +138,13 @@ def joined_rows(tag, initials, subject, repo_color, width):
     return rows + [StyledRow([("  " + description, None)])]
 
 
+def dashboard_rows(pull, width):
+    number = pull.get("number")
+    tag = clean(pull.get("repo") or "?") + (f"#{number}" if isinstance(number, int) else "")
+    color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
+    return joined_rows(tag, author(pull.get("author")), title(pull.get("title")), color, width)
+
+
 def summary_row(pulls):
     review_count = sum(bool(pull.get("needs_review")) for pull in pulls)
     return badge_strip([(f"🔀 {len(pulls)}", OPEN_BLUE), (f"👀 {review_count}", REVIEW_BLUE)])
@@ -159,13 +166,12 @@ def lines_for(pulls, error, width, titles_only=False, *, show_counts=True, joine
         lines.append("✓ No open PRs")
     for pull in pulls:
         number = pull.get("number")
-        name = clean(pull.get("repo") or "?") if joined else repo(pull.get("repo"))
-        tag = name + (f"#{number}" if isinstance(number, int) else "")
+        if joined:
+            lines.extend(dashboard_rows(pull, width))
+            continue
+        tag = repo(pull.get("repo")) + (f"#{number}" if isinstance(number, int) else "")
         initials = author(pull.get("author"))
         repo_color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
-        if joined:
-            lines.extend(joined_rows(tag, initials, title(pull.get("title")), repo_color, width))
-            continue
         spans = capsule(tag, repo_color) + [(" ", None)] + capsule(initials, AUTHOR_GRAY)
         header_width = badge_cells(spans)
         if header_width > width:

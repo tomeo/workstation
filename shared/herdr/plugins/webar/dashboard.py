@@ -9,7 +9,7 @@ import sys
 import time
 
 import boarding
-from cards import CARD_INSET, card_section
+from cards import CARD_INSET, card_section, card_stack
 import fit
 import inbox
 import panel
@@ -103,14 +103,15 @@ def meeting_lines(source, now, width):
     return rows
 
 
-def project_lines(data, error, width):
+def project_groups(data, error, width):
     active, categories = data or (None, [])
     notices = projects.lines_for(None, error, width) if error or data is None else []
     if data is None:
-        return notices
+        return [notices]
     groups = projects.grouped(categories) or [("", [(name, False) for _, name in active])]
-    rows = []
+    result = [notices] if notices else []
     for category, entries in groups:
+        rows = []
         tag = trim(panel.clean(category), min(8, width // 3))
         group = [(tag, PROJECT_GROUP_COLORS.get(tag, "22;111;115"))] if tag else []
         segments = group.copy()
@@ -125,14 +126,17 @@ def project_lines(data, error, width):
             segments.append((trim(label, width - occupied), color))
         if segments:
             rows.append(StyledRow(powerline(segments)))
-    return notices + (rows or ["No active projects"])
+        if rows:
+            result.append(rows)
+    return result or [["No active projects"]]
 
 
-def boarding_lines(data, error, width, today):
+def boarding_groups(data, error, width, today):
     if not data or error:
-        return boarding.lines_for(data, error, width, today)
-    rows = []
+        return [boarding.lines_for(data, error, width, today)]
+    groups = []
     for direction, when, name in data:
+        rows = []
         color = boarding.BACKGROUNDS[direction]
         label = "↗ Start" if direction == "on" else "↘ End"
         if when is None:
@@ -157,7 +161,16 @@ def boarding_lines(data, error, width, today):
                 rows.append(StyledRow([("  ", None)] + end))
             else:
                 rows.append(StyledRow([(trim(timing, width), MUTED_COLOR)]))
-    return rows
+        groups.append(rows)
+    return groups
+
+def pr_groups(source, width):
+    data = source.value
+    active = [pull for pull in data or [] if not pull.get("draft")]
+    if not active:
+        return [pulls.lines_for(data, source.error, width, show_counts=False)]
+    notices = [[f"! {source.error} · stale"]] if source.error else []
+    return notices + [pulls.dashboard_rows(pull, width) for pull in active]
 
 
 class Dashboard:
@@ -215,7 +228,7 @@ class Dashboard:
         return rows
 
     def rows(self, now, width, settings, show_email):
-        sections, blocks = [], []
+        sections = []
         signed_out = self.pulse.error == pulse.ARENA_SIGN_IN_NEEDED
         prefix = []
         if signed_out:
@@ -235,18 +248,19 @@ class Dashboard:
                                    self.archive.label(settings, now))
             mail, blocks = inbox.padded_layout(mail or ["… Loading"])
             mail, blocks = card_section(mail, blocks, width)
-            sections.append(mail)
-        sections.append(meeting_lines(self.meetings, now, width))
-        sections.append(pulls.lines_for(self.pulls.value, self.pulls.error, width,
-                                        show_counts=False, joined=True))
-        sections.append(project_lines(self.projects.value, self.projects.error, width))
-        sections.append(boarding_lines(self.boarding.value, self.boarding.error, width, now.date()))
-        rows = prefix.copy()
-        for section in sections:
+            sections.append((mail, blocks))
+        sections.append((meeting_lines(self.meetings, now, width), []))
+        nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
+        sections.append(card_stack(pr_groups(self.pulls, nested_width), width))
+        sections.append(card_stack(project_groups(self.projects.value, self.projects.error, nested_width), width))
+        sections.append(card_stack(boarding_groups(self.boarding.value, self.boarding.error, nested_width, now.date()), width))
+        rows, graphics = prefix.copy(), []
+        for section, blocks in sections:
             if section and rows and rows[-1] and section[0]:
                 rows.append("")
+            graphics.extend(block.shifted(len(rows)) for block in blocks)
             rows.extend(section)
-        return rows, [block.shifted(len(prefix)) for block in blocks]
+        return rows, graphics
 
 
 @contextmanager
