@@ -49,7 +49,8 @@ Unicode symbols in the text fallback.
 Add sender display names to the optional
 `inbox_red_senders` array in `settings.json` to use red badges for those senders.
 Put sender display names in `inbox_secondary_senders` to show them in a
-separate row below the other senders. Each row is sorted independently.
+separate row below the other senders. Each row is sorted independently. The combined dashboard shows one descending
+list of independent sender tags that wraps to fit the width.
 
 The optional ✅ archive counter reads owner `Move` records for the configured
 mailbox's Archive folder and counts distinct conversations. Set

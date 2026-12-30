@@ -93,7 +93,7 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("Arena sign-in needed", "\n".join(restored))
         self.assertEqual(blocks[0].position, restored_blocks[0].position + 1)
         self.assertEqual(rows[1 + TITLE_ROW], restored[TITLE_ROW])
-        self.assertIn("E-mail", rows[1 + TITLE_ROW])
+        self.assertIn("Mail", rows[1 + TITLE_ROW])
 
     def test_healthy_monitors_and_empty_meetings_are_hidden(self):
         view = dashboard.Dashboard()
@@ -117,7 +117,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("⚠ Vartex Pulse", rows[2])
         self.assertIn("Orders", rows[3])
         self.assertNotIn("42", "\n".join(rows[:blocks[0].position]))
-        self.assertIn("E-mail", rows[blocks[0].position - 1 + TITLE_ROW])
+        self.assertIn("Mail", rows[blocks[0].position - 1 + TITLE_ROW])
 
     def test_arena_cli_only_reports_sign_in_for_authentication_exit(self):
         with patch.object(dashboard.pulse.subprocess, "run") as run:
@@ -167,14 +167,14 @@ class DashboardTests(unittest.TestCase):
         view.email.value = ((12345, 2345, 1111, 5123), {})
         with patch.object(view.archive, "label", return_value="6789"):
             narrow, _ = view.rows(now, 24, {}, True)
-        self.assertEqual(narrow[TITLE_ROW].strip(), "E-mail")
+        self.assertEqual(narrow[TITLE_ROW].strip(), "Mail")
         for value in ("12345", "2345", "1111", "5123", "6789"):
             self.assertIn(value, "\n".join(narrow[1:]))
 
     def test_compact_email_metrics_use_the_same_title_inset_as_other_cards(self):
         mail = dashboard.mail_title((42, 3, 11, 5), "8", 32, (16, 34))
         pr = dashboard.card_title("PRs", 32, [("2", (36, 98, 133))])
-        self.assertEqual(mail.parts[0][0], "  E-mail")
+        self.assertEqual(mail.parts[0][0], "  Mail")
         self.assertTrue(pr.parts[0][0].startswith("  PRs"))
         self.assertTrue(mail.icons)
         self.assertLessEqual(fit.cells(mail.row()), 32)

@@ -182,7 +182,7 @@ def mail_title(summary, archived, width, cell_size):
                  (f"⬇️{received}", inbox.SUMMARY_PINK), (f"⬆️{sent}", inbox.SUMMARY_DARK_PINK),
                  (f"✅{archived or '—'}", inbox.ARCHIVE_PINK)]
     colors = [(label, tuple(map(int, color.split(";")))) for label, color in parts]
-    return card_title("E-mail", width, colors, icons=True, cell_size=cell_size)
+    return card_title("Mail", width, colors, icons=True, cell_size=cell_size)
 
 
 def project_total(data):
@@ -264,10 +264,10 @@ class Dashboard:
             mail_width = max(1, width - 2 * CARD_INSET)
             mail = inbox.lines_for(None if title.icons else summary, counts, self.email.error, mail_width,
                                    inbox.sender_selection(settings, "inbox_red_senders"),
-                                   inbox.sender_selection(settings, "inbox_secondary_senders"), archived)
+                                   archive_label=archived, tag_cloud=True)
             if summary is None and not mail:
                 mail = ["… Loading"]
-            mail, blocks = inbox.padded_layout(mail, cell_size=cell_size, below_title=title.icons)
+            mail, blocks = inbox.padded_layout(mail, cell_size=cell_size)
             sections.append(card_section(mail, blocks, width, title=title))
         sections.append((meeting_lines(self.meetings, now, width), []))
         nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width

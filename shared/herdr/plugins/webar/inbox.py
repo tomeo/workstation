@@ -15,7 +15,8 @@ import urllib.parse
 
 import fit
 from archive import ArchiveCounter
-from badges import BADGE_PADDING, StyledRow, badge_color, padded_background, render_line, transition
+from badges import (BADGE_PADDING, StyledRow, badge_cells, badge_color, capsule,
+                    padded_background, render_line, transition)
 from tabler_icons import paint_email_icons
 from terminal_cells import CellGeometry, read_keys, terminal_input
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
@@ -198,18 +199,41 @@ def summary_rows(summary, width, archive_label=""):
             for left, right in (cells[:2], cells[2:])]
 
 
-def sender_rows(counts, width, red_senders):
-    badges = []
+def sender_badges(counts, red_senders):
     for name, count in sorted((counts or {}).items(), key=lambda entry: -entry[1]):
         if count > 0:
             initials = "".join(part[0].upper() for part in name.split())
-            badges.append((f" {count} {initials} ", SENDER_RED if name in red_senders else SENDER_GRAY))
+            yield f" {count} {initials} ", SENDER_RED if name in red_senders else SENDER_GRAY
+
+
+def sender_cloud(counts, width, red_senders):
+    """Wrap discrete initials badges without splitting a badge across rows."""
+    rows, spans, used = [], [], 0
+    for label, color in sender_badges(counts, red_senders):
+        tag = capsule(label, color)
+        if badge_cells(tag) > width:
+            tag = capsule(label.strip(), color)
+        cells = badge_cells(tag)
+        if spans and used + 1 + cells > width:
+            rows.append(StyledRow(spans))
+            spans, used = [], 0
+        if spans:
+            spans.append((" ", None))
+            used += 1
+        spans.extend(tag)
+        used += cells
+    if spans:
+        rows.append(StyledRow(spans))
+    return rows
+
+
+def sender_rows(counts, width, red_senders):
     rows, spans, used, first, previous = [], [], 0, None, None
 
     def finish_row():
         return capped_row(spans, first, previous, width - used)
 
-    for badge, color in badges:
+    for badge, color in sender_badges(counts, red_senders):
         cells = fit.cells(badge)
         if spans and used + 1 + cells > width:
             rows.append(finish_row())
@@ -227,15 +251,19 @@ def sender_rows(counts, width, red_senders):
     return rows
 
 
-def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(), archive_label=""):
-    primary, secondary = {}, {}
-    for name, count in (counts or {}).items():
-        group = secondary if name in secondary_senders else primary
-        group[name] = count
-    primary_rows = sender_rows(primary, width, red_senders)
-    secondary_rows = sender_rows(secondary, width, red_senders)
-    gap = [""] if primary_rows and secondary_rows else []
-    senders = primary_rows + gap + secondary_rows
+def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(), archive_label="",
+              *, tag_cloud=False):
+    if tag_cloud:
+        senders = sender_cloud(counts, width, red_senders)
+    else:
+        primary, secondary = {}, {}
+        for name, count in (counts or {}).items():
+            group = secondary if name in secondary_senders else primary
+            group[name] = count
+        primary_rows = sender_rows(primary, width, red_senders)
+        secondary_rows = sender_rows(secondary, width, red_senders)
+        gap = [""] if primary_rows and secondary_rows else []
+        senders = primary_rows + gap + secondary_rows
     lines = summary_rows(summary, width, archive_label) if summary is not None else []
     if lines and (senders or error):
         lines.append("")
@@ -285,7 +313,7 @@ def is_initial_row(row):
     return isinstance(row, StyledRow) and row.startswith(ROUND_CAPS[0])
 
 
-def padded_layout(lines, *, cell_size=None, below_title=False):
+def padded_layout(lines, *, cell_size=None):
     """Give the two gaps the same visible size while keeping the native text rows."""
     summary = lines[:2]
     has_summary = len(summary) == 2 and all(
@@ -298,12 +326,9 @@ def padded_layout(lines, *, cell_size=None, below_title=False):
             tail = tail[1:]
         display = ["", *map(graphic_text, summary), "", *tail]
         blocks = [BadgeBlock(1, tuple(summary), mail_icons=True, cell_size=cell_size)]
-        first_gap = 5
-    elif below_title:
-        display, blocks, first_gap = list(lines), [], 1
     else:
         return lines, []
-    for gap in range(first_gap, len(display) - 1):
+    for gap in range(5, len(display) - 1):
         if display[gap] == "" and is_initial_row(display[gap - 1]) and is_initial_row(display[gap + 1]):
             # The pink totals occupy one third of their following blank row.
             # Share the same reduction between the two edges of the sender gap.
