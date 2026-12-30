@@ -120,8 +120,8 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(display[1:3], rows[:2])
         self.assertEqual(display[4].strip(), "2 FP")
         graphics = draw.call_args.kwargs["graphics"]
-        self.assertIn("\033[1;4H\033_Ga=T,", graphics)
-        self.assertIn("\033[4;4H\033_Ga=T,", graphics)
+        self.assertIn("\033[1;2H\033_Ga=T,", graphics)
+        self.assertIn("\033[4;2H\033_Ga=T,", graphics)
         summary, senders = [
             zlib.decompress(base64.b64decode(command.split(";", 1)[1].split("\033\\", 1)[0]))
             for command in graphics.split("a=T,")[1:]
