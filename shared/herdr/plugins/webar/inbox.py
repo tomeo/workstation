@@ -1,6 +1,7 @@
 """Read-only mailbox totals, daily activity and selected sender counts."""
 
 import argparse
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import json
 import os
@@ -13,7 +14,7 @@ import urllib.parse
 
 import fit
 from archive import ArchiveCounter
-from badges import StyledRow, badge_color, padded_background, render_line, transition
+from badges import BADGE_PADDING, StyledRow, badge_color, padded_background, render_line, transition
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
                    read_json)
 
@@ -239,22 +240,53 @@ def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(
     return lines + senders
 
 
+@dataclass(frozen=True)
+class BadgeBlock:
+    position: int
+    rows: tuple
+    top_padding: int = BADGE_PADDING
+    bottom_padding: int = BADGE_PADDING
+
+    def shifted(self, offset):
+        return replace(self, position=self.position + offset)
+
+    def render(self, image_id):
+        return padded_background(self.rows, self.position, image_id,
+                                 top_padding=self.top_padding, bottom_padding=self.bottom_padding)
+
+
+def graphic_text(row):
+    (left, light), *middle, (right, dark) = row.spans
+    return StyledRow([(" ", None), (left[1:], light), *middle,
+                      (right[:-1], dark), (" ", None)])
+
+
+def is_initial_row(row):
+    return isinstance(row, StyledRow) and row.startswith(ROUND_CAPS[0])
+
+
 def padded_layout(lines):
-    """Pad the pink totals only. Initial badges use a single terminal row."""
+    """Give the two gaps the same visible size while keeping the native text rows."""
     summary = lines[:2]
     if len(summary) != 2 or not all(isinstance(row, StyledRow) and len(row.spans) in (3, 5)
-                                   and not row.startswith(ROUND_CAPS[0]) for row in summary):
+                                   and not is_initial_row(row) for row in summary):
         return lines, []
-    display = [""]
-    for row in summary:
-        (left, light), *middle, (right, dark) = row.spans
-        display.append(StyledRow([(" ", None), (left[1:], light), *middle,
-                                  (right[:-1], dark), (" ", None)]))
-    display.append("")
     tail = lines[2:]
     if tail and tail[0] == "":
         tail = tail[1:]
-    return display + tail, [(1, summary)]
+    display = ["", *map(graphic_text, summary), "", *tail]
+    blocks = [BadgeBlock(1, tuple(summary))]
+    for gap in range(5, len(display) - 1):
+        if display[gap] == "" and is_initial_row(display[gap - 1]) and is_initial_row(display[gap + 1]):
+            # The pink totals occupy one third of their following blank row.
+            # Share the same reduction between the two edges of the sender gap.
+            padding = BADGE_PADDING // 2
+            blocks += [BadgeBlock(gap - 1, (display[gap - 1],), 0, padding),
+                       BadgeBlock(gap + 1, (display[gap + 1],), padding, 0)]
+            for index in (gap - 1, gap + 1):
+                display[index] = graphic_text(display[index])
+            break
+    return display, blocks
 
 
 def draw_inbox(lines, terminal_rows, previous_images=0):
@@ -264,8 +296,7 @@ def draw_inbox(lines, terminal_rows, previous_images=0):
     if len(display) >= terminal_rows:
         draw(lines, render_line, graphics=graphics)
         return 0
-    graphics += "".join(padded_background(rows, position, FIRST_IMAGE_ID + i)
-                        for i, (position, rows) in enumerate(blocks))
+    graphics += "".join(block.render(FIRST_IMAGE_ID + i) for i, block in enumerate(blocks))
     draw(display, render_line, graphics=graphics)
     return len(blocks)
 

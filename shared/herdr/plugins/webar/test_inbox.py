@@ -113,23 +113,21 @@ class InboxTests(unittest.TestCase):
             display, blocks = inbox.padded_layout(rows)
             self.assertEqual(len(display), 4)
             self.assertEqual(len(blocks), 1)
-            position, graphic_rows = blocks[0]
-            self.assertTrue(inbox.padded_background(graphic_rows, position, 31))
+            self.assertTrue(blocks[0].render(31))
 
-    def test_padding_applies_to_totals_and_initial_rows_keep_standard_height(self):
+    def test_initial_groups_have_the_same_visible_gap_as_the_totals(self):
         counts = {"First Person": 2, "Second Person": 1}
         rows = inbox.lines_for((42, 3, 11, 5), counts, None, 36, secondary_senders={"Second Person"})
         with patch.object(inbox, "draw") as draw:
-            self.assertEqual(inbox.draw_inbox(rows, 8), 1)
+            self.assertEqual(inbox.draw_inbox(rows, 8), 3)
         display = draw.call_args.args[0]
         self.assertEqual(display[:4], ["", *rows[:2], ""])
-        self.assertEqual(display[4:], rows[3:])
         self.assertEqual(len(display[4:]), 3)
-        self.assertEqual(display[5], "")
+        self.assertEqual([row.strip() for row in display[4:]], ["2 FP", "", "1 SP"])
         self.assertEqual(inbox.padded_layout(rows[3:]), (rows[3:], []))
         graphics = draw.call_args.kwargs["graphics"]
         self.assertIn("\033[1;2H\033_Ga=T,", graphics)
-        self.assertEqual(graphics.count("a=T,"), 1)
+        self.assertEqual(graphics.count("a=T,"), 3)
         payload = graphics.split("a=T,", 1)[1].split(";", 1)[1].split("\033\\", 1)[0]
         pixels = zlib.decompress(base64.b64decode(payload))
         width, height, rgb = 17 * 16, 4 * 24, (184, 23, 89)
@@ -139,6 +137,18 @@ class InboxTests(unittest.TestCase):
                             (height - 18, bytes((*rgb, 255)))):
             offset = (width * y + 16) * 4
             self.assertEqual(pixels[offset:offset + 4], expected)
+        backgrounds = []
+        for block in inbox.padded_layout(rows)[1]:
+            header, payload = block.render(31).split("\033_G", 1)[1].split(";", 1)
+            pixel_width = int(next(field[2:] for field in header.split(",") if field.startswith("s=")))
+            decoded = zlib.decompress(base64.b64decode(payload[:-2]))
+            filled = [y for y in range(len(decoded) // (pixel_width * 4))
+                      if decoded[(y * pixel_width + 12) * 4 + 3]]
+            start = (block.position - 1) * 24
+            backgrounds.append((start + filled[0], start + filled[-1]))
+        totals, primary, secondary = backgrounds
+        self.assertEqual(primary[0] - totals[1] - 1, 16)
+        self.assertEqual(secondary[0] - primary[1] - 1, 16)
         with patch.object(inbox, "draw") as draw:
             self.assertEqual(inbox.draw_inbox(rows, 6, previous_images=2), 0)
         self.assertEqual(draw.call_args.args[0], rows)

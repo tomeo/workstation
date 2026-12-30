@@ -83,7 +83,7 @@ class DashboardTests(unittest.TestCase):
         restored, restored_blocks = view.rows(now, 34, {}, True)
         self.assertNotIn("42 healthy", "\n".join(restored))
         self.assertNotIn("Arena sign-in needed", "\n".join(restored))
-        self.assertEqual(blocks[0][0], restored_blocks[0][0] + 1)
+        self.assertEqual(blocks[0].position, restored_blocks[0].position + 1)
         self.assertEqual(rows[1:3], ["", restored[1]])
 
     def test_healthy_monitors_and_empty_meetings_are_hidden(self):
@@ -107,8 +107,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("example.com", rows[1])
         self.assertIn("⚠ Vartex Pulse", rows[2])
         self.assertIn("Orders", rows[3])
-        self.assertNotIn("42", "\n".join(rows[:blocks[0][0]]))
-        self.assertEqual(rows[blocks[0][0] - 1], "")
+        self.assertNotIn("42", "\n".join(rows[:blocks[0].position]))
+        self.assertEqual(rows[blocks[0].position - 1], "")
 
     def test_arena_cli_only_reports_sign_in_for_authentication_exit(self):
         with patch.object(dashboard.pulse.subprocess, "run") as run:

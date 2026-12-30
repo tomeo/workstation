@@ -42,7 +42,8 @@ midnight. Each Inbox conversation counts once for the From address on its
 latest Inbox message if that address matches a selected sender. The badges
 show positive counts and initials, sorted by descending count. Use a terminal font with Powerline
 glyphs for the transitions. Initial badges use one terminal row. Kitty
-graphics round and pad the pink totals, with a plain-text fallback.
+graphics round and pad the pink totals and match the visible gaps between the
+totals and sender groups, with a plain-text fallback.
 Add sender display names to the optional
 `inbox_red_senders` array in `settings.json` to use red badges for those senders.
 Put sender display names in `inbox_secondary_senders` to show them in a

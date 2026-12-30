@@ -73,9 +73,13 @@ def badge_cells(spans):
     return sum(1 if text in glyphs else fit.cells(text) for text, _ in spans)
 
 
-def padded_background(rows, position, image_id):
+BADGE_PADDING = 8
+
+
+def padded_background(rows, position, image_id, *, top_padding=BADGE_PADDING,
+                      bottom_padding=BADGE_PADDING):
     """Paint fractional-row padding and rounded edges around preserved terminal text."""
-    cell_width, cell_height, padding, radius = 16, 24, 8, 10
+    cell_width, cell_height, radius = 16, 24, 10
     palettes, transitions = [], []
     for row in rows:
         colors, dividers = [], {}
@@ -89,7 +93,8 @@ def padded_background(rows, position, image_id):
         transitions.append(dividers)
     columns = len(palettes[0])
     width, height = columns * cell_width, (len(rows) + 2) * cell_height
-    top, bottom = cell_height - padding, height - cell_height + padding
+    top = cell_height - top_padding
+    bottom = height - cell_height + bottom_padding
     pixels = bytearray()
     for y in range(height):
         if not top <= y < bottom:

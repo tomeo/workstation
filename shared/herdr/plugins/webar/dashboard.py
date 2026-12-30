@@ -18,7 +18,7 @@ import pulse
 import site_watch
 from archive import ArchiveCounter
 from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, badge_strip, capsule,
-                    padded_background, powerline, render_line)
+                    powerline, render_line)
 
 PROJECT_GROUP_COLORS = {"WSG": "28;103;153", "VTX": "88;60;96"}
 PROJECT_COLORS = (PROJECT_BLUE, "39;88;91", "96;66;100")
@@ -243,7 +243,7 @@ class Dashboard:
             if section and rows and rows[-1] and section[0]:
                 rows.append("")
             rows.extend(section)
-        return rows, [(position + len(prefix), block) for position, block in blocks]
+        return rows, [block.shifted(len(prefix)) for block in blocks]
 
 
 @contextmanager
@@ -319,15 +319,15 @@ def main():
                 size = fit.content_size()
                 rows, blocks = dashboard.rows(now, size.columns, settings, show_email)
                 visible, offset, page = viewport(rows, max(1, size.lines - 1), offset, read_keys())
-                shown = [(position - offset, block) for position, block in blocks
-                         if offset < position and position + len(block) + 1 <= offset + page]
+                shown = [block.shifted(-offset) for block in blocks
+                         if offset < block.position and block.position + len(block.rows) + 1 <= offset + page]
                 frame = (size, offset, [(str(row), getattr(row, "spans", None)) for row in visible],
-                         [(position, [item.spans for item in block]) for position, block in shown])
+                         [(block.position, [item.spans for item in block.rows]) for block in shown])
                 if frame != previous:
                     graphics = "".join(f"\033_Ga=d,d=I,i={inbox.FIRST_IMAGE_ID + i},q=2\033\\"
                                        for i in range(images))
-                    graphics += "".join(padded_background(block, position, inbox.FIRST_IMAGE_ID + i)
-                                        for i, (position, block) in enumerate(shown))
+                    graphics += "".join(block.render(inbox.FIRST_IMAGE_ID + i)
+                                        for i, block in enumerate(shown))
                     panel.draw(visible, render_line, graphics=graphics)
                     previous, images = frame, len(shown)
                 if fit.wanted(keys=("dashboard",)) != size.columns + fit.LEFT_PADDING:
