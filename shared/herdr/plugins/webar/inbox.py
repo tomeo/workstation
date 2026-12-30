@@ -17,10 +17,11 @@ from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, dra
 
 REFRESH_SECONDS = 60
 SUMMARY_PINK = "184;23;89"
-SUMMARY_COLOR = f"1;38;2;255;255;255;48;2;{SUMMARY_PINK}"
-SUMMARY_DIVIDER = "·"
-SENDER_GRAY = "1;38;2;255;255;255;48;5;240"
-SENDER_RED = "1;38;2;255;255;255;48;2;180;30;36"
+SUMMARY_DARK_PINK = "143;18;72"
+SENDER_GRAY = "88;88;88"
+SENDER_RED = "180;30;36"
+POWERLINE_TRIANGLE = "\ue0b0"
+POWERLINE_CHEVRON = "\ue0b1"
 
 
 def inbox_settings():
@@ -127,6 +128,19 @@ def render_line(line, index, width):
     return styled_line(line, index, width)
 
 
+def badge_color(background):
+    return f"1;38;2;255;255;255;48;2;{background}"
+
+
+def transition(left, right=None):
+    if right == left:
+        return POWERLINE_CHEVRON, f"38;2;255;180;185;48;2;{right}"
+    color = f"38;2;{left}"
+    if right:
+        color += f";48;2;{right}"
+    return POWERLINE_TRIANGLE, color
+
+
 def summary_rows(summary, width):
     inbox, in_progress, received, sent = summary
     progress = in_progress if in_progress is not None else "—"
@@ -137,13 +151,12 @@ def summary_rows(summary, width):
         padding = cell_width - fit.cells(label)
         left = padding // 2
         cells.append(" " * left + label + " " * (padding - left))
-    if 2 * cell_width + fit.cells(SUMMARY_DIVIDER) > width:
-        return [StyledRow([(cell, SUMMARY_COLOR)]) for cell in cells]
-    top = SUMMARY_DIVIDER.join(cells[:2])
-    bottom = SUMMARY_DIVIDER.join(cells[2:])
-    # A half-block leaves the lower half of this cell row transparent.
-    gap = StyledRow([("▀" * fit.cells(top), f"38;2;{SUMMARY_PINK}")])
-    return [StyledRow([(top, SUMMARY_COLOR)]), gap, StyledRow([(bottom, SUMMARY_COLOR)])]
+    light, dark = badge_color(SUMMARY_PINK), badge_color(SUMMARY_DARK_PINK)
+    if 2 * cell_width + 1 > width:
+        return [StyledRow([(cell, color)]) for cell, color in zip(cells, (light, dark) * 2)]
+    divider = transition(SUMMARY_PINK, SUMMARY_DARK_PINK)
+    return [StyledRow([(left, light), divider, (right, dark)])
+            for left, right in (cells[:2], cells[2:])]
 
 
 def sender_rows(counts, width, red_senders):
@@ -152,19 +165,25 @@ def sender_rows(counts, width, red_senders):
         if count > 0:
             initials = "".join(part[0].upper() for part in name.split())
             badges.append((f" {count} {initials} ", SENDER_RED if name in red_senders else SENDER_GRAY))
-    rows, spans, used = [], [], 0
+    rows, spans, used, previous = [], [], 0, None
+
+    def finish_row():
+        tip = [transition(previous)] if used < width else []
+        return StyledRow(spans + tip)
+
     for badge, color in badges:
         cells = fit.cells(badge)
         if spans and used + 1 + cells > width:
-            rows.append(StyledRow(spans))
+            rows.append(finish_row())
             spans, used = [], 0
         if spans:
-            spans.append((" ", None))
+            spans.append(transition(previous, color))
             used += 1
-        spans.append((badge, color))
+        spans.append((badge, badge_color(color)))
         used += cells
+        previous = color
     if spans:
-        rows.append(StyledRow(spans))
+        rows.append(finish_row())
     return rows
 
 

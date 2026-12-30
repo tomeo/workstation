@@ -28,20 +28,25 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"First Person": 2, "Second Person": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
-        self.assertEqual(lines, [" ✉️ 42 · 🚧 3  ", "▀" * 15, " ⬇️ 11 · ⬆️ 5  ", "", " 2 FP "])
+        self.assertEqual(lines, [" ✉️ 42 \ue0b0 🚧 3  ", " ⬇️ 11 \ue0b0 ⬆️ 5  ", "", " 2 FP \ue0b0"])
         self.assertEqual(inbox.render_line(lines[0], 0, 36),
-                         "\033[1;38;2;255;255;255;48;2;184;23;89m ✉️ 42 · 🚧 3  \033[0m")
-        self.assertEqual(inbox.render_line(lines[1], 1, 36), "\033[38;2;184;23;89m" + "▀" * 15 + "\033[0m")
-        self.assertEqual(inbox.render_line(lines[-1], 4, 36), "\033[1;38;2;255;255;255;48;5;240m 2 FP \033[0m")
-        self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[4], "! Inbox stale")
+                         "\033[1;38;2;255;255;255;48;2;184;23;89m ✉️ 42 \033[0m"
+                         "\033[38;2;184;23;89;48;2;143;18;72m\ue0b0\033[0m"
+                         "\033[1;38;2;255;255;255;48;2;143;18;72m 🚧 3  \033[0m")
+        self.assertEqual(inbox.render_line(lines[-1], 3, 36),
+                         "\033[1;38;2;255;255;255;48;2;88;88;88m 2 FP \033[0m"
+                         "\033[38;2;88;88;88m\ue0b0\033[0m")
+        self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[3], "! Inbox stale")
 
     def test_sender_badges_are_sorted_and_color_is_configurable(self):
         counts = {"First Person": 2, "Second Person": 10, "Third Person": 0, "Final Person": 2}
         rows = inbox.sender_rows(counts, 36, {"First Person", "Final Person"})
-        self.assertEqual(rows, [" 10 SP   2 FP   2 FP "])
+        self.assertEqual(rows, [" 10 SP \ue0b0 2 FP \ue0b1 2 FP \ue0b0"])
         rendered = inbox.render_line(rows[0], 0, 36)
         self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;180;30;36m"), 2)
-        self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;5;240m"), 1)
+        self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;88;88;88m"), 1)
+        self.assertIn("\033[38;2;88;88;88;48;2;180;30;36m\ue0b0", rendered)
+        self.assertIn("\033[38;2;255;180;185;48;2;180;30;36m\ue0b1", rendered)
         self.assertEqual(len(inbox.sender_rows(counts, 14, set())), 2)
 
     def test_mailbox_totals_exclude_sent_copies_and_use_local_day_bounds(self):
