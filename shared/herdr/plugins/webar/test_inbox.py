@@ -70,9 +70,14 @@ class InboxTests(unittest.TestCase):
     def test_secondary_senders_get_a_separately_sorted_row(self):
         counts = {"First Person": 1, "Second Person": 20, "Third Person": 5, "Last Person": 8}
         lines = inbox.lines_for(None, counts, None, 36, {"Third Person"}, {"Second Person", "Third Person"})
-        self.assertEqual(lines, ["\ue0b6 8 LP \ue0b1 1 FP \ue0b4", "\ue0b6 20 SP \ue0b0 5 TP \ue0b4"])
-        self.assertIn(inbox.badge_color(inbox.SENDER_RED), inbox.render_line(lines[1], 1, 36))
+        self.assertEqual(lines, ["\ue0b6 8 LP \ue0b1 1 FP \ue0b4", "", "\ue0b6 20 SP \ue0b0 5 TP \ue0b4"])
+        self.assertIn(inbox.badge_color(inbox.SENDER_RED), inbox.render_line(lines[2], 2, 36))
         self.assertNotIn(inbox.badge_color(inbox.SENDER_RED), inbox.render_line(lines[0], 0, 36))
+
+    def test_no_gap_when_only_one_sender_group_has_counts(self):
+        rows = inbox.lines_for(None, {"First Person": 0, "Second Person": 2}, None, 36,
+                               secondary_senders={"Second Person"})
+        self.assertEqual(rows, ["\ue0b6 2 SP \ue0b4"])
 
     def test_mailbox_totals_exclude_sent_copies_and_use_local_day_bounds(self):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
@@ -119,7 +124,8 @@ class InboxTests(unittest.TestCase):
         display = draw.call_args.args[0]
         self.assertEqual(display[:4], ["", *rows[:2], ""])
         self.assertEqual(display[4:], rows[3:])
-        self.assertEqual(len(display[4:]), 2)
+        self.assertEqual(len(display[4:]), 3)
+        self.assertEqual(display[5], "")
         self.assertEqual(inbox.padded_layout(rows[3:]), (rows[3:], []))
         graphics = draw.call_args.kwargs["graphics"]
         self.assertIn("\033[1;2H\033_Ga=T,", graphics)

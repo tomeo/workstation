@@ -227,7 +227,10 @@ def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(
     for name, count in (counts or {}).items():
         group = secondary if name in secondary_senders else primary
         group[name] = count
-    senders = sender_rows(primary, width, red_senders) + sender_rows(secondary, width, red_senders)
+    primary_rows = sender_rows(primary, width, red_senders)
+    secondary_rows = sender_rows(secondary, width, red_senders)
+    gap = [""] if primary_rows and secondary_rows else []
+    senders = primary_rows + gap + secondary_rows
     lines = summary_rows(summary, width, archive_label) if summary is not None else []
     if lines and (senders or error):
         lines.append("")
