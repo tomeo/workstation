@@ -1,6 +1,7 @@
 """Read-only mailbox totals, daily activity and selected sender counts."""
 
 import argparse
+import base64
 from datetime import datetime, timezone
 import json
 import os
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import zlib
 
 import fit
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
@@ -23,6 +25,7 @@ SENDER_RED = "180;30;36"
 POWERLINE_TRIANGLE = "\ue0b0"
 POWERLINE_CHEVRON = "\ue0b1"
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
+CORNER_IMAGE_ID = 31
 
 
 def inbox_settings():
@@ -213,6 +216,34 @@ def lines_for(summary, counts, error, width, red_senders=()):
     return lines + senders
 
 
+def corner_graphics():
+    """A transparent one-column, two-row strip with a rounded upper-left corner."""
+    width, height, radius = 16, 48, 10
+    rgb = tuple(map(int, SUMMARY_PINK.split(";")))
+    pixels = bytearray()
+    for y in range(height):
+        for x in range(width):
+            distance = ((max(0, radius - x)) ** 2 + (max(0, radius - y)) ** 2) ** 0.5
+            alpha = round(255 * max(0, min(1, radius + 0.5 - distance)))
+            pixels.extend((*rgb, alpha))
+    payload = base64.b64encode(zlib.compress(pixels)).decode("ascii")
+    return (f"\033[H\033_Ga=T,f=32,o=z,s={width},v={height},c=1,r=2,"
+            f"i={CORNER_IMAGE_ID},q=2,C=1;{payload}\033\\")
+
+
+def draw_inbox(lines, terminal_rows):
+    graphics = f"\033_Ga=d,d=I,i={CORNER_IMAGE_ID},q=2\033\\"
+    if (terminal_rows >= 4 and len(lines) >= 2 and
+            all(isinstance(line, StyledRow) and len(line.spans) == 3 for line in lines[:2])):
+        lines = list(lines)
+        for index, line in enumerate(lines[:2]):
+            label, color = line.spans[0]
+            # Leaving both edge cells blank gives a straight edge on text-only clients.
+            lines[index] = StyledRow([(" ", None), (label[1:], color), *line.spans[1:]])
+        graphics += corner_graphics()
+    draw(lines, render_line, graphics=graphics)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true", help="Print a single snapshot")
@@ -220,6 +251,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     summary, counts, error, next_refresh = None, None, None, 0
     red_senders = set()
+    previous_frame = None
     fitter = fit.Fitter("email")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
@@ -236,11 +268,15 @@ def main():
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(summary, counts, error, shutil.get_terminal_size().columns, red_senders)
+            size = shutil.get_terminal_size()
+            lines = lines_for(summary, counts, error, size.columns, red_senders)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            draw(lines, render_line)
+            frame = (size, summary, counts, error, red_senders)
+            if frame != previous_frame:
+                draw_inbox(lines, size.lines)
+                previous_frame = frame
             # Leave room for the shared renderer's bottom margin.
             fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED, red_senders), lines,
                           minimum_top_rows=len(lines) + 1)

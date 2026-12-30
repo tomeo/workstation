@@ -1,10 +1,12 @@
 """Offline checks for the E-mail pane and its Graph Inbox query."""
 
+import base64
 from datetime import datetime, timezone
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
+import zlib
 
 import inbox
 
@@ -71,4 +73,18 @@ class InboxTests(unittest.TestCase):
     def test_summary_keeps_all_numbers_in_a_narrow_pane(self):
         lines = inbox.lines_for((42, None, 0, 9), {}, None, 14)
         self.assertEqual([line.strip() for line in lines], ["✉️ 42", "🚧 —", "⬇️ 0", "⬆️ 9"])
+
+    def test_corner_graphics_leaves_a_straight_text_fallback(self):
+        rows = inbox.summary_rows((42, 3, 11, 5), 36)
+        with patch.object(inbox, "draw") as draw:
+            inbox.draw_inbox(rows, 8)
+        fallback = draw.call_args.args[0]
+        self.assertEqual([row.spans[0] for row in fallback], [(" ", None), (" ", None)])
+        self.assertEqual([str(row) for row in fallback], [str(row) for row in rows])
+        graphics = draw.call_args.kwargs["graphics"]
+        encoded = graphics.split("a=T,", 1)[1].split(";", 1)[1][:-2]
+        pixels = zlib.decompress(base64.b64decode(encoded))
+        self.assertEqual(len(pixels), 16 * 48 * 4)
+        self.assertEqual(pixels[:4], bytes((184, 23, 89, 0)))
+        self.assertEqual(pixels[-4:], bytes((184, 23, 89, 255)))
 
