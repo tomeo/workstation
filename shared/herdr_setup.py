@@ -197,6 +197,10 @@ def manage(home, platform, native=None, python=None):
     for source in sorted((SOURCE / 'plugins/webar').iterdir()):
         if source.suffix in {'.py', '.ps1'} and not source.name.startswith('test_'):
             changed = write(plugin / source.name, source.read_bytes(), home) or changed
+    icon_directory = Path('icons/tabler')
+    for source in sorted((SOURCE / 'plugins/webar' / icon_directory).iterdir()):
+        if source.is_file():
+            changed = write(plugin / icon_directory / source.name, source.read_bytes(), home) or changed
     changed = write(plugin / 'herdr-plugin.toml', plugin_manifest(python, plugin), home) or changed
     for name in ['status-entry', *PROVIDERS]:
         write(root / 'bin' / name, (SOURCE / 'bin' / name).read_bytes(), home)

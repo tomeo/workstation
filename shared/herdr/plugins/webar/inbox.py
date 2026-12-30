@@ -15,6 +15,7 @@ import urllib.parse
 import fit
 from archive import ArchiveCounter
 from badges import BADGE_PADDING, StyledRow, badge_color, padded_background, render_line, transition
+from tabler_icons import paint_email_icons
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
                    read_json)
 
@@ -248,10 +249,11 @@ class BadgeBlock:
     top_padding: int = BADGE_PADDING
     bottom_padding: int = BADGE_PADDING
     column: int = 0
+    mail_icons: bool = False
 
     @property
     def frame_key(self):
-        return (self.position, self.column, self.top_padding, self.bottom_padding,
+        return (self.position, self.column, self.top_padding, self.bottom_padding, self.mail_icons,
                 tuple(row.spans for row in self.rows))
 
     def visible(self, offset, height):
@@ -265,7 +267,8 @@ class BadgeBlock:
     def render(self, image_id):
         return padded_background(self.rows, self.position, image_id,
                                  top_padding=self.top_padding, bottom_padding=self.bottom_padding,
-                                 column=self.column)
+                                 column=self.column,
+                                 overlay=paint_email_icons if self.mail_icons else None)
 
 
 def graphic_text(row):
@@ -288,7 +291,7 @@ def padded_layout(lines):
     if tail and tail[0] == "":
         tail = tail[1:]
     display = ["", *map(graphic_text, summary), "", *tail]
-    blocks = [BadgeBlock(1, tuple(summary))]
+    blocks = [BadgeBlock(1, tuple(summary), mail_icons=True)]
     for gap in range(5, len(display) - 1):
         if display[gap] == "" and is_initial_row(display[gap - 1]) and is_initial_row(display[gap + 1]):
             # The pink totals occupy one third of their following blank row.

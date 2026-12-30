@@ -79,7 +79,7 @@ CELL_HEIGHT = 24
 
 
 def padded_background(rows, position, image_id, *, top_padding=BADGE_PADDING,
-                      bottom_padding=BADGE_PADDING, column=0):
+                      bottom_padding=BADGE_PADDING, column=0, overlay=None):
     """Paint fractional-row padding and rounded edges around preserved terminal text."""
     cell_width, cell_height, radius = CELL_WIDTH, CELL_HEIGHT, 10
     palettes, transitions = [], []
@@ -130,6 +130,8 @@ def padded_background(rows, position, image_id, *, top_padding=BADGE_PADDING,
             distance = (dx * dx + dy * dy) ** 0.5
             alpha = round(255 * max(0, min(1, radius + 0.5 - distance)))
             pixels.extend(colors[cell] + bytes([alpha]))
+    if overlay is not None:
+        overlay(pixels, width, rows, cell_width, cell_height)
     return draw_rgba(pixels, columns, len(rows) + 2, position, image_id, column=column)
 
 

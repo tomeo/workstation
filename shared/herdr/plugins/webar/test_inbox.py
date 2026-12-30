@@ -158,6 +158,31 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(draw.call_args.args[0], rows)
         self.assertNotIn("a=T,", draw.call_args.kwargs["graphics"])
 
+    def test_tabler_summary_overlays_five_icons_without_covering_the_numbers(self):
+        rows = inbox.lines_for((42, 3, 11, 5), {}, None, 36, archive_label="8")
+        _, blocks = inbox.padded_layout(rows)
+        graphic = blocks[0].render(31)
+        frames = graphic.split("\033_G")[1:]
+        header = frames[0].split(";", 1)[0]
+        width = int(next(field[2:] for field in header.split(",") if field.startswith("s=")))
+        encoded = "".join(frame.split(";", 1)[1].removesuffix("\033\\") for frame in frames)
+        pixels = zlib.decompress(base64.b64decode(encoded))
+
+        def sample(x_start, x_end, y_start, y_end):
+            return {pixels[(y * width + x) * 4:(y * width + x) * 4 + 4]
+                    for y in range(y_start, y_end) for x in range(x_start, x_end)}
+
+        for row_index, cells in enumerate(((1, 9), (1, 9, 17))):
+            y = 24 * (row_index + 1)
+            for cell in cells:
+                colors = sample(cell * 16, cell * 16 + 32, y, y + 24)
+                tint = (167, 237, 183) if cell == 17 else (255, 247, 251)
+                self.assertIn(bytes((*tint, 255)), colors)
+            numbers = sample(4 * 16, 6 * 16, y, y + 24)
+            self.assertEqual(numbers, {bytes(4)})
+        self.assertIn("🚧", rows[0])
+        self.assertIn("✅", rows[1])
+
     def test_powerline_arrows_continue_through_the_vertical_padding(self):
         summary = inbox.summary_rows((42, 3, 11, 5), 36)
         senders = inbox.sender_rows({"First Person": 3, "Second Person": 2}, 36, {"Second Person"})
