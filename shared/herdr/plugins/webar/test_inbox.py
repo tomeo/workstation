@@ -81,6 +81,17 @@ class InboxTests(unittest.TestCase):
         lines = inbox.lines_for((42, None, 0, 9), {}, None, 14)
         self.assertEqual([line.strip() for line in lines], ["✉️ 42", "🚧 —", "⬇️ 0", "⬆️ 9"])
 
+    def test_archive_count_joins_daily_totals_and_keeps_even_graphics_rows(self):
+        for label in ("0", "—"):
+            rows = inbox.summary_rows((42, 3, 11, 5), 36, label)
+            self.assertEqual(len(rows), 2)
+            self.assertIn(f"🗄️ {label}", rows[1])
+            display, blocks = inbox.padded_layout(rows)
+            self.assertEqual(len(display), 4)
+            self.assertEqual(len(blocks), 1)
+            position, graphic_rows = blocks[0]
+            self.assertTrue(inbox.padded_background(graphic_rows, position, 31))
+
     def test_backgrounds_add_fractional_padding_without_covering_text(self):
         rows = inbox.lines_for((42, 3, 11, 5), {"First Person": 2}, None, 36)
         with patch.object(inbox, "draw") as draw:

@@ -194,8 +194,8 @@ def manage(home, platform, native=None, python=None):
     rendered = render_config(original, python, root, platform)
     plugin = root / 'webar'
     changed = False
-    for source in sorted((SOURCE / 'plugins/webar').glob('*.py')):
-        if not source.name.startswith('test_'):
+    for source in sorted((SOURCE / 'plugins/webar').iterdir()):
+        if source.suffix in {'.py', '.ps1'} and not source.name.startswith('test_'):
             changed = write(plugin / source.name, source.read_bytes(), home) or changed
     changed = write(plugin / 'herdr-plugin.toml', plugin_manifest(python, plugin), home) or changed
     for name in ['status-entry', *PROVIDERS]:

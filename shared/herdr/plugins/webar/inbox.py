@@ -12,6 +12,7 @@ import time
 import urllib.parse
 
 import fit
+from archive import ArchiveCounter
 from badges import StyledRow, badge_color, padded_background, render_line, transition
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
                    read_json)
@@ -19,6 +20,7 @@ from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, dra
 REFRESH_SECONDS = 60
 SUMMARY_PINK = "184;23;89"
 SUMMARY_DARK_PINK = "143;18;72"
+ARCHIVE_PINK = "110;14;57"
 SENDER_GRAY = "88;88;88"
 SENDER_RED = "180;30;36"
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
@@ -131,10 +133,30 @@ def capped_row(spans, left_background, right_background, available):
                       (right, f"38;2;{right_background}")])
 
 
-def summary_rows(summary, width):
+def summary_rows(summary, width, archive_label=""):
     inbox, in_progress, received, sent = summary
     progress = in_progress if in_progress is not None else "—"
     labels = (f"✉️ {inbox}", f"🚧 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
+    if archive_label:
+        archive = f"🗄️ {archive_label}"
+        cell_width = max(map(fit.cells, (*labels, archive))) + 2
+        if 3 * cell_width + 2 <= width:
+            colors = tuple(map(badge_color, (SUMMARY_PINK, SUMMARY_DARK_PINK, ARCHIVE_PINK)))
+            first = transition(SUMMARY_PINK, SUMMARY_DARK_PINK)
+            second = transition(SUMMARY_DARK_PINK, ARCHIVE_PINK)
+
+            def centered(label, columns):
+                padding = columns - fit.cells(label)
+                return " " * (padding // 2) + label + " " * (padding - padding // 2)
+
+            return [
+                StyledRow([(centered(labels[0], cell_width), colors[0]), first,
+                           (centered(labels[1], 2 * cell_width + 1), colors[1])]),
+                StyledRow([(centered(labels[2], cell_width), colors[0]), first,
+                           (centered(labels[3], cell_width), colors[1]), second,
+                           (centered(archive, cell_width), colors[2])]),
+            ]
+        return summary_rows(summary, width) + [StyledRow([(f" {archive} ", badge_color(ARCHIVE_PINK))])]
     cell_width = max(map(fit.cells, labels)) + 2
     cells = []
     for label in labels:
@@ -182,13 +204,13 @@ def sender_rows(counts, width, red_senders):
     return rows
 
 
-def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=()):
+def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(), archive_label=""):
     primary, secondary = {}, {}
     for name, count in (counts or {}).items():
         group = secondary if name in secondary_senders else primary
         group[name] = count
     senders = sender_rows(primary, width, red_senders) + sender_rows(secondary, width, red_senders)
-    lines = summary_rows(summary, width) if summary is not None else []
+    lines = summary_rows(summary, width, archive_label) if summary is not None else []
     if lines and (senders or error):
         lines.append("")
     if error:
@@ -203,7 +225,7 @@ def padded_layout(lines):
     while index < len(lines):
         line = lines[index]
         if index == 0 and len(lines) >= 2 and all(
-                isinstance(row, StyledRow) and len(row.spans) == 3 for row in lines[:2]):
+                isinstance(row, StyledRow) and len(row.spans) in (3, 5) for row in lines[:2]):
             rows = lines[:2]
         elif isinstance(line, StyledRow) and line.startswith(ROUND_CAPS[0]):
             rows = [line]
@@ -244,43 +266,48 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     summary, counts, error, next_refresh = None, None, None, 0
+    settings = {}
     red_senders, secondary_senders = set(), set()
     previous_frame = None
     previous_images = 0
+    archive = ArchiveCounter()
     fitter = fit.Fitter("email")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
     try:
         while True:
+            now = datetime.now().astimezone()
             if time.monotonic() >= next_refresh:
                 settings = inbox_settings()
                 senders = inbox_senders(settings)
                 red_senders = sender_selection(settings, "inbox_red_senders")
                 secondary_senders = sender_selection(settings, "inbox_secondary_senders")
                 try:
-                    summary, counts = fetch_inbox(senders, datetime.now().astimezone())
+                    summary, counts = fetch_inbox(senders, now)
                     error = None
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
             size = shutil.get_terminal_size()
-            lines = lines_for(summary, counts, error, size.columns, red_senders, secondary_senders)
+            archive_label = archive.label(settings, now)
+            lines = lines_for(summary, counts, error, size.columns, red_senders, secondary_senders, archive_label)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            frame = (size, summary, counts, error, red_senders, secondary_senders)
+            frame = (size, summary, counts, error, red_senders, secondary_senders, archive_label)
             if frame != previous_frame:
                 previous_images = draw_inbox(lines, size.lines, previous_images)
                 previous_frame = frame
             # Leave room for the shared renderer's bottom margin.
             padded, _ = padded_layout(lines)
-            unwrapped = lines_for(summary, counts, error, fit.UNWRAPPED, red_senders, secondary_senders)
+            unwrapped = lines_for(summary, counts, error, fit.UNWRAPPED, red_senders, secondary_senders, archive_label)
             fitter.update(unwrapped, padded,
                           minimum_top_rows=len(padded) + 1)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0
     finally:
+        archive.close()
         if not args.once:
             sys.stdout.write("\033[?25h\033[?1049l")
             sys.stdout.flush()

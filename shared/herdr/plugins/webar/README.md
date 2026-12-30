@@ -45,6 +45,15 @@ Add sender display names to the optional
 Put sender display names in `inbox_secondary_senders` to show them in a
 separate row below the other senders. Each row is sorted independently.
 
+The optional 🗄️ counter reads owner `Move` records for the configured
+mailbox's Archive folder. Set `inbox_archive_since_utc` to the UTC time when
+owner Move auditing was enabled. The provider uses existing Azure CLI sign-in,
+PowerShell 7, and ExchangeOnlineManagement with permission to read the audit
+log. If PowerShell or its module are kept outside the normal search paths, set
+`inbox_archive_powershell` to the executable and `inbox_archive_modules` to
+its module directory. The counter refreshes every five minutes and reflects
+records received by the audit log. It shows a dash when the count is unavailable.
+
 ## Automatic workspace following
 
 The plugin keeps one shared set of panes and moves them to whichever workspace
