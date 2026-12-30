@@ -69,8 +69,8 @@ def lines_for(counts, error):
         lines.append("! Inbox stale" if counts is not None else "! " + error)
     for name, count in (counts or {}).items():
         if count > 0:
-            badge = f"{count} ✉"
-            lines.append(ColoredLine(f"{badge} {name}", "0", badge, "1;37;41"))
+            badge = str(count)
+            lines.append(ColoredLine(f"{badge} {name}", "0", badge, "1;37;48;5;240"))
     return lines
 
 

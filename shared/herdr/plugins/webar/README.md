@@ -34,7 +34,7 @@ the intended existing account. Do not commit this user config.
 Set `"inbox_senders": {"Example Person": "person@example.com"}` in
 `settings.json` to open the E-mail pane above Meetings. It refreshes every
 minute and counts read and unread messages in Inbox. Only senders with mail
-appear, with their counts in red badges.
+appear, with their counts in gray badges.
 
 ## Automatic workspace following
 

@@ -25,7 +25,7 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"One": 2, "Two": 0})
         line, = inbox.lines_for(counts, None)
-        self.assertEqual(line, "2 ✉ One")
-        self.assertTrue(styled_line(line, 0, 36).startswith("\033[1;37;41m 2 ✉ \033[0m"))
+        self.assertEqual(line, "2 One")
+        self.assertTrue(styled_line(line, 0, 36).startswith("\033[1;37;48;5;240m 2 \033[0m"))
         self.assertEqual(inbox.lines_for(counts, "Inbox unavailable")[0], "! Inbox stale")
 
