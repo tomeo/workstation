@@ -174,14 +174,15 @@ Panes from earlier versions labelled `Pulse` are adopted and renamed to
 
 ## Open PRs
 
-The fourth pane, titled PRs and below Vartex Pulse, lists every open pull
-request ready for review (drafts excluded) in the `Vartex-AB` and
-`Wesports-Scandinavia-AB` GitHub organizations, one line each with no gaps:
-short repository name and PR number, short author and as much of the title as
-fits, such as `ar#568 ti Guard retir…`. Short names are listed in `REPO_SHORT`
+The PRs pane below Vartex Pulse shows a blue summary with 🔀 for open pull
+requests and 👀 for direct review requests for the signed-in GitHub user.
+Drafts are excluded. Each pull request in the `Vartex-AB` and
+`Wesports-Scandinavia-AB` organizations gets a repository and number badge,
+an author badge and as much of the title as fits. Short names are listed in `REPO_SHORT`
 and `AUTHOR_SHORT` in `pulls.py`; others fall back to the repository without its
 `wesports-` prefix and the first five characters of the author.
-PRs are grouped by repository, oldest first. With none open it shows
+Direct review requests appear first. Within each group, PRs are ordered by
+repository and then oldest first. With none open it shows
 `✓ No open PRs`.
 
 It asks GitHub's search API for the open PRs of both organizations through the existing

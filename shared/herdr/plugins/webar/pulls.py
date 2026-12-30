@@ -18,7 +18,8 @@ import textwrap
 import time
 
 import fit
-from panel import ColoredLine, clean, draw
+from badges import StyledRow, badge_color, padded_background, render_line, transition
+from panel import clean, draw
 
 ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
 REFRESH_SECONDS = 300
@@ -34,17 +35,20 @@ AUTHOR_SHORT = {
 }
 REPO_PREFIXES = ("wesports-",)
 AUTHOR_CHARS = 5
-FIELDS = ('.items[] | {repo: (.repository_url | split("/") | last), author: .user.login,'
-          ' title, draft, number, created: .created_at}')
+FIELDS = ('if .incomplete_results or (.total_count > 1000) then error("partial PR search") else '
+          '.items[] | {id, repo: (.repository_url | split("/") | last), author: .user.login,'
+          ' title, draft, number, created: .created_at} end')
+OPEN_BLUE = "28;103;153"
+REVIEW_BLUE = "17;70;115"
+AUTHOR_GRAY = "88;88;88"
+SUMMARY_IMAGE_ID = 41
 
 
 class FetchError(Exception):
     """Fixed, safe UI error without raw API diagnostics."""
 
 
-def fetch_pulls():
-    """Open PRs as dicts, ordered by repository and then oldest first."""
-    query = "is:pr is:open draft:false " + " ".join("org:" + org for org in ORGS)
+def search_pulls(query):
     try:
         response = subprocess.run(
             ["gh", "api", "-X", "GET", "search/issues", "--paginate", "-f", "q=" + query,
@@ -62,7 +66,18 @@ def fetch_pulls():
         raise
     except Exception:
         raise FetchError("GitHub unavailable") from None
-    return sorted(pulls, key=lambda p: (repo(p.get("repo")).lower(), str(p.get("created"))))
+    return pulls
+
+
+def fetch_pulls():
+    """Open PRs with direct review requests for the signed-in user first."""
+    query = "is:pr is:open draft:false " + " ".join("org:" + org for org in ORGS)
+    pulls = search_pulls(query)
+    review_ids = {p["id"] for p in search_pulls(query + " review-requested:@me")} if pulls else set()
+    for pull in pulls:
+        pull["needs_review"] = pull.get("id") in review_ids
+    return sorted(pulls, key=lambda p: (not p["needs_review"], repo(p.get("repo")).lower(),
+                                        str(p.get("created"))))
 
 
 def author(login):
@@ -93,6 +108,18 @@ def fitted(text, width):
     return text if len(text) <= width else text[:max(0, width - 1)].rstrip() + "…"
 
 
+def summary_row(pulls):
+    review_count = sum(bool(pull.get("needs_review")) for pull in pulls)
+    return StyledRow([(f" 🔀 {len(pulls)} ", badge_color(OPEN_BLUE)),
+                      transition(OPEN_BLUE, REVIEW_BLUE),
+                      (f" 👀 {review_count} ", badge_color(REVIEW_BLUE))])
+
+
+def capsule(label, background):
+    cap_color = f"38;2;{background}"
+    return [("\ue0b6", cap_color), (label, badge_color(background)), ("\ue0b4", cap_color)]
+
+
 def lines_for(pulls, error, width, titles_only=False):
     width = max(10, width - 2)
     lines = []
@@ -103,16 +130,37 @@ def lines_for(pulls, error, width, titles_only=False):
             lines.append("… Loading")
         return lines
     pulls = [pull for pull in pulls if not pull.get("draft")]
+    lines.append(summary_row(pulls))
     if not pulls:
         lines.append("✓ No open PRs")
     for pull in pulls:
         number = pull.get("number")
         tag = repo(pull.get("repo")) + (f"#{number}" if isinstance(number, int) else "")
-        head = f"{tag} {author(pull.get('author'))}"
-        # Only repository and author decide the column width; the title fills the rest.
-        text = head if titles_only else fitted(f"{head} {title(pull.get('title'))}", width)
-        lines.append(ColoredLine(text, "36"))
+        initials = author(pull.get("author"))
+        header_width = fit.cells(tag) + fit.cells(initials) + 5
+        if header_width > width:
+            lines.append(fitted(f"{tag} {initials}", width))
+            continue
+        repo_color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
+        spans = capsule(tag, repo_color) + [(" ", None)] + capsule(initials, AUTHOR_GRAY)
+        if not titles_only and width >= header_width + 2:
+            spans.append((" " + fitted(title(pull.get("title")), width - header_width - 1), None))
+        lines.append(StyledRow(spans))
     return lines
+
+
+def draw_pulls(lines, terminal_rows):
+    graphics = f"\033_Ga=d,d=I,i={SUMMARY_IMAGE_ID},q=2\033\\"
+    if len(lines) + 2 < terminal_rows:
+        for index, row in enumerate(lines):
+            if isinstance(row, StyledRow) and len(row.spans) == 3 and "🔀" in row:
+                (left, light), divider, (right, dark) = row.spans
+                graphics += padded_background([row], index + 1, SUMMARY_IMAGE_ID)
+                text = StyledRow([(" ", None), (left[1:], light), divider,
+                                  (right[:-1], dark), (" ", None)])
+                lines = [*lines[:index], "", text, "", *lines[index + 1:]]
+                break
+    draw(lines, render_line, graphics=graphics)
 
 
 def main():
@@ -121,26 +169,29 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     pulls, error, next_refresh = None, None, 0
+    previous_frame = None
     fitter = fit.Fitter("prs")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
     try:
         while True:
             if time.monotonic() >= next_refresh:
-                if not args.once:
-                    draw(lines_for(pulls, error, shutil.get_terminal_size().columns))
                 try:
                     pulls, error = fetch_pulls(), None
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(pulls, error, shutil.get_terminal_size().columns)
+            size = shutil.get_terminal_size()
+            lines = lines_for(pulls, error, size.columns)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            draw(lines)
+            frame = (size, pulls, error)
+            if frame != previous_frame:
+                draw_pulls(lines, size.lines)
+                previous_frame = frame
             if pulls is not None:
-                fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True), lines)
+                fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True), [*lines, "", ""])
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

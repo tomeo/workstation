@@ -1,7 +1,6 @@
 """Read-only mailbox totals, daily activity and selected sender counts."""
 
 import argparse
-import base64
 from datetime import datetime, timezone
 import json
 import os
@@ -11,19 +10,17 @@ import subprocess
 import sys
 import time
 import urllib.parse
-import zlib
 
 import fit
+from badges import StyledRow, badge_color, padded_background, render_line, transition
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
-                   read_json, styled_line)
+                   read_json)
 
 REFRESH_SECONDS = 60
 SUMMARY_PINK = "184;23;89"
 SUMMARY_DARK_PINK = "143;18;72"
 SENDER_GRAY = "88;88;88"
 SENDER_RED = "180;30;36"
-POWERLINE_TRIANGLE = "\ue0b0"
-POWERLINE_CHEVRON = "\ue0b1"
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
 FIRST_IMAGE_ID = 31
 
@@ -121,32 +118,6 @@ def fetch_inbox(senders, now):
         raise FetchError("Inbox unavailable") from None
 
 
-class StyledRow(str):
-    """One row of styled spans, with plain text for the fitter."""
-
-    def __new__(cls, spans):
-        row = super().__new__(cls, "".join(label for label, _ in spans))
-        row.spans = tuple(spans)
-        return row
-
-
-def render_line(line, index, width):
-    if isinstance(line, StyledRow):
-        return "".join(f"\033[{color}m{label}\033[0m" if color else label
-                       for label, color in line.spans)
-    return styled_line(line, index, width)
-
-
-def badge_color(background):
-    return f"1;38;2;255;255;255;48;2;{background}"
-
-
-def transition(left, right):
-    if right == left:
-        return POWERLINE_CHEVRON, f"38;2;255;180;185;48;2;{right}"
-    return POWERLINE_TRIANGLE, f"38;2;{left};48;2;{right}"
-
-
 def capped_row(spans, left_background, right_background, available):
     """Use the outside padding cells for the caps when space is tight."""
     spans = list(spans)
@@ -223,64 +194,6 @@ def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(
     if error:
         lines.append("! Inbox stale" if counts is not None else "! " + error)
     return lines + senders
-
-
-def padded_background(rows, position, image_id):
-    """Paint fractional-row padding and rounded edges around preserved terminal text."""
-    cell_width, cell_height, padding, radius = 16, 24, 8, 10
-    palettes, transitions = [], []
-    for row in rows:
-        colors, dividers = [], {}
-        for text, style in row.spans:
-            rgb = bytes(map(int, style.rsplit(";48;2;", 1)[-1].removeprefix("38;2;").split(";")))
-            if text in (POWERLINE_TRIANGLE, POWERLINE_CHEVRON):
-                foreground = bytes(map(int, style.split(";48;2;", 1)[0].removeprefix("38;2;").split(";")))
-                dividers[len(colors)] = foreground, text == POWERLINE_CHEVRON
-            colors.extend([rgb] * (fit.cells(text) or 1))
-        palettes.append(colors)
-        transitions.append(dividers)
-    columns = len(palettes[0])
-    width, height = columns * cell_width, (len(rows) + 2) * cell_height
-    top, bottom = cell_height - padding, height - cell_height + padding
-    pixels = bytearray()
-    for y in range(height):
-        if not top <= y < bottom:
-            pixels.extend(bytes(width * 4))
-            continue
-        row_index = min(len(rows) - 1, max(0, y // cell_height - 1))
-        colors, dividers = palettes[row_index], transitions[row_index]
-        # Each arrow covers its own text row and any adjoining vertical padding.
-        arrow_top = top if row_index == 0 else (row_index + 1) * cell_height
-        arrow_bottom = bottom if row_index == len(rows) - 1 else (row_index + 2) * cell_height
-        half = (arrow_bottom - arrow_top) / 2
-        tip = cell_width * (1 - abs(y + 0.5 - arrow_top - half) / half)
-        dy = max(0, radius - min(y - top, bottom - 1 - y))
-        text_row = cell_height <= y < height - cell_height
-        for x in range(width):
-            column, column_x = divmod(x, cell_width)
-            if column in dividers:
-                foreground, chevron = dividers[column]
-                offset = tip - column_x - 0.5
-                coverage = 1.3 - abs(offset) if chevron else offset + 0.5
-                coverage = max(0, min(1, coverage))
-                pixels.extend(round(bg + (fg - bg) * coverage)
-                              for fg, bg in zip(foreground, colors[column]))
-                pixels.append(255)
-                continue
-            edge = min(x, width - 1 - x)
-            if text_row and edge >= cell_width:
-                pixels.extend(b"\0\0\0\0")
-                continue
-            dx = max(0, radius - edge)
-            distance = (dx * dx + dy * dy) ** 0.5
-            alpha = round(255 * max(0, min(1, radius + 0.5 - distance)))
-            pixels.extend(colors[column] + bytes([alpha]))
-    payload = base64.b64encode(zlib.compress(pixels)).decode("ascii")
-    chunks = [payload[i:i + 4096] for i in range(0, len(payload), 4096)]
-    header = f"a=T,f=32,o=z,s={width},v={height},c={columns},r={len(rows) + 2},i={image_id},C=1,"
-    return f"\033[{position};1H" + "".join(
-        f"\033_G{header if i == 0 else ''}q=2,m={int(i + 1 < len(chunks))};{chunk}\033\\"
-        for i, chunk in enumerate(chunks))
 
 
 def padded_layout(lines):
