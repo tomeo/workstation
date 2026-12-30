@@ -9,6 +9,7 @@ import sys
 import time
 
 import boarding
+from cards import CARD_INSET, card_section
 import fit
 import inbox
 import panel
@@ -227,11 +228,13 @@ class Dashboard:
         prefix.extend(self.monitor_alerts(now, width, signed_out))
         if show_email:
             summary, counts = self.email.value or (None, None)
-            mail = inbox.lines_for(summary, counts, self.email.error, width,
+            mail_width = max(1, width - 2 * CARD_INSET)
+            mail = inbox.lines_for(summary, counts, self.email.error, mail_width,
                                    inbox.sender_selection(settings, "inbox_red_senders"),
                                    inbox.sender_selection(settings, "inbox_secondary_senders"),
                                    self.archive.label(settings, now))
             mail, blocks = inbox.padded_layout(mail or ["… Loading"])
+            mail, blocks = card_section(mail, blocks, width)
             sections.append(mail)
         sections.append(meeting_lines(self.meetings, now, width))
         sections.append(pulls.lines_for(self.pulls.value, self.pulls.error, width,
@@ -319,10 +322,9 @@ def main():
                 size = fit.content_size()
                 rows, blocks = dashboard.rows(now, size.columns, settings, show_email)
                 visible, offset, page = viewport(rows, max(1, size.lines - 1), offset, read_keys())
-                shown = [block.shifted(-offset) for block in blocks
-                         if offset < block.position and block.position + len(block.rows) + 1 <= offset + page]
+                shown = [clip for block in blocks if (clip := block.visible(offset, page)) is not None]
                 frame = (size, offset, [(str(row), getattr(row, "spans", None)) for row in visible],
-                         [(block.position, [item.spans for item in block.rows]) for block in shown])
+                         [block.frame_key for block in shown])
                 if frame != previous:
                     graphics = "".join(f"\033_Ga=d,d=I,i={inbox.FIRST_IMAGE_ID + i},q=2\033\\"
                                        for i in range(images))

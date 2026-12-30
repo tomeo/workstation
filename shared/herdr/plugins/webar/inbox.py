@@ -246,13 +246,25 @@ class BadgeBlock:
     rows: tuple
     top_padding: int = BADGE_PADDING
     bottom_padding: int = BADGE_PADDING
+    column: int = 0
+
+    @property
+    def frame_key(self):
+        return (self.position, self.column, self.top_padding, self.bottom_padding,
+                tuple(row.spans for row in self.rows))
+
+    def visible(self, offset, height):
+        if offset < self.position and self.position + len(self.rows) + 1 <= offset + height:
+            return self.shifted(-offset)
+        return None
 
     def shifted(self, offset):
         return replace(self, position=self.position + offset)
 
     def render(self, image_id):
         return padded_background(self.rows, self.position, image_id,
-                                 top_padding=self.top_padding, bottom_padding=self.bottom_padding)
+                                 top_padding=self.top_padding, bottom_padding=self.bottom_padding,
+                                 column=self.column)
 
 
 def graphic_text(row):

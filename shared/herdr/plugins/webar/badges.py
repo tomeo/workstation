@@ -74,12 +74,14 @@ def badge_cells(spans):
 
 
 BADGE_PADDING = 8
+CELL_WIDTH = 16
+CELL_HEIGHT = 24
 
 
 def padded_background(rows, position, image_id, *, top_padding=BADGE_PADDING,
-                      bottom_padding=BADGE_PADDING):
+                      bottom_padding=BADGE_PADDING, column=0):
     """Paint fractional-row padding and rounded edges around preserved terminal text."""
-    cell_width, cell_height, radius = 16, 24, 10
+    cell_width, cell_height, radius = CELL_WIDTH, CELL_HEIGHT, 10
     palettes, transitions = [], []
     for row in rows:
         colors, dividers = [], {}
@@ -110,14 +112,14 @@ def padded_background(rows, position, image_id, *, top_padding=BADGE_PADDING,
         dy = max(0, radius - min(y - top, bottom - 1 - y))
         text_row = cell_height <= y < height - cell_height
         for x in range(width):
-            column, column_x = divmod(x, cell_width)
-            if column in dividers:
-                foreground, chevron = dividers[column]
+            cell, column_x = divmod(x, cell_width)
+            if cell in dividers:
+                foreground, chevron = dividers[cell]
                 offset = tip - column_x - 0.5
                 coverage = 1.3 - abs(offset) if chevron else offset + 0.5
                 coverage = max(0, min(1, coverage))
                 pixels.extend(round(bg + (fg - bg) * coverage)
-                              for fg, bg in zip(foreground, colors[column]))
+                              for fg, bg in zip(foreground, colors[cell]))
                 pixels.append(255)
                 continue
             edge = min(x, width - 1 - x)
@@ -127,11 +129,17 @@ def padded_background(rows, position, image_id, *, top_padding=BADGE_PADDING,
             dx = max(0, radius - edge)
             distance = (dx * dx + dy * dy) ** 0.5
             alpha = round(255 * max(0, min(1, radius + 0.5 - distance)))
-            pixels.extend(colors[column] + bytes([alpha]))
+            pixels.extend(colors[cell] + bytes([alpha]))
+    return draw_rgba(pixels, columns, len(rows) + 2, position, image_id, column=column)
+
+
+def draw_rgba(pixels, columns, rows, position, image_id, *, column=0, layer=0):
+    """Place cell-aligned RGBA pixels relative to the pane's left padding."""
     payload = base64.b64encode(zlib.compress(pixels)).decode("ascii")
     chunks = [payload[i:i + 4096] for i in range(0, len(payload), 4096)]
-    header = f"a=T,f=32,o=z,s={width},v={height},c={columns},r={len(rows) + 2},i={image_id},C=1,"
-    return f"\033[{position};{fit.LEFT_PADDING + 1}H" + "".join(
+    width, height = columns * CELL_WIDTH, rows * CELL_HEIGHT
+    header = f"a=T,f=32,o=z,s={width},v={height},c={columns},r={rows},i={image_id},C=1,z={layer},"
+    return f"\033[{position};{fit.LEFT_PADDING + column + 1}H" + "".join(
         f"\033_G{header if i == 0 else ''}q=2,m={int(i + 1 < len(chunks))};{chunk}\033\\"
         for i, chunk in enumerate(chunks))
 

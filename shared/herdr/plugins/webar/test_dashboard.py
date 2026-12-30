@@ -1,5 +1,7 @@
 """Offline rendering and navigation checks for the combined webar pane."""
 
+import base64
+import zlib
 from datetime import date, datetime, timezone
 import unittest
 from unittest.mock import patch
@@ -127,6 +129,32 @@ class DashboardTests(unittest.TestCase):
         rows, _ = view.rows(datetime.now(timezone.utc), 34, {}, False)
         self.assertIn("Site Watch unavailable", "\n".join(rows))
         self.assertNotIn("Arena sign-in needed", "\n".join(rows))
+
+    def test_email_card_covers_totals_and_initials_and_keeps_alerts_outside(self):
+        view = dashboard.Dashboard()
+        view.email.value = ((3, 0, 1, 0), {"First Person": 3})
+        view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
+        rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
+        surface, totals = blocks
+        self.assertEqual(surface.position, 2)
+        self.assertEqual(totals.column, 1)
+        self.assertIn("Arena sign-in needed", rows[0])
+        self.assertTrue(any("3 FP" in line for line in rows[1:surface.height + 1]))
+        self.assertTrue(all("PRs" not in line for line in rows[1:surface.height + 1]))
+        self.assertTrue(totals.render(32).startswith("\033[2;3H"))
+
+    def test_round_card_clips_when_scrolling_and_keeps_rounded_corners(self):
+        surface = dashboard.card_section(["", "Example", ""], [], 20)[1][0]
+        full = surface.render(31)
+        self.assertIn("z=-1073741825", full)
+        payload = full.split(";", 2)[2].split("\033\\", 1)[0]
+        rgba = zlib.decompress(base64.b64decode(payload))
+        stride = 20 * 16 * 4
+        self.assertEqual(rgba[4 * stride + 3], 0)
+        self.assertEqual(rgba[4 * stride + stride // 2 + 3], 255)
+        self.assertEqual(rgba[24 * stride:24 * stride + 4], bytes((60, 60, 60, 255)))
+        visible = surface.visible(1, 1)
+        self.assertEqual((visible.position, visible.first_row, visible.visible_rows), (1, 1, 1))
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]
