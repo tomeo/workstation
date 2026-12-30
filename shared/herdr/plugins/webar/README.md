@@ -32,13 +32,14 @@ directory. Add `settings.json` there with `{"account":"name@example.com"}` for
 the intended existing account. Do not commit this user config.
 
 Set `"inbox_senders": {"Example Person": "person@example.com"}` in
-`settings.json` to show a per-sender message count above the meetings. The
-counts include read and unread messages in Inbox and refresh with the calendar.
+`settings.json` to open the E-mail pane above Meetings. It refreshes every
+minute and counts read and unread messages in Inbox. Only senders with mail
+appear, with their counts in red badges.
 
 ## Automatic workspace following
 
-The plugin keeps one shared Meetings/Site Watch/Vartex Pulse/PRs/Projects/On/Offboarding set and moves the live panes to
-whichever workspace/tab becomes active. Existing and newly created workspaces
+The plugin keeps one shared set of panes and moves them to whichever workspace
+or tab becomes active. Existing and newly created workspaces
 are covered on focus. This avoids starting duplicate fetchers for every tab.
 Focus hooks are short-lived and serialized with a platform file lock. A registry
 under `HERDR_PLUGIN_STATE_DIR` stores terminal IDs only, scoped to the session.
@@ -57,11 +58,11 @@ the declared provider command with plugin environment restored; shells with any
 running child process are left alone. All work terminals and their processes
 remain running, and moves never request keyboard focus.
 
-The panels stay in a right column, Meetings at the top. Each panel is only as
+The panels stay in a right column, with E-mail above Meetings when configured. Each panel is only as
 tall as its lines need, and panels with more lines than fit share the rest of the
 column evenly; when everything fits, Projects takes what is left.
 Herdr keeps a split at 10% or more, so a nearly empty panel can end up a row or two
-taller than needed. Meetings divides the column, so manual height changes are undone
+taller than needed. The top panel divides the column, so manual height changes are undone
 too. The column is only as
 wide as the longest line of any panel needs (plus Herdr's pane frame), at least
 16 and at most 48 columns or 40% of the tab; longer lines wrap or are cut. Each

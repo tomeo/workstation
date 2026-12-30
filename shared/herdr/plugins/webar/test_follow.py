@@ -81,6 +81,15 @@ class FollowTests(unittest.TestCase):
         self.assertEqual([c[c.index("--direction")+1] for c in resizes][1:],["up","up","up","up"])
         self.assertEqual([round(float(c[c.index("--amount")+1]),3) for c in resizes][1:],[0.333,0.3,0.25,0.167])
 
+    def test_configured_email_is_inserted_above_meetings_on_existing_layout(self):
+        api = FakeHerdr()
+        api.focus = "w1:t1"
+        self.assertEqual(follow.reconcile(api, {}, show_email=True), "ready")
+        opening = next(c for c in api.calls if c[:3] == ("plugin", "pane", "open"))
+        self.assertEqual(opening[opening.index("--entrypoint") + 1], "email")
+        self.assertEqual(opening[opening.index("--target-pane") + 1], "w1:p2")
+        self.assertTrue(any(c[:2] == ("pane", "swap") and c[-1] == "w1:p2" for c in api.calls))
+
     def test_moved_panels_get_even_ratios(self):
         api,state=FakeHerdr(),{}
         follow.reconcile(api,state)

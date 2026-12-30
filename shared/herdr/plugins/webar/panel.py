@@ -152,60 +152,6 @@ def fetch_events(now):
         raise FetchError("Calendar unavailable") from None
 
 
-def inbox_senders():
-    directory = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
-    if not directory:
-        return {}
-    try:
-        settings = json.loads((Path(directory) / "settings.json").read_text(encoding="utf-8"))
-        senders = settings.get("inbox_senders", {})
-        return {clean(name): address.strip().casefold() for name, address in senders.items()}
-    except (OSError, ValueError, AttributeError):
-        return {}
-
-
-def fetch_inbox_counts(senders):
-    deadline = time.monotonic() + 20
-    try:
-        credentials = subprocess.run(
-            [shutil.which("wsg") or "wsg", "graph", "token", "--scopes", "Mail.ReadWrite"],
-            capture_output=True, text=True, timeout=8, stdin=subprocess.DEVNULL,
-        )
-        token = credentials.stdout.strip()
-        if credentials.returncode or not token:
-            raise FetchError("Inbox sign-in required")
-        profile = read_json(GRAPH + "/me?$select=mail,userPrincipalName", token, deadline)
-        if configured_account() not in {str(profile.get(key) or "").lower()
-                                        for key in ("mail", "userPrincipalName")}:
-            raise FetchError("Wrong inbox account")
-        counts = dict.fromkeys(senders.values(), 0)
-        filters = ["from/emailAddress/address eq '" + address.replace("'", "''") + "'"
-                   for address in counts]
-        query = urllib.parse.urlencode({"$select": "from", "$filter": " or ".join(filters), "$top": 200})
-        url = GRAPH + "/me/mailFolders/inbox/messages?" + query
-        for _ in range(25):
-            page = read_json(url, token, deadline)
-            for message in page["value"]:
-                address = (message.get("from") or {}).get("emailAddress", {}).get("address", "").casefold()
-                if address in counts:
-                    counts[address] += 1
-            url = page.get("@odata.nextLink")
-            if not url:
-                return {name: counts[address] for name, address in senders.items()}
-        raise FetchError("Inbox count incomplete")
-    except FetchError:
-        raise
-    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
-        raise FetchError("Inbox unavailable") from None
-
-
-def inbox_lines(counts, error):
-    if counts is None and not error:
-        return []
-    heading = "Inbox" if not error else ("! Inbox stale" if counts is not None else "! " + error)
-    return [heading, *(f"{name} {count}" for name, count in (counts or {}).items()), ""]
-
-
 def countdown(meetings, now, width):
     """A bar counting down to the next meeting, hidden while one is ongoing."""
     if any(start <= now < end for start, end, _ in meetings):
@@ -296,7 +242,6 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     events, updated, error, fetched_date = [], None, None, None
-    counts, inbox_error = None, None
     next_refresh = 0
     fitter = fit.Fitter("today")
     if not args.once:
@@ -310,32 +255,22 @@ def main():
                 fetched_date = now.date()
             if time.monotonic() >= next_refresh:
                 if not args.once:
-                    draw(inbox_lines(counts, inbox_error) + lines_for(
-                        events, now, updated, error, shutil.get_terminal_size().columns, loading=True))
+                    draw(lines_for(events, now, updated, error,
+                                   shutil.get_terminal_size().columns, loading=True))
                 try:
                     events = fetch_events(now)
                     updated, error = datetime.now().astimezone(), None
                 except FetchError as failure:
                     error = str(failure)
-                senders = inbox_senders()
-                if senders:
-                    try:
-                        counts, inbox_error = fetch_inbox_counts(senders), None
-                    except FetchError as failure:
-                        inbox_error = str(failure)
-                else:
-                    counts, inbox_error = None, None
                 next_refresh = time.monotonic() + REFRESH_SECONDS
             now = datetime.now().astimezone()
-            inbox = inbox_lines(counts, inbox_error)
-            lines = inbox + lines_for(events, now, updated, error, shutil.get_terminal_size().columns)
+            lines = lines_for(events, now, updated, error, shutil.get_terminal_size().columns)
             if args.once:
                 print("\n".join(lines))
-                return 1 if error or inbox_error else 0
+                return 1 if error else 0
             draw(lines)
-            if updated is not None or inbox:
-                fitter.update(inbox + lines_for(events, now, updated, error, fit.UNWRAPPED), lines,
-                              minimum_top_rows=len(inbox) + 1 if inbox else 0)
+            if updated is not None:
+                fitter.update(lines_for(events, now, updated, error, fit.UNWRAPPED), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

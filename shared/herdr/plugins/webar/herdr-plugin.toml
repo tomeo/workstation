@@ -1,9 +1,15 @@
 id = "tomeo.webar"
 name = "webar"
-version = "0.8.0"
+version = "0.9.0"
 min_herdr_version = "0.7.0"
-description = "Compact Outlook meetings, Site Watch URL, Vartex Pulse, open PR, active project and on/offboarding panels"
+description = "Compact Inbox counts, Outlook meetings, Site Watch, Vartex Pulse, open PR, active project and on/offboarding panels"
 platforms = ["macos", "windows"]
+
+[[panes]]
+id = "email"
+title = "E-mail"
+placement = "split"
+command = ["python", "inbox.py"]
 
 [[panes]]
 id = "today"

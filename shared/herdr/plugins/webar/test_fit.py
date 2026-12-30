@@ -85,7 +85,7 @@ class FitTests(unittest.TestCase):
 
 
 def column_snapshot(heights, ratios):
-    labels = list(fit.LABELS.values())[:len(heights)]
+    labels = [label for key, label in fit.LABELS.items() if key != "email"][:len(heights)]
     panes, y = [], 0
     for index, height in enumerate(heights):
         panes.append({"pane_id": f"p{index}", "rect": {"x": 135, "y": y, "width": 28, "height": height}})

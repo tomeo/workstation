@@ -16,10 +16,10 @@ import time
 import tomllib
 
 import fit
+from inbox import inbox_senders
 
 PLUGIN_ID = "tomeo.webar"
-PANES = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs", "projects": "Projects",
-         "boarding": "On/Offboarding"}
+PANES = fit.LABELS
 ROOT = Path(__file__).resolve().parent
 # Labels used by earlier versions; such panes are adopted and given the new label.
 LEGACY = {"pulse": "Pulse"}
@@ -89,7 +89,7 @@ def select_anchor(snapshot, target, owned, wanted=None):
     return anchor["pane_id"], ratio
 
 
-def reconcile(api, state, save=lambda: None, wanted=None):
+def reconcile(api, state, save=lambda: None, wanted=None, *, show_email=False):
     """Re-read state after each move and follow the latest focus, never old events."""
     for _ in range(6):
         snapshot = api.snapshot()
@@ -97,13 +97,14 @@ def reconcile(api, state, save=lambda: None, wanted=None):
         if not target:
             return "no-focus"
         panes = locate(snapshot, state, api.root)
+        order = [key for key in PANES if key != "email" or show_email or key in panes]
         for key, pane in panes.items():
             state[key] = pane["terminal_id"]
             if key in LEGACY and pane.get("label") == LEGACY[key]:
                 api.call("pane", "rename", pane["pane_id"], PANES[key])
                 pane["label"] = PANES[key]
         save()
-        if all(key in panes and panes[key]["tab_id"] == target for key in PANES):
+        if all(key in panes and panes[key]["tab_id"] == target for key in order):
             return "ready"
         source_tabs = {pane["tab_id"] for pane in panes.values()}
         if any(v.get("zoomed") for v in snapshot["layouts"] if v["tab_id"] in source_tabs | {target}):
@@ -112,7 +113,6 @@ def reconcile(api, state, save=lambda: None, wanted=None):
         if anchor is None:
             return "no-anchor"
         anchor_id, ratio = anchor
-        order = list(PANES)
         for index, key in enumerate(order):
             existing = panes.get(key)
             if existing and existing["tab_id"] == target:
@@ -283,7 +283,7 @@ def main():
             temporary.replace(path)
         if os.environ.get("HERDR_PLUGIN_EVENT") == "startup":
             resume_restored_panels(api, state)
-        result = reconcile(api, state, save, fit.wanted(args.session))
+        result = reconcile(api, state, save, fit.wanted(args.session), show_email=bool(inbox_senders()))
     print(result)
 
 
