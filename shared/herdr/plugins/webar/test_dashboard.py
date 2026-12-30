@@ -9,7 +9,7 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
-from cards import RoundedCard
+from cards import CARD_BACKGROUND, TITLE_BACKGROUND, RoundedCard, TitleIcons
 
 
 class DashboardTests(unittest.TestCase):
@@ -91,7 +91,8 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("42 healthy", "\n".join(restored))
         self.assertNotIn("Arena sign-in needed", "\n".join(restored))
         self.assertEqual(blocks[0].position, restored_blocks[0].position + 1)
-        self.assertEqual(rows[1:3], ["", restored[1]])
+        self.assertEqual(rows[1], restored[0])
+        self.assertIn("E-mail", rows[1])
 
     def test_healthy_monitors_and_empty_meetings_are_hidden(self):
         view = dashboard.Dashboard()
@@ -115,7 +116,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("⚠ Vartex Pulse", rows[2])
         self.assertIn("Orders", rows[3])
         self.assertNotIn("42", "\n".join(rows[:blocks[0].position]))
-        self.assertEqual(rows[blocks[0].position - 1], "")
+        self.assertIn("E-mail", rows[blocks[0].position - 1])
 
     def test_arena_cli_only_reports_sign_in_for_authentication_exit(self):
         with patch.object(dashboard.pulse.subprocess, "run") as run:
@@ -142,11 +143,44 @@ class DashboardTests(unittest.TestCase):
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
         surface, totals = blocks[:2]
         self.assertEqual(surface.position, 2)
-        self.assertEqual(totals.column, 1)
+        self.assertIsInstance(totals, TitleIcons)
+        self.assertEqual(totals.column, 0)
         self.assertIn("Arena sign-in needed", rows[0])
         self.assertTrue(any("3 FP" in line for line in rows[1:surface.height + 1]))
         self.assertTrue(all("PRs" not in line for line in rows[1:surface.height + 1]))
-        self.assertTrue(totals.render(32).startswith("\033[2;3H"))
+        self.assertTrue(totals.render(32).startswith("\033[2;2H"))
+
+    def test_mail_title_contains_all_five_counts_and_falls_back_for_wide_numbers(self):
+        view = dashboard.Dashboard()
+        view.email.value = ((42, 3, 11, 5), {"First Person": 3})
+        now = datetime.now(timezone.utc)
+        with patch.object(view.archive, "label", return_value="8"):
+            rows, blocks = view.rows(now, 34, {}, True, cell_size=(16, 34))
+        primary = rows[0]
+        for label in ("✉️42", "🚧3", "⬇️11", "⬆️5", "✅8"):
+            self.assertIn(label, primary)
+        self.assertLessEqual(fit.cells(primary), 34)
+        self.assertEqual(sum("🚧" in row for row in rows), 1)
+        self.assertEqual(blocks[1].title.cell_size, (16, 34))
+
+        view.email.value = ((12345, 2345, 1111, 5123), {})
+        with patch.object(view.archive, "label", return_value="6789"):
+            narrow, _ = view.rows(now, 24, {}, True)
+        self.assertEqual(narrow[0].strip(), "E-mail")
+        for value in ("12345", "2345", "1111", "5123", "6789"):
+            self.assertIn(value, "\n".join(narrow[1:]))
+
+    def test_card_title_fills_rounded_header_in_two_colors(self):
+        title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])
+        block = dashboard.card_section(["Example"], [], 20, title=title)[1][0]
+        pixels = zlib.decompress(base64.b64decode(block.render(31).split(";", 2)[2].split("\033\\", 1)[0]))
+        stride = 20 * 16 * 4
+        self.assertEqual(pixels[4 * stride + 3], 0)
+        left = 16 * stride + 24 * 4
+        right = 17 * stride - 24 * 4
+        self.assertEqual(pixels[left:left + 4], bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(pixels[right:right + 4], bytes((36, 98, 133, 255)))
+        self.assertEqual(pixels[24 * stride:24 * stride + 4], bytes((*CARD_BACKGROUND, 255)))
 
     def test_round_card_clips_when_scrolling_and_keeps_rounded_corners(self):
         surface = dashboard.card_section(["", "Example", ""], [], 20)[1][0]
@@ -170,6 +204,10 @@ class DashboardTests(unittest.TestCase):
         view.projects.value = ([], [("WSG", [("Arena", False)]), ("VTX", [("Libellus", False)])])
         view.boarding.value = [("on", date(2027, 1, 4), "Alex"), ("off", date(2027, 1, 8), "Sam")]
         rows, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, False)
+        headers = [row.strip() for row in rows]
+        self.assertIn("PRs  2", headers)
+        self.assertIn("Projects  2", headers)
+        self.assertIn("On/Offboarding  ↗ 1  ↘ 1", headers)
         self.assertEqual(len(blocks), 9)
         for index in (0, 3, 6):
             outside, first, second = blocks[index:index + 3]

@@ -2,8 +2,10 @@
 
 from dataclasses import dataclass, replace
 
+import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, capsule, draw_rgba
 from panel import ColoredLine
+from tabler_icons import paint_email_icons
 
 CARD_BACKGROUND = (70, 97, 106)  # Cool grey-blue for the workstation's Solarized theme.
 # Kitty draws negative layers below glyphs, and this range also sits behind
@@ -11,6 +13,86 @@ CARD_BACKGROUND = (70, 97, 106)  # Cool grey-blue for the workstation's Solarize
 BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
 INNER_BACKGROUND = (52, 73, 82)
+TITLE_BACKGROUND = (37, 61, 70)
+
+
+@dataclass(frozen=True)
+class CardTitle:
+    parts: tuple
+    icons: bool = False
+    cell_size: tuple | None = None
+
+    def row(self, *, colors=False):
+        spans = []
+        for index, (label, color) in enumerate(self.parts):
+            if index:
+                spans.append((" ", None))
+            style = "1;37" if index == 0 else "37"
+            if colors:
+                style += ";48;2;" + ";".join(map(str, color))
+            spans.append((label, style))
+        return StyledRow(spans)
+
+    def paint(self, pixels, width):
+        bands = []
+        boundary = 0
+        for index, (label, color) in enumerate(self.parts):
+            if index:
+                bands.append((boundary, color))
+                boundary += CELL_WIDTH
+            boundary += fit.cells(label) * CELL_WIDTH
+        for y in range(CELL_HEIGHT):
+            current = bytes(self.parts[0][1])
+            start = 0
+            tip = round(CELL_WIDTH * (1 - abs((y + 0.5) / (CELL_HEIGHT / 2) - 1)))
+            for boundary, next_color in bands:
+                end = boundary + tip
+                for x in range(start, end):
+                    offset = (y * width + x) * 4
+                    pixels[offset:offset + 3] = current
+                start, current = end, bytes(next_color)
+            for x in range(start, width):
+                offset = (y * width + x) * 4
+                pixels[offset:offset + 3] = current
+
+
+def card_title(title, width, parts=(), *, icons=False, cell_size=None):
+    """Build a full-width header, shortening only the gap before metadata."""
+    title = " " + title[:max(0, width - 1)]
+    if parts:
+        for space in (" ", ""):
+            segments = ((title, TITLE_BACKGROUND), *((space + label, color) for label, color in parts))
+            header = CardTitle(segments, icons, cell_size)
+            if fit.cells(header.row()) <= width:
+                return header
+    return CardTitle(((title, TITLE_BACKGROUND),))
+
+
+@dataclass(frozen=True)
+class TitleIcons:
+    position: int
+    width: int
+    title: CardTitle
+    column: int = 0
+
+    @property
+    def frame_key(self):
+        return self
+
+    def shifted(self, offset):
+        return replace(self, position=self.position + offset)
+
+    def visible(self, offset, height):
+        if offset < self.position <= offset + height:
+            return self.shifted(-offset)
+        return None
+
+    def render(self, image_id):
+        pixel_width = self.width * CELL_WIDTH
+        pixels = bytearray(pixel_width * CELL_HEIGHT * 4)
+        paint_email_icons(pixels, pixel_width, (self.title.row(colors=True),),
+                          CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
+        return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column)
 
 
 @dataclass(frozen=True)
@@ -26,6 +108,7 @@ class RoundedCard:
     layer: int = BEHIND_CELL_BACKGROUNDS
     first_row: int = 0
     visible_rows: int = 0
+    title: CardTitle | None = None
 
     @property
     def frame_key(self):
@@ -46,7 +129,7 @@ class RoundedCard:
         width = self.width * CELL_WIDTH
         height = self.height * CELL_HEIGHT
         top, bottom = self.top, height - self.bottom
-        radius = self.radius
+        radius = min(self.radius, (bottom - top) // 2)
         rows = self.visible_rows or self.height
         pixels = bytearray()
         rgb = bytes(self.color)
@@ -68,17 +151,19 @@ class RoundedCard:
             pixels.extend(opaque * (width - 2 * radius))
             for x in range(radius - 1, -1, -1):
                 pixels.extend(edge[x * 4:(x + 1) * 4])
+        if self.title and self.first_row == 0:
+            self.title.paint(pixels, width)
         return draw_rgba(pixels, self.width, rows, self.position, image_id,
                          column=self.column, layer=self.layer)
 
 
-def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False):
+def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None):
     """Wrap native text and optional child graphics in a rounded card."""
-    if not rows or width < 4:
+    if width < 4 or (not rows and not title):
         return rows, blocks
-    top = int(bool(rows[0]))
-    bottom = int(bool(rows[-1]))
-    body = [""] * top
+    top = int(bool(title or (rows and rows[0])))
+    bottom = int(bool(rows and rows[-1]))
+    body = [title.row()] if title else [""] * top
     for row in rows:
         if not row:
             body.append("")
@@ -99,12 +184,15 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False):
         surface = RoundedCard(1, width, len(body), color, top=15, bottom=15, radius=10)
     else:
         nested = any(isinstance(block, RoundedCard) for block in blocks)
-        surface = RoundedCard(1, width, len(body), color, layer=BEHIND_CELL_BACKGROUNDS - int(nested))
+        surface = RoundedCard(1, width, len(body), color,
+                              layer=BEHIND_CELL_BACKGROUNDS - int(nested), title=title)
     children = [replace(block.shifted(top), column=block.column + CARD_INSET) for block in blocks]
+    if title and title.icons:
+        children.append(TitleIcons(1, width, title))
     return body, [surface, *children]
 
 
-def card_stack(groups, width):
+def card_stack(groups, width, *, title=None):
     """Compose a common surface and one smaller rounded card per group."""
     rows, blocks = [], []
     for group in groups:
@@ -119,4 +207,4 @@ def card_stack(groups, width):
         offset = len(rows) - int(shared_gap)
         rows.extend(body[int(shared_gap):])
         blocks.extend(block.shifted(offset) for block in surfaces)
-    return card_section(rows, blocks, width)
+    return card_section(rows, blocks, width, title=title)

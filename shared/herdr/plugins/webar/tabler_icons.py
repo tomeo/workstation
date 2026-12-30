@@ -83,7 +83,8 @@ def resize_mask(name, width, height):
     return bytes(pixels)
 
 
-def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height, *, cell_size=None):
+def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height, *, cell_size=None,
+                      first_row=1):
     """Cover fallback glyphs with SVG-derived icons, leaving their numbers as text."""
     for index, row in enumerate(rows):
         column = 0
@@ -105,6 +106,6 @@ def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height, *, cel
                                  if top <= y < top + icon_height and left <= x < left + icon_width else 0)
                         rgb = [(bg * (255 - alpha) + fg * alpha + 127) // 255
                                for bg, fg in zip(background, foreground)]
-                        offset = (((index + 1) * cell_height + y) * pixel_width + start + x) * 4
+                        offset = (((index + first_row) * cell_height + y) * pixel_width + start + x) * 4
                         pixels[offset:offset + 4] = bytes((*rgb, 255))
             column += fit.cells(label) or 1

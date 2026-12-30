@@ -90,7 +90,9 @@ existing column width setting still applies. The consolidated PR list omits
 the summary counters. In the dashboard, the email section uses a reusable
 rounded grey card behind its text and badges. PRs, Projects, and On/Offboarding
 use a shared outer card per section and an inset card per PR, project group,
-or person. On/Offboarding shows the date and calendar days until the event,
+or person. A full-width Powerline title shows email metrics, open PRs, total
+projects, and separate onboarding and offboarding counts. On/Offboarding
+shows the date and calendar days until the event,
 or how many days ago it occurred. Set `"dashboard": false` and
 invoke the `ensure` action to return to the individual panes.
 

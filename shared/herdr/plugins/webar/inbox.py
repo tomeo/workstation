@@ -285,18 +285,25 @@ def is_initial_row(row):
     return isinstance(row, StyledRow) and row.startswith(ROUND_CAPS[0])
 
 
-def padded_layout(lines, *, cell_size=None):
+def padded_layout(lines, *, cell_size=None, below_title=False):
     """Give the two gaps the same visible size while keeping the native text rows."""
     summary = lines[:2]
-    if len(summary) != 2 or not all(isinstance(row, StyledRow) and len(row.spans) in (3, 5)
-                                   and not is_initial_row(row) for row in summary):
+    has_summary = len(summary) == 2 and all(
+        isinstance(row, StyledRow) and len(row.spans) in (3, 5) and not is_initial_row(row)
+        for row in summary
+    )
+    if has_summary:
+        tail = lines[2:]
+        if tail and tail[0] == "":
+            tail = tail[1:]
+        display = ["", *map(graphic_text, summary), "", *tail]
+        blocks = [BadgeBlock(1, tuple(summary), mail_icons=True, cell_size=cell_size)]
+        first_gap = 5
+    elif below_title:
+        display, blocks, first_gap = list(lines), [], 1
+    else:
         return lines, []
-    tail = lines[2:]
-    if tail and tail[0] == "":
-        tail = tail[1:]
-    display = ["", *map(graphic_text, summary), "", *tail]
-    blocks = [BadgeBlock(1, tuple(summary), mail_icons=True, cell_size=cell_size)]
-    for gap in range(5, len(display) - 1):
+    for gap in range(first_gap, len(display) - 1):
         if display[gap] == "" and is_initial_row(display[gap - 1]) and is_initial_row(display[gap + 1]):
             # The pink totals occupy one third of their following blank row.
             # Share the same reduction between the two edges of the sender gap.

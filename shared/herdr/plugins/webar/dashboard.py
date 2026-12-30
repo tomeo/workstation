@@ -8,7 +8,7 @@ import sys
 import time
 
 import boarding
-from cards import CARD_INSET, card_section, card_stack
+from cards import CARD_INSET, RoundedCard, card_section, card_stack, card_title
 import fit
 import inbox
 import panel
@@ -173,6 +173,24 @@ def pr_groups(source, width):
     return notices + [pulls.dashboard_rows(pull, width) for pull in active]
 
 
+def mail_title(summary, archived, width, cell_size):
+    parts = []
+    if summary is not None:
+        opened, progress, received, sent = summary
+        parts = [(f"✉️{opened}", inbox.SUMMARY_PINK),
+                 (f"🚧{progress if progress is not None else '—'}", inbox.SUMMARY_DARK_PINK),
+                 (f"⬇️{received}", inbox.SUMMARY_PINK), (f"⬆️{sent}", inbox.SUMMARY_DARK_PINK),
+                 (f"✅{archived or '—'}", inbox.ARCHIVE_PINK)]
+    colors = [(label, tuple(map(int, color.split(";")))) for label, color in parts]
+    return card_title("E-mail", width, colors, icons=True, cell_size=cell_size)
+
+
+def project_total(data):
+    active, categories = data
+    groups = projects.grouped(categories)
+    return sum(len(entries) for _, entries in groups) if groups else len(active)
+
+
 class Dashboard:
     def __init__(self):
         seen = site_watch.FirstSeen()
@@ -241,22 +259,35 @@ class Dashboard:
         prefix.extend(self.monitor_alerts(now, width, signed_out))
         if show_email:
             summary, counts = self.email.value or (None, None)
+            archived = self.archive.label(settings, now)
+            title = mail_title(summary, archived, width, cell_size)
             mail_width = max(1, width - 2 * CARD_INSET)
-            mail = inbox.lines_for(summary, counts, self.email.error, mail_width,
+            mail = inbox.lines_for(None if title.icons else summary, counts, self.email.error, mail_width,
                                    inbox.sender_selection(settings, "inbox_red_senders"),
-                                   inbox.sender_selection(settings, "inbox_secondary_senders"),
-                                   self.archive.label(settings, now))
-            mail, blocks = inbox.padded_layout(mail or ["… Loading"], cell_size=cell_size)
-            mail, blocks = card_section(mail, blocks, width)
-            sections.append((mail, blocks))
+                                   inbox.sender_selection(settings, "inbox_secondary_senders"), archived)
+            if summary is None and not mail:
+                mail = ["… Loading"]
+            mail, blocks = inbox.padded_layout(mail, cell_size=cell_size, below_title=title.icons)
+            sections.append(card_section(mail, blocks, width, title=title))
         sections.append((meeting_lines(self.meetings, now, width), []))
         nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
-        sections.append(card_stack(pr_groups(self.pulls, nested_width), width))
-        sections.append(card_stack(project_groups(self.projects.value, self.projects.error, nested_width), width))
-        sections.append(card_stack(boarding_groups(self.boarding.value, self.boarding.error, nested_width, now.date()), width))
+        pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), (36, 98, 133))] if self.pulls.value is not None else []
+        sections.append(card_stack(pr_groups(self.pulls, nested_width), width,
+                                   title=card_title("PRs", width, pr_status)))
+        project_status = [(str(project_total(self.projects.value)), (66, 107, 95))] if self.projects.value is not None else []
+        sections.append(card_stack(project_groups(self.projects.value, self.projects.error, nested_width), width,
+                                   title=card_title("Projects", width, project_status)))
+        boarding_status = []
+        if self.boarding.value is not None:
+            incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)
+            outgoing = len(self.boarding.value) - incoming
+            boarding_status = [(f"↗ {incoming}", (33, 114, 73)), (f"↘ {outgoing}", (88, 60, 96))]
+        sections.append(card_stack(boarding_groups(self.boarding.value, self.boarding.error, nested_width, now.date()), width,
+                                   title=card_title("On/Offboarding", width, boarding_status)))
         rows, graphics = prefix.copy(), []
         for section, blocks in sections:
-            if section and rows and rows[-1] and section[0]:
+            has_card = blocks and isinstance(blocks[0], RoundedCard)
+            if section and rows and rows[-1] and section[0] and not has_card:
                 rows.append("")
             graphics.extend(block.shifted(len(rows)) for block in blocks)
             rows.extend(section)
