@@ -1,8 +1,8 @@
 """Keep the webar column only as wide, and each panel only as tall, as needed.
 
 Each panel records the width of its longest unwrapped line and the rows it
-draws (two integers per panel, no content). The column is resized to the widest
-of them, capped so a long title or URL wraps instead of taking over the tab.
+draws (two integers per panel, no content). The column is resized to a configured
+width or the widest panel, capped so it cannot take over the tab.
 The top panel then divides the column's height: a panel that needs less than an
 even share gets just what it needs, and the rest is shared by the others.
 """
@@ -169,6 +169,16 @@ def height_steps(snapshot, pane_id, wanted_rows):
 
 
 def wanted(session=None, keys=tuple(LABELS)):
+    directory = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
+    if directory:
+        try:
+            settings = json.loads((Path(directory) / "settings.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            settings = {}
+        fixed = settings.get("fixed_width_columns") if isinstance(settings, dict) else None
+        if type(fixed) is int and MIN_COLUMNS <= fixed <= MAX_COLUMNS:
+            return fixed
+
     values = []
     for key in keys:
         path = _path(key, session)

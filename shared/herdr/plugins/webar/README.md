@@ -63,7 +63,10 @@ wide as the longest line of any panel needs (plus Herdr's pane frame), at least
 16 and at most 48 columns or 40% of the tab; longer lines wrap or are cut. Each
 panel stores one width and one row count per session in the plugin state directory and
 resizes the shared column when its content or terminal size changes, so manual
-widening is undone. With existing
+widening is undone. To keep the width independent of panel content, set
+`"fixed_width_columns": 36` in the plugin's `settings.json`. This setting accepts
+16–48 columns and still respects the tab-width cap. Remove it to restore
+content-based sizing. With existing
 complex splits it attaches to the rightmost work pane rather than rebuilding the
 layout. Moving out of or into a zoomed tab is deferred, respecting Herdr's zoom
 restriction; changing workspace/tab again after unzooming reconciles it.

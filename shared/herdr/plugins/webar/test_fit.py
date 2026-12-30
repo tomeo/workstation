@@ -1,6 +1,7 @@
 """Offline tests for fitting the column to its content; no live Herdr calls."""
 
 import os
+from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -67,6 +68,20 @@ class FitTests(unittest.TestCase):
             self.assertEqual(fit.wanted(), 35)
             fit.record("sites", 18)
             self.assertEqual(fit.wanted(), 22)
+
+
+    def test_fixed_width_is_independent_of_panel_content(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+            "HERDR_PLUGIN_STATE_DIR": directory,
+            "HERDR_PLUGIN_CONFIG_DIR": directory,
+        }):
+            settings = Path(directory) / "settings.json"
+            settings.write_text('{"fixed_width_columns": 36}', encoding="utf-8")
+            fit.record("today", 48)
+            self.assertEqual(fit.wanted(), 36)
+            self.assertEqual(fit.target(80, fit.wanted()), 32)
+            settings.unlink()
+            self.assertEqual(fit.wanted(), 48)
 
 
 def column_snapshot(heights, ratios):
