@@ -46,7 +46,8 @@ Put sender display names in `inbox_secondary_senders` to show them in a
 separate row below the other senders. Each row is sorted independently.
 
 The optional 🗄️ counter reads owner `Move` records for the configured
-mailbox's Archive folder. Set `inbox_archive_since_utc` to the UTC time when
+mailbox's Archive folder and counts distinct conversations. Set
+`inbox_archive_since_utc` to the UTC time when
 owner Move auditing was enabled. The provider uses existing Azure CLI sign-in,
 PowerShell 7, and ExchangeOnlineManagement with permission to read the audit
 log. If PowerShell or its module are kept outside the normal search paths, set
