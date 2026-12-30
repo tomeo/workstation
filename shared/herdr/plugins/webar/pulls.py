@@ -18,7 +18,7 @@ import textwrap
 import time
 
 import fit
-from badges import StyledRow, badge_color, padded_background, render_line, transition
+from badges import StyledRow, badge_strip, capsule, render_line
 from panel import clean, draw
 
 ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
@@ -41,7 +41,6 @@ FIELDS = ('if .incomplete_results or (.total_count > 1000) then error("partial P
 OPEN_BLUE = "28;103;153"
 REVIEW_BLUE = "17;70;115"
 AUTHOR_GRAY = "88;88;88"
-SUMMARY_IMAGE_ID = 41
 
 
 class FetchError(Exception):
@@ -110,14 +109,7 @@ def fitted(text, width):
 
 def summary_row(pulls):
     review_count = sum(bool(pull.get("needs_review")) for pull in pulls)
-    return StyledRow([(f" 🔀 {len(pulls)} ", badge_color(OPEN_BLUE)),
-                      transition(OPEN_BLUE, REVIEW_BLUE),
-                      (f" 👀 {review_count} ", badge_color(REVIEW_BLUE))])
-
-
-def capsule(label, background):
-    cap_color = f"38;2;{background}"
-    return [("\ue0b6", cap_color), (label, badge_color(background)), ("\ue0b4", cap_color)]
+    return badge_strip([(f"🔀 {len(pulls)}", OPEN_BLUE), (f"👀 {review_count}", REVIEW_BLUE)])
 
 
 def lines_for(pulls, error, width, titles_only=False):
@@ -149,20 +141,6 @@ def lines_for(pulls, error, width, titles_only=False):
     return lines
 
 
-def draw_pulls(lines, terminal_rows):
-    graphics = f"\033_Ga=d,d=I,i={SUMMARY_IMAGE_ID},q=2\033\\"
-    if len(lines) + 2 < terminal_rows:
-        for index, row in enumerate(lines):
-            if isinstance(row, StyledRow) and len(row.spans) == 3 and "🔀" in row:
-                (left, light), divider, (right, dark) = row.spans
-                graphics += padded_background([row], index + 1, SUMMARY_IMAGE_ID)
-                text = StyledRow([(" ", None), (left[1:], light), divider,
-                                  (right[:-1], dark), (" ", None)])
-                lines = [*lines[:index], "", text, "", *lines[index + 1:]]
-                break
-    draw(lines, render_line, graphics=graphics)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true", help="Print a single snapshot")
@@ -188,10 +166,10 @@ def main():
                 return 1 if error else 0
             frame = (size, pulls, error)
             if frame != previous_frame:
-                draw_pulls(lines, size.lines)
+                draw(lines, render_line)
                 previous_frame = frame
             if pulls is not None:
-                fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True), [*lines, "", ""])
+                fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

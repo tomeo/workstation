@@ -33,8 +33,10 @@ the intended existing account. Do not commit this user config.
 
 Set `"inbox_senders": {"Example Person": "person@example.com"}` in
 `settings.json` to open the E-mail pane above Meetings. It refreshes every
-minute. Its two-tone pink bars show ✉️ Inbox and 🚧 In Progress on the first row, with
-⬇️ received and ⬆️ sent today on the second row. Received messages are counted
+minute. Its pink bars show ✉️ Inbox and 🚧 In Progress on the first row, with
+⬇️ received and ⬆️ sent today on the second row. When archive tracking is
+enabled, ✅ occupies the third pink segment on the second row; the middle
+Powerline division is aligned on both rows. Received messages are counted
 across folders and sent messages in Sent Items. Today's counts start at local
 midnight. Selected senders with messages in Inbox appear below as count and
 initials, sorted by descending count. Use a terminal font with Powerline
@@ -45,7 +47,7 @@ Add sender display names to the optional
 Put sender display names in `inbox_secondary_senders` to show them in a
 separate row below the other senders. Each row is sorted independently.
 
-The optional 🗄️ counter reads owner `Move` records for the configured
+The optional ✅ archive counter reads owner `Move` records for the configured
 mailbox's Archive folder and counts distinct conversations. Set
 `inbox_archive_since_utc` to the UTC time when
 owner Move auditing was enabled. The provider uses existing Azure CLI sign-in,

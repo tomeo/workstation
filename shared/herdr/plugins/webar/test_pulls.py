@@ -29,15 +29,15 @@ class PullsTests(unittest.TestCase):
                       run.call_args_list[0].args[0])
         self.assertTrue(any("review-requested:@me" in arg for arg in run.call_args_list[1].args[0]))
         lines = pulls.lines_for(found, None, 30)
-        self.assertEqual(lines, [" 🔀 2 \ue0b0 👀 1 ", "\ue0b6lb#7\ue0b4 \ue0b6depen\ue0b4 Bump x",
+        self.assertEqual(lines, ["\ue0b6🔀 2\ue0b4 \ue0b6👀 1\ue0b4", "\ue0b6lb#7\ue0b4 \ue0b6depen\ue0b4 Bump x",
                                  "\ue0b6ar#568\ue0b4 \ue0b6ti\ue0b4 Guard retirem…"])
         self.assertEqual(pulls.lines_for(found, None, pulls.fit.UNWRAPPED, titles_only=True),
-                         [" 🔀 2 \ue0b0 👀 1 ", "\ue0b6lb#7\ue0b4 \ue0b6depen\ue0b4",
+                         ["\ue0b6🔀 2\ue0b4 \ue0b6👀 1\ue0b4", "\ue0b6lb#7\ue0b4 \ue0b6depen\ue0b4",
                           "\ue0b6ar#568\ue0b4 \ue0b6ti\ue0b4"])
 
     def test_only_drafts_show_empty_state(self):
         found = [json.loads(pr("wesports-arena", "tomeo", "Draft", "2026-12-01", draft=True))]
-        self.assertEqual(pulls.lines_for(found, None, 40), [" 🔀 0 \ue0b0 👀 0 ", "✓ No open PRs"])
+        self.assertEqual(pulls.lines_for(found, None, 40), ["\ue0b6🔀 0\ue0b4 \ue0b6👀 0\ue0b4", "✓ No open PRs"])
 
     def test_commit_prefixes_are_dropped(self):
         self.assertEqual([pulls.title(t) for t in ("feat(spobik): Add x", "fix: y", "chore!: z", "Fix the bug", "feat:", None)],
@@ -52,7 +52,7 @@ class PullsTests(unittest.TestCase):
     def test_no_open_prs(self):
         with patch.object(pulls.subprocess, "run", return_value=gh("")):
             self.assertEqual(pulls.lines_for(pulls.fetch_pulls(), None, 40),
-                             [" 🔀 0 \ue0b0 👀 0 ", "✓ No open PRs"])
+                             ["\ue0b6🔀 0\ue0b4 \ue0b6👀 0\ue0b4", "✓ No open PRs"])
 
     def test_failures_are_safe_errors(self):
         for response in (gh("", 1), gh("not json")):
@@ -64,7 +64,7 @@ class PullsTests(unittest.TestCase):
         found = [json.loads(pr("wesports-data", "tomeo", "T", "2026-12-01", number=3))]
         lines = pulls.lines_for(found, "GitHub unavailable", 40)
         self.assertEqual(lines[0], "! GitHub unavailable · stale")
-        self.assertEqual(lines[2:], [" 🔀 1 \ue0b0 👀 0 ", "\ue0b6dt#3\ue0b4 \ue0b6ti\ue0b4 T"])
+        self.assertEqual(lines[2:], ["\ue0b6🔀 1\ue0b4 \ue0b6👀 0\ue0b4", "\ue0b6dt#3\ue0b4 \ue0b6ti\ue0b4 T"])
         self.assertEqual(pulls.lines_for(None, None, 40), ["… Loading"])
 
     def test_external_text_is_sanitized(self):

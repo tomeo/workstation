@@ -8,6 +8,11 @@ from panel import styled_line
 
 POWERLINE_TRIANGLE = "\ue0b0"
 POWERLINE_CHEVRON = "\ue0b1"
+OK_GREEN = "33;114;73"
+WARNING_AMBER = "143;83;22"
+ISSUE_RED = "180;30;36"
+MUTED_PURPLE = "88;60;96"
+PROJECT_BLUE = "53;68;103"
 
 
 class StyledRow(str):
@@ -28,6 +33,20 @@ def render_line(line, index, width):
 
 def badge_color(background):
     return f"1;38;2;255;255;255;48;2;{background}"
+
+
+def capsule(label, background):
+    cap_color = f"38;2;{background}"
+    return [("\ue0b6", cap_color), (label, badge_color(background)), ("\ue0b4", cap_color)]
+
+
+def badge_strip(items):
+    spans = []
+    for label, background in items:
+        if spans:
+            spans.append((" ", None))
+        spans.extend(capsule(label, background))
+    return StyledRow(spans)
 
 
 def transition(left, right):

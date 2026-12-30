@@ -23,7 +23,8 @@ import textwrap
 import time
 
 import fit
-from panel import ColoredLine, clean, draw
+from badges import PROJECT_BLUE, badge_strip, render_line
+from panel import ColoredLine, clean, draw, status_badge
 
 DEFAULT_TODO = Path.home() / ".codex" / "TODO.md"
 DEFAULT_CATEGORIES = Path.home() / ".codex" / "PROJECTS.md"
@@ -110,7 +111,7 @@ def read_projects(path):
         raise ReadError("TODO.md unreadable") from None
 
 
-def lines_for(projects, error, width, categories=()):
+def lines_for(projects, error, width, categories=(), show_counts=False):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -119,6 +120,8 @@ def lines_for(projects, error, width, categories=()):
         if not error:
             lines.append("… Loading")
         return lines
+    if show_counts and projects:
+        lines.append(badge_strip([(f"{len(projects)} active", PROJECT_BLUE)]))
     if not categories:
         if not projects:
             lines.append("No active projects")
@@ -128,7 +131,8 @@ def lines_for(projects, error, width, categories=()):
     for category, rows in grouped(categories):
         if lines:
             lines.append("")
-        lines.append(ColoredLine(clean(category), "1"))
+        label = clean(category)
+        lines.append(status_badge(label, PROJECT_BLUE, color="1"))
         for name, priority in rows:
             if priority:
                 lines.append(ColoredLine(f"{PRIORITY} {clean(name)}", "1;33"))
@@ -163,13 +167,13 @@ def main():
                     except ReadError as failure:
                         error, seen = str(failure), None
                 next_check = time.monotonic() + CHECK_SECONDS
-            lines = lines_for(projects, error, shutil.get_terminal_size().columns, categories)
+            lines = lines_for(projects, error, shutil.get_terminal_size().columns, categories, show_counts=True)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            draw(lines)
+            draw(lines, render_line)
             if projects is not None:
-                fitter.update(lines_for(projects, error, fit.UNWRAPPED, categories), lines)
+                fitter.update(lines_for(projects, error, fit.UNWRAPPED, categories, show_counts=True), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

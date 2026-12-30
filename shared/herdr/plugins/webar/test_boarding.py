@@ -32,8 +32,8 @@ class BoardingTests(unittest.TestCase):
                                  ("on", date(2027, 2, 8), "Åsa Exempel"),
                                  ("off", None, "Bo Exempel")])
         lines = boarding.lines_for(found, None, 40, today=date(2026, 12, 9))
-        self.assertEqual(lines, ["on  11-30 Cia Exempel", "off 12-20 No Company",
-                                 "on  27-02-08 Åsa Exempel", "off   ?   Bo Exempel"])
+        self.assertEqual(lines, ["on 11-30 Cia Exempel", "off 12-20 No Company",
+                                 "on 27-02-08 Åsa Exempel", "off   ?   Bo Exempel"])
         self.assertEqual(lines[0].color, "36")
         self.assertEqual(lines[1].color, "33")
 

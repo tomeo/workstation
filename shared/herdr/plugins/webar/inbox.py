@@ -19,8 +19,8 @@ from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, dra
 
 REFRESH_SECONDS = 60
 SUMMARY_PINK = "184;23;89"
-SUMMARY_DARK_PINK = "143;18;72"
-ARCHIVE_PINK = "110;14;57"
+SUMMARY_DARK_PINK = "148;24;73"
+ARCHIVE_PINK = "112;17;61"
 SENDER_GRAY = "88;88;88"
 SENDER_RED = "180;30;36"
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
@@ -138,23 +138,21 @@ def summary_rows(summary, width, archive_label=""):
     progress = in_progress if in_progress is not None else "—"
     labels = (f"✉️ {inbox}", f"🚧 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
     if archive_label:
-        archive = f"🗄️ {archive_label}"
+        archive = f"✅ {archive_label}"
         cell_width = max(map(fit.cells, (*labels, archive))) + 2
         if 3 * cell_width + 2 <= width:
             colors = tuple(map(badge_color, (SUMMARY_PINK, SUMMARY_DARK_PINK, ARCHIVE_PINK)))
             first = transition(SUMMARY_PINK, SUMMARY_DARK_PINK)
             second = transition(SUMMARY_DARK_PINK, ARCHIVE_PINK)
 
-            def centered(label, columns):
-                padding = columns - fit.cells(label)
-                return " " * (padding // 2) + label + " " * (padding - padding // 2)
+            def aligned(label):
+                return " " + label + " " * (cell_width - fit.cells(label) - 1)
 
             return [
-                StyledRow([(centered(labels[0], cell_width), colors[0]), first,
-                           (centered(labels[1], 2 * cell_width + 1), colors[1])]),
-                StyledRow([(centered(labels[2], cell_width), colors[0]), first,
-                           (centered(labels[3], cell_width), colors[1]), second,
-                           (centered(archive, cell_width), colors[2])]),
+                StyledRow([(aligned(labels[0]), colors[0]), first,
+                           (aligned(labels[1]), colors[1]), second, (" " * cell_width, colors[2])]),
+                StyledRow([(aligned(labels[2]), colors[0]), first,
+                           (aligned(labels[3]), colors[1]), second, (aligned(archive), colors[2])]),
             ]
         return summary_rows(summary, width) + [StyledRow([(f" {archive} ", badge_color(ARCHIVE_PINK))])]
     cell_width = max(map(fit.cells, labels)) + 2

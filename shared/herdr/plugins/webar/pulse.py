@@ -21,7 +21,8 @@ import urllib.error
 import urllib.request
 
 import fit
-from panel import ColoredLine, clean, draw, styled_line
+from badges import ISSUE_RED, OK_GREEN, WARNING_AMBER, badge_strip, render_line
+from panel import ColoredLine, clean, draw, status_badge, styled_line
 
 SUMMARY_URL = "https://pulse.vartex.se/api/summary"
 SYNC_URL = "https://pulse.vartex.se/api/sync-apps"
@@ -199,7 +200,7 @@ def services(summary):
     return result
 
 
-def lines_for(data, error, width, titles_only=False, now=None):
+def lines_for(data, error, width, titles_only=False, now=None, show_counts=False):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -209,6 +210,10 @@ def lines_for(data, error, width, titles_only=False, now=None):
             lines.append("… Loading")
         return lines
     rows = problems(data)
+    if show_counts:
+        healthy = sum(isinstance(panel, dict) and panel.get("state") == "ok"
+                      for panel in data.get("panels", []))
+        lines.append(badge_strip([(f"✓ {healthy}", OK_GREEN), (f"! {len(rows)}", WARNING_AMBER)]))
     if not rows:
         lines.append("✓ Order flow OK")
     now = time.time() if now is None else now
@@ -228,7 +233,8 @@ def lines_for(data, error, width, titles_only=False, now=None):
                     continue
                 name = clean(check.get("name") or "Unknown instance")
                 check_mark, check_color = MARKS.get(check.get("state"), MARKS["unknown"])
-                lines.append(ColoredLine(f"{check_mark} {title}: {name}", check_color))
+                lines.append(status_badge(check_mark, ISSUE_RED if check_color == "1;31" else WARNING_AMBER,
+                                          f"{title}: {name}"))
                 reason = clean(check.get("reason") or "")
                 if reason and not titles_only:
                     lines += ["  " + part for part in textwrap.wrap(reason, max(1, width - 2))]
@@ -243,7 +249,7 @@ def lines_for(data, error, width, titles_only=False, now=None):
                 lines.append(ColoredLine(f"{status} {name}" if status else name,
                                          "90", status, STATUS_BADGE))
             continue
-        lines.append(ColoredLine(f"{mark} {title}", color))
+        lines.append(status_badge(mark, ISSUE_RED if color == "1;31" else WARNING_AMBER, title))
         if summary and not titles_only:
             lines += ["  " + part for part in textwrap.wrap(summary, max(1, width - 2))]
     return lines
@@ -262,7 +268,7 @@ def main():
         while True:
             if time.monotonic() >= next_refresh:
                 if not args.once:
-                    draw(lines_for(data, error, shutil.get_terminal_size().columns))
+                    draw(lines_for(data, error, shutil.get_terminal_size().columns, show_counts=True), render_line)
                 try:
                     data, error = fetch_summary(), None
                     found = sync_problems(data.get("sync"), time.time())
@@ -272,14 +278,14 @@ def main():
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(data, error, shutil.get_terminal_size().columns)
+            lines = lines_for(data, error, shutil.get_terminal_size().columns, show_counts=True)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            draw(lines)
+            draw(lines, render_line)
             if data is not None:
                 # Summaries wrap; only the area titles decide the column width.
-                fitter.update(lines_for(data, error, fit.UNWRAPPED, titles_only=True), lines)
+                fitter.update(lines_for(data, error, fit.UNWRAPPED, titles_only=True, show_counts=True), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

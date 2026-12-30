@@ -16,7 +16,8 @@ import time
 import urllib.parse
 
 import fit
-from panel import ColoredLine, draw
+from badges import ISSUE_RED, OK_GREEN, WARNING_AMBER, badge_strip, render_line
+from panel import draw, status_badge
 
 REFRESH_SECONDS = 120
 OUTCOMES = {
@@ -106,6 +107,10 @@ class FirstSeen:
         self.started = True
 
 
+def monitored(target, now):
+    return target.get("state") == "active" and not target.get("inMaintenance") and not is_muted(target, now)
+
+
 def select_problems(targets, now=None, opened=None):
     if not isinstance(targets, list):
         raise ValueError("Invalid status board")
@@ -113,7 +118,7 @@ def select_problems(targets, now=None, opened=None):
     opened = opened or {}
     by_url = {}
     for target in targets:
-        if target.get("state") != "active" or target.get("inMaintenance") or is_muted(target, now):
+        if not monitored(target, now):
             continue
         outcome = target.get("lastOutcome")
         active_incident = target.get("incidentStatus") in ("open", "acknowledged")
@@ -173,7 +178,12 @@ def fetch_problems():
             raise FetchError("Site Watch unavailable")
         data = json.loads(response.stdout)
         targets = data["targets"]
-        return select_problems(targets, opened=incident_openings())
+        now = datetime.now(timezone.utc)
+        problems = select_problems(targets, now=now, opened=incident_openings())
+        affected = {row[1] for row in problems}
+        healthy = {target_url(target) for target in targets
+                   if monitored(target, now) and target.get("lastOutcome") == "ok"}
+        return problems, len(healthy - affected)
     except subprocess.TimeoutExpired:
         raise FetchError("Timeout") from None
     except FetchError:
@@ -182,7 +192,7 @@ def fetch_problems():
         raise FetchError("Site Watch unavailable") from None
 
 
-def lines_for(problems, error, width, now=None, seen=None):
+def lines_for(problems, error, width, now=None, seen=None, healthy=None):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -191,6 +201,8 @@ def lines_for(problems, error, width, now=None, seen=None):
         if not error:
             lines.append("… Loading")
         return lines
+    if healthy is not None:
+        lines.append(badge_strip([(f"✓ {healthy}", OK_GREEN), (f"! {len(problems)}", WARNING_AMBER)]))
     if not problems:
         lines.append("No saved issues" if error else "✓ All clear")
     now = now or datetime.now(timezone.utc)
@@ -201,7 +213,7 @@ def lines_for(problems, error, width, now=None, seen=None):
         code = str(status) if isinstance(status, int) and 100 <= status <= 599 else "---"
         since, lower_bound = (opened, False) if opened else seen.get(url, (None, False))
         known = (" " + ("≥" if lower_bound else "") + age((now - since).total_seconds())) if since else ""
-        lines.append(ColoredLine(f"{code} {address}{known}", "1;31" if rank == 0 else "33"))
+        lines.append(status_badge(code, ISSUE_RED if rank == 0 else WARNING_AMBER, address + known))
     return lines
 
 
@@ -210,7 +222,7 @@ def main():
     parser.add_argument("--once", action="store_true", help="Print a single snapshot")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    problems, error, next_refresh = None, None, 0
+    problems, healthy, error, next_refresh = None, None, None, 0
     seen = FirstSeen()
     fitter = fit.Fitter("sites")
     if not args.once:
@@ -219,21 +231,22 @@ def main():
         while True:
             if time.monotonic() >= next_refresh:
                 if not args.once:
-                    draw(lines_for(problems, error, shutil.get_terminal_size().columns))
+                    draw(lines_for(problems, error, shutil.get_terminal_size().columns, healthy=healthy), render_line)
                 try:
-                    problems, error = fetch_problems(), None
+                    problems, healthy = fetch_problems()
+                    error = None
                     seen.update(problems, datetime.now(timezone.utc))
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
             now = datetime.now(timezone.utc)
-            lines = lines_for(problems, error, shutil.get_terminal_size().columns, now, seen.since)
+            lines = lines_for(problems, error, shutil.get_terminal_size().columns, now, seen.since, healthy)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            draw(lines)
+            draw(lines, render_line)
             if problems is not None:
-                fitter.update(lines_for(problems, error, fit.UNWRAPPED, now, seen.since), lines)
+                fitter.update(lines_for(problems, error, fit.UNWRAPPED, now, seen.since, healthy), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

@@ -18,12 +18,14 @@ import textwrap
 import time
 
 import fit
-from panel import ColoredLine, clean, draw
+from badges import MUTED_PURPLE, OK_GREEN, badge_strip, render_line
+from panel import clean, draw, status_badge
 
 DEFAULT_FILE = Path.home() / ".codex" / "ONOFFBOARDING.md"
 CHECK_SECONDS = 30
 ITEM = re.compile(r"^- \[ \] (on|off)\s+(\d{4}-\d{2}-\d{2}|\?)\s+([^\[]+?)\s*(?:\[|$)", re.IGNORECASE)
 COLORS = {"on": "36", "off": "33"}
+BACKGROUNDS = {"on": OK_GREEN, "off": MUTED_PURPLE}
 
 
 class ReadError(Exception):
@@ -66,7 +68,7 @@ def read_items(path):
         raise ReadError("ONOFFBOARDING.md unreadable") from None
 
 
-def lines_for(items, error, width, today=None):
+def lines_for(items, error, width, today=None, show_counts=False):
     width = max(10, width - 2)
     today = today or date.today()
     lines = []
@@ -77,7 +79,10 @@ def lines_for(items, error, width, today=None):
             lines.append("… Loading")
         return lines
     if not items:
-        lines.append("✓ Nobody starting or leaving")
+        lines.append(status_badge("✓", OK_GREEN, "Nobody starting or leaving"))
+    elif show_counts:
+        starting = sum(direction == "on" for direction, _, _ in items)
+        lines.append(badge_strip([(f"↗ {starting}", OK_GREEN), (f"↘ {len(items) - starting}", MUTED_PURPLE)]))
     for direction, when, name in items:
         if when is None:
             shown = "  ?  "
@@ -85,7 +90,8 @@ def lines_for(items, error, width, today=None):
             shown = when.strftime("%m-%d")
         else:
             shown = when.strftime("%y-%m-%d")
-        lines.append(ColoredLine(f"{direction:<3} {shown} {clean(name)}", COLORS[direction]))
+        lines.append(status_badge(direction, BACKGROUNDS[direction], f"{shown} {clean(name)}",
+                                  color=COLORS[direction]))
     return lines
 
 
@@ -112,13 +118,13 @@ def main():
                     except ReadError as failure:
                         error, seen = str(failure), None
                 next_check = time.monotonic() + CHECK_SECONDS
-            lines = lines_for(items, error, shutil.get_terminal_size().columns)
+            lines = lines_for(items, error, shutil.get_terminal_size().columns, show_counts=True)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            draw(lines)
+            draw(lines, render_line)
             if items is not None:
-                fitter.update(lines_for(items, error, fit.UNWRAPPED), lines)
+                fitter.update(lines_for(items, error, fit.UNWRAPPED, show_counts=True), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

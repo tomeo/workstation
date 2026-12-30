@@ -183,11 +183,18 @@ def lines_for(events, now, updated, error, width, loading=False):
         return lines
     lines += countdown(meetings, now, fit.UNWRAPPED if measuring else width)
     if not meetings:
-        lines.append("No saved meetings" if error else "✓ All done")
+        lines.append("No saved meetings" if error else status_badge("✓", "33;114;73", "All done"))
     for start, end, subject in meetings:
         state = " NOW" if start <= now else ""
-        lines.append(f"{start:%H:%M}–{end:%H:%M}{state}")
-        lines += textwrap.wrap(subject, width, break_long_words=True) or ["(no subject)"]
+        stamp = f"{start:%H:%M}–{end:%H:%M}{state}"
+        subject_width = width - len(stamp) - 1
+        if subject_width >= 12 and not state:
+            head, *tail = textwrap.wrap(subject, subject_width) or ["(no subject)"]
+            lines.append(status_badge(stamp, "22;111;115", head))
+            lines.extend(tail)
+        else:
+            lines.append(status_badge(stamp, "33;114;73" if state else "22;111;115"))
+            lines.extend(textwrap.wrap(subject, width) or ["(no subject)"])
         lines.append("")
     return lines
 
@@ -202,6 +209,11 @@ class ColoredLine(str):
         return value
 
 
+def status_badge(label, background, detail="", *, color="0"):
+    text = f"{label} {detail}" if detail else label
+    return ColoredLine(text, color, label, f"1;38;2;255;255;255;48;2;{background}")
+
+
 def styled_line(line, index, width):
     # Sanitize external titles before adding our own trusted ANSI sequences.
     text = clean(line)[:max(1, width - 2)]
@@ -209,6 +221,10 @@ def styled_line(line, index, width):
         color = line.color
         if line.badge and text.startswith(line.badge):
             rest = text[len(line.badge):]
+            if ";48;2;" in line.badge_color:
+                background = line.badge_color.rsplit(";48;2;", 1)[1]
+                return (f"\033[38;2;{background}m\ue0b6\033[{line.badge_color}m{line.badge}"
+                        f"\033[0;38;2;{background}m\ue0b4\033[0m\033[{color}m{rest}\033[0m")
             return f"\033[{line.badge_color}m {line.badge} \033[0m\033[{color}m{rest}\033[0m"
     elif text.startswith("×"):
         color = "1;31"

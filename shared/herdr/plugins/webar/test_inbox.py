@@ -33,8 +33,8 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(lines, ["  ✉️ 42 \ue0b0 🚧 3   ", "  ⬇️ 11 \ue0b0 ⬆️ 5   ", "", "\ue0b6 2 FP \ue0b4"])
         self.assertEqual(inbox.render_line(lines[0], 0, 36),
                          "\033[1;38;2;255;255;255;48;2;184;23;89m  ✉️ 42 \033[0m"
-                         "\033[38;2;184;23;89;48;2;143;18;72m\ue0b0\033[0m"
-                         "\033[1;38;2;255;255;255;48;2;143;18;72m 🚧 3   \033[0m")
+                         "\033[38;2;184;23;89;48;2;148;24;73m\ue0b0\033[0m"
+                         "\033[1;38;2;255;255;255;48;2;148;24;73m 🚧 3   \033[0m")
         self.assertEqual(inbox.render_line(lines[-1], 3, 36),
                          "\033[38;2;88;88;88m\ue0b6\033[0m"
                          "\033[1;38;2;255;255;255;48;2;88;88;88m 2 FP \033[0m"
@@ -85,7 +85,11 @@ class InboxTests(unittest.TestCase):
         for label in ("0", "—"):
             rows = inbox.summary_rows((42, 3, 11, 5), 36, label)
             self.assertEqual(len(rows), 2)
-            self.assertIn(f"🗄️ {label}", rows[1])
+            self.assertIn(f"✅ {label}", rows[1])
+            self.assertEqual(len(rows[0].spans), 5)
+            self.assertEqual(rows[0].spans[2][0].index("🚧"), rows[1].spans[2][0].index("⬆"))
+            self.assertEqual(rows[0].spans[3], rows[1].spans[3])
+            self.assertEqual(rows[0].spans[-1][1], rows[1].spans[-1][1])
             display, blocks = inbox.padded_layout(rows)
             self.assertEqual(len(display), 4)
             self.assertEqual(len(blocks), 1)
@@ -126,7 +130,7 @@ class InboxTests(unittest.TestCase):
         summary = inbox.summary_rows((42, 3, 11, 5), 36)
         senders = inbox.sender_rows({"First Person": 3, "Second Person": 2}, 36, {"Second Person"})
         for rows, column, left, right in (
-            (summary, 8, (184, 23, 89), (143, 18, 72)),
+            (summary, 8, (184, 23, 89), (148, 24, 73)),
             (senders, 7, (88, 88, 88), (180, 30, 36)),
         ):
             graphic = inbox.padded_background(rows, 1, 31)
