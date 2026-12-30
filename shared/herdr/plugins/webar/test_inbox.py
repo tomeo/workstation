@@ -29,10 +29,10 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"One": 2, "Two": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
-        self.assertEqual(lines, ["Inbox 42 · In Progress 3", "Today 11 received · 5 sent", "2 One"])
+        self.assertEqual(lines, ["Inbox 42 · In Progress 3", "Today 11 received · 5 sent", "", "2 One"])
         line = lines[-1]
         self.assertTrue(styled_line(line, 0, 36).startswith("\033[1;37;48;5;240m 2 \033[0m"))
-        self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[2], "! Inbox stale")
+        self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[3], "! Inbox stale")
 
     def test_mailbox_totals_exclude_sent_copies_and_use_local_day_bounds(self):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)

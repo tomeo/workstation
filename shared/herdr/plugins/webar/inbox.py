@@ -108,6 +108,8 @@ def lines_for(summary, counts, error, width):
             combined = f"{left} · {right}"
             readable = [combined] if fit.cells(combined) <= width - 2 else fallback
             lines.extend(ColoredLine(line, "1;36") for line in readable)
+        if error or any(count > 0 for count in (counts or {}).values()):
+            lines.append("")
     if error:
         lines.append("! Inbox stale" if counts is not None else "! " + error)
     for name, count in (counts or {}).items():
