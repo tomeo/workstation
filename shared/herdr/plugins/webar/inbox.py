@@ -49,6 +49,11 @@ def inbox_senders(settings=None):
             if clean(name) and isinstance(address, str) and address.strip()}
 
 
+def sender_selection(settings, key):
+    names = settings.get(key, [])
+    return {clean(name) for name in names if isinstance(name, str)} if isinstance(names, list) else set()
+
+
 def query(path, options, token, deadline):
     return read_json(GRAPH + path + "?" + urllib.parse.urlencode(options), token, deadline)
 
@@ -206,8 +211,12 @@ def sender_rows(counts, width, red_senders):
     return rows
 
 
-def lines_for(summary, counts, error, width, red_senders=()):
-    senders = sender_rows(counts, width, red_senders)
+def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=()):
+    primary, secondary = {}, {}
+    for name, count in (counts or {}).items():
+        group = secondary if name in secondary_senders else primary
+        group[name] = count
+    senders = sender_rows(primary, width, red_senders) + sender_rows(secondary, width, red_senders)
     lines = summary_rows(summary, width) if summary is not None else []
     if lines and (senders or error):
         lines.append("")
@@ -322,7 +331,7 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     summary, counts, error, next_refresh = None, None, None, 0
-    red_senders = set()
+    red_senders, secondary_senders = set(), set()
     previous_frame = None
     previous_images = 0
     fitter = fit.Fitter("email")
@@ -333,8 +342,8 @@ def main():
             if time.monotonic() >= next_refresh:
                 settings = inbox_settings()
                 senders = inbox_senders(settings)
-                red = settings.get("inbox_red_senders", [])
-                red_senders = {clean(name) for name in red if isinstance(name, str)} if isinstance(red, list) else set()
+                red_senders = sender_selection(settings, "inbox_red_senders")
+                secondary_senders = sender_selection(settings, "inbox_secondary_senders")
                 try:
                     summary, counts = fetch_inbox(senders, datetime.now().astimezone())
                     error = None
@@ -342,17 +351,18 @@ def main():
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
             size = shutil.get_terminal_size()
-            lines = lines_for(summary, counts, error, size.columns, red_senders)
+            lines = lines_for(summary, counts, error, size.columns, red_senders, secondary_senders)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            frame = (size, summary, counts, error, red_senders)
+            frame = (size, summary, counts, error, red_senders, secondary_senders)
             if frame != previous_frame:
                 previous_images = draw_inbox(lines, size.lines, previous_images)
                 previous_frame = frame
             # Leave room for the shared renderer's bottom margin.
             padded, _ = padded_layout(lines)
-            fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED, red_senders), padded,
+            unwrapped = lines_for(summary, counts, error, fit.UNWRAPPED, red_senders, secondary_senders)
+            fitter.update(unwrapped, padded,
                           minimum_top_rows=len(padded) + 1)
             time.sleep(1)
     except KeyboardInterrupt:

@@ -42,6 +42,8 @@ glyphs for the transitions. Kitty graphics provide rounded edges and
 fractional-row vertical padding, with a plain-text fallback.
 Add sender display names to the optional
 `inbox_red_senders` array in `settings.json` to use red badges for those senders.
+Put sender display names in `inbox_secondary_senders` to show them in a
+separate row below the other senders. Each row is sorted independently.
 
 ## Automatic workspace following
 

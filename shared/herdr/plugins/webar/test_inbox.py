@@ -52,6 +52,13 @@ class InboxTests(unittest.TestCase):
         self.assertIn("\033[38;2;255;180;185;48;2;180;30;36m\ue0b1", rendered)
         self.assertEqual(len(inbox.sender_rows(counts, 14, set())), 2)
 
+    def test_secondary_senders_get_a_separately_sorted_row(self):
+        counts = {"First Person": 1, "Second Person": 20, "Third Person": 5, "Last Person": 8}
+        lines = inbox.lines_for(None, counts, None, 36, {"Third Person"}, {"Second Person", "Third Person"})
+        self.assertEqual(lines, ["\ue0b6 8 LP \ue0b1 1 FP \ue0b4", "\ue0b6 20 SP \ue0b0 5 TP \ue0b4"])
+        self.assertIn(inbox.badge_color(inbox.SENDER_RED), inbox.render_line(lines[1], 1, 36))
+        self.assertNotIn(inbox.badge_color(inbox.SENDER_RED), inbox.render_line(lines[0], 0, 36))
+
     def test_mailbox_totals_exclude_sent_copies_and_use_local_day_bounds(self):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
         responses = [
