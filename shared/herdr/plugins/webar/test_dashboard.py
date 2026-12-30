@@ -152,7 +152,7 @@ class DashboardTests(unittest.TestCase):
         stride = 20 * 16 * 4
         self.assertEqual(rgba[4 * stride + 3], 0)
         self.assertEqual(rgba[4 * stride + stride // 2 + 3], 255)
-        self.assertEqual(rgba[24 * stride:24 * stride + 4], bytes((60, 60, 60, 255)))
+        self.assertEqual(rgba[24 * stride:24 * stride + 4], bytes((70, 97, 106, 255)))
         visible = surface.visible(1, 1)
         self.assertEqual((visible.position, visible.first_row, visible.visible_rows), (1, 1, 1))
 

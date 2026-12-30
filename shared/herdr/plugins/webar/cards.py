@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, capsule, draw_rgba
 from panel import ColoredLine
 
-CARD_GRAY = (60, 60, 60)
+CARD_BACKGROUND = (70, 97, 106)  # Cool grey-blue for the workstation's Solarized theme.
 # Kitty draws negative layers below glyphs, and this range also sits behind
 # ANSI cell backgrounds so that colored badge segments stay in front.
 BEHIND_CELL_BACKGROUNDS = -1_073_741_825
@@ -65,7 +65,7 @@ class RoundedCard:
         return draw_rgba(pixels, self.width, rows, self.position, image_id, layer=BEHIND_CELL_BACKGROUNDS)
 
 
-def card_section(rows, blocks, width, *, color=CARD_GRAY):
+def card_section(rows, blocks, width, *, color=CARD_BACKGROUND):
     """Wrap native text and optional child graphics in a rounded card."""
     if not rows or width < 4:
         return rows, blocks
