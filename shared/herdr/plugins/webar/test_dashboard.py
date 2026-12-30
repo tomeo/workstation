@@ -9,7 +9,7 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
-from cards import (CARD_BACKGROUND, TITLE_BACKGROUND, TITLE_BAR_END, TITLE_BAR_TOP,
+from cards import (CARD_BACKGROUND, TITLE_BACKGROUND,
                    TITLE_ROW, RoundedCard, TitleIcons)
 
 
@@ -68,7 +68,7 @@ class DashboardTests(unittest.TestCase):
             parts = dashboard.pulls.card_parts({"repo": original, "number": 48, "author": "example"}, 32)
             self.assertEqual(parts[0][0].strip(), expected)
 
-    def test_pr_description_has_matching_top_and_bottom_clearance(self):
+    def test_pr_title_is_vertically_centered_without_a_blank_description_row(self):
         view = dashboard.Dashboard()
         view.pulls.value = [
             {"repo": "wesports-data", "number": 1, "title": "A long description with two lines"},
@@ -77,11 +77,10 @@ class DashboardTests(unittest.TestCase):
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
         for card in (block for block in blocks if isinstance(block, RoundedCard) and block.column and block.title):
             title_index = card.position - 1 + TITLE_ROW
-            description = [i for i in range(title_index + 1, card.position - 1 + card.height) if rows[i]]
-            content_top = (description[0] - card.position + 1) * CELL_HEIGHT
-            content_bottom = (description[-1] - card.position + 2) * CELL_HEIGHT
-            self.assertEqual(content_top - card.title.end, card.height * CELL_HEIGHT - card.bottom - content_bottom)
-            self.assertEqual(description[0], title_index + 1)
+            self.assertTrue(rows[title_index + 1].strip())
+            self.assertEqual(card.top, card.title.start)
+            self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, 2)
+            self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, 2)
 
     def test_pr_description_has_at_most_two_rows(self):
         text = "a useful opening sentence followed by several more long descriptions"
@@ -241,14 +240,14 @@ class DashboardTests(unittest.TestCase):
             start = y * stride + x * 4
             return pixels[start:start + 4]
 
-        self.assertEqual(pixel(24, TITLE_BAR_TOP - 1)[3], 0)
-        self.assertEqual(pixel(0, TITLE_BAR_TOP)[3], 0)
-        self.assertEqual(pixel(24, TITLE_BAR_TOP), bytes((*TITLE_BACKGROUND, 255)))
-        self.assertEqual(pixel(20 * 16 - 24, TITLE_BAR_TOP), bytes((36, 98, 133, 255)))
-        self.assertEqual(pixel(24, TITLE_BAR_END - 1), bytes((*TITLE_BACKGROUND, 255)))
-        self.assertEqual(pixel(24, TITLE_BAR_END), bytes((*CARD_BACKGROUND, 255)))
-        self.assertEqual(TITLE_ROW * CELL_HEIGHT - TITLE_BAR_TOP,
-                         TITLE_BAR_END - (TITLE_ROW + 1) * CELL_HEIGHT)
+        self.assertEqual(pixel(24, title.start - 1)[3], 0)
+        self.assertEqual(pixel(0, title.start)[3], 0)
+        self.assertEqual(pixel(24, title.start), bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(pixel(20 * 16 - 24, title.start), bytes((36, 98, 133, 255)))
+        self.assertEqual(pixel(24, title.end - 1), bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(pixel(24, title.end), bytes((*CARD_BACKGROUND, 255)))
+        self.assertEqual(TITLE_ROW * CELL_HEIGHT - title.start,
+                         title.end - (TITLE_ROW + 1) * CELL_HEIGHT)
 
     def test_round_card_clips_when_scrolling_and_keeps_rounded_corners(self):
         surface = dashboard.card_section(["", "Example", ""], [], 20)[1][0]
