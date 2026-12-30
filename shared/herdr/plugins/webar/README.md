@@ -80,6 +80,14 @@ the declared provider command with plugin environment restored; shells with any
 running child process are left alone. All work terminals and their processes
 remain running, and moves never request keyboard focus.
 
+Set `"dashboard": true` in the plugin's `settings.json` to try a single
+scrollable webar pane. Use the mouse wheel or focus the pane and use the arrow
+keys, Page Up/Down, or Home/End. The sections size to their content and the
+existing column width setting still applies. The consolidated PR list omits
+the summary counters. On/Offboarding shows the date and calendar days until
+the event, or how many days ago it occurred. Set `"dashboard": false` and
+invoke the `ensure` action to return to the individual panes.
+
 The panels stay in a right column, with E-mail above Meetings when configured. Each panel is only as
 tall as its lines need, and panels with more lines than fit share the rest of the
 column evenly; when everything fits, Projects takes what is left.

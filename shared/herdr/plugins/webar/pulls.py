@@ -111,7 +111,7 @@ def summary_row(pulls):
     return badge_strip([(f"🔀 {len(pulls)}", OPEN_BLUE), (f"👀 {review_count}", REVIEW_BLUE)])
 
 
-def lines_for(pulls, error, width, titles_only=False):
+def lines_for(pulls, error, width, titles_only=False, *, show_counts=True):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -121,7 +121,8 @@ def lines_for(pulls, error, width, titles_only=False):
             lines.append("… Loading")
         return lines
     pulls = [pull for pull in pulls if not pull.get("draft")]
-    lines.append(summary_row(pulls))
+    if show_counts:
+        lines.append(summary_row(pulls))
     if not pulls:
         lines.append("✓ No open PRs")
     for pull in pulls:

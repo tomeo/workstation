@@ -16,7 +16,7 @@ import time
 import tomllib
 
 import fit
-from inbox import inbox_senders
+from inbox import inbox_senders, inbox_settings
 
 PLUGIN_ID = "tomeo.webar"
 PANES = fit.LABELS
@@ -58,7 +58,7 @@ def same_root(value, root):
 
 def locate(snapshot, state, root):
     found = {}
-    for key, label in PANES.items():
+    for key, label in {**PANES, "dashboard": fit.DASHBOARD_LABEL}.items():
         known = [p for p in snapshot["panes"] if p.get("terminal_id") == state.get(key)]
         if known:
             found[key] = known[0]
@@ -89,7 +89,7 @@ def select_anchor(snapshot, target, owned, wanted=None):
     return anchor["pane_id"], ratio
 
 
-def reconcile(api, state, save=lambda: None, wanted=None, *, show_email=False):
+def reconcile(api, state, save=lambda: None, wanted=None, *, show_email=False, dashboard=False):
     """Re-read state after each move and follow the latest focus, never old events."""
     for _ in range(6):
         snapshot = api.snapshot()
@@ -97,14 +97,17 @@ def reconcile(api, state, save=lambda: None, wanted=None, *, show_email=False):
         if not target:
             return "no-focus"
         panes = locate(snapshot, state, api.root)
-        order = [key for key in PANES if key != "email" or show_email or key in panes]
+        order = ["dashboard"] if dashboard else [
+            key for key in PANES if key != "email" or show_email or key in panes
+        ]
         for key, pane in panes.items():
             state[key] = pane["terminal_id"]
             if key in LEGACY and pane.get("label") == LEGACY[key]:
                 api.call("pane", "rename", pane["pane_id"], PANES[key])
                 pane["label"] = PANES[key]
         save()
-        if all(key in panes and panes[key]["tab_id"] == target for key in order):
+        obsolete = [key for key in panes if key not in order]
+        if not obsolete and all(key in panes and panes[key]["tab_id"] == target for key in order):
             return "ready"
         source_tabs = {pane["tab_id"] for pane in panes.values()}
         if any(v.get("zoomed") for v in snapshot["layouts"] if v["tab_id"] in source_tabs | {target}):
@@ -112,6 +115,15 @@ def reconcile(api, state, save=lambda: None, wanted=None, *, show_email=False):
         anchor = select_anchor(snapshot, target, {v["pane_id"] for v in panes.values()}, wanted)
         if anchor is None:
             return "no-anchor"
+        if obsolete:
+            for key in obsolete:
+                pane = panes[key]
+                if not same_root(pane.get("cwd"), api.root):
+                    return "deferred"
+                api.call("plugin", "pane", "close", pane["pane_id"])
+                state.pop(key, None)
+            save()
+            continue
         anchor_id, ratio = anchor
         for index, key in enumerate(order):
             existing = panes.get(key)
@@ -283,7 +295,11 @@ def main():
             temporary.replace(path)
         if os.environ.get("HERDR_PLUGIN_EVENT") == "startup":
             resume_restored_panels(api, state)
-        result = reconcile(api, state, save, fit.wanted(args.session), show_email=bool(inbox_senders()))
+        settings = inbox_settings()
+        dashboard = settings.get("dashboard") is True
+        keys = ("dashboard",) if dashboard else tuple(PANES)
+        result = reconcile(api, state, save, fit.wanted(args.session, keys),
+                           show_email=bool(inbox_senders(settings)), dashboard=dashboard)
     print(result)
 
 

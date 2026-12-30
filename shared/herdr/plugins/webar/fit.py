@@ -28,6 +28,7 @@ MIN_RATIO = 0.1
 UNWRAPPED = 10_000
 LABELS = {"email": "E-mail", "today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse",
           "prs": "PRs", "projects": "Projects", "boarding": "On/Offboarding"}
+DASHBOARD_LABEL = "webar"
 ROOT = Path(__file__).resolve().parent
 
 
@@ -222,8 +223,9 @@ def own_pane(snapshot, key, fallback=None):
             return Path(value).resolve() == ROOT
         except (OSError, TypeError):
             return False
+    label = DASHBOARD_LABEL if key == "dashboard" else LABELS.get(key)
     matches = [p["pane_id"] for p in snapshot["panes"]
-               if p.get("label") == LABELS.get(key) and same_root(p.get("cwd"))]
+               if p.get("label") == label and same_root(p.get("cwd"))]
     return matches[0] if len(matches) == 1 else fallback
 
 
@@ -272,7 +274,8 @@ class Fitter:
             own = need(lines)
             size = shutil.get_terminal_size()
             columns = size.columns
-            seen = (own, size, wanted(), None if shown is None else len(shown),
+            keys = ("dashboard",) if self.key == "dashboard" else tuple(LABELS)
+            seen = (own, size, wanted(keys=keys), None if shown is None else len(shown),
                     tuple(sorted(rows().items())), minimum_top_rows)
             if seen == self.seen and time.monotonic() < self.next_check:
                 return
@@ -293,11 +296,13 @@ class Fitter:
                 if tall != self.recorded_rows:
                     record("rows-" + self.key, tall)
                     self.recorded_rows = tall
-            step = resize_step(snapshot, pane_id, wanted())
+            step = resize_step(snapshot, pane_id, wanted(keys=keys))
             if step:
                 self._herdr("pane", "resize", "--pane", pane_id,
                             "--direction", step[0], "--amount", str(step[1]))
                 snapshot = json.loads(self._herdr("api", "snapshot"))["result"]["snapshot"]
+            if self.key == "dashboard":
+                return
             reserve = minimum_top_rows + frame_rows if minimum_top_rows else 0
             for pane, direction, amount in height_steps(snapshot, pane_id, rows(), reserve):
                 self._herdr("pane", "resize", "--pane", pane,

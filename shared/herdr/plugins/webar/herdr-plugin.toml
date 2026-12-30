@@ -47,6 +47,12 @@ title = "On/Offboarding"
 placement = "split"
 command = ["python", "boarding.py"]
 
+[[panes]]
+id = "dashboard"
+title = "webar"
+placement = "split"
+command = ["python", "dashboard.py"]
+
 [[startup]]
 command = ["python", "follow.py"]
 

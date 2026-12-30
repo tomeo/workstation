@@ -54,10 +54,12 @@ class FakeHerdr:
             if self.race:
                 self.focus, self.race = "w3:t1", False
             return {"move_result":{"changed":True,"pane":copy.deepcopy(source)}}
+        if args[:3] == ("plugin", "pane", "close"):
+            self.panes = [p for p in self.panes if p["pane_id"] != args[3]]
         if args[:3] == ("plugin", "pane", "open"):
             key = args[args.index("--entrypoint")+1]
             anchor = next(p for p in self.panes if p["pane_id"] == args[args.index("--target-pane")+1])
-            created = pane("new:p"+str(len(self.calls)), "new-"+key, anchor["tab_id"], follow.PANES[key])
+            created = pane("new:p"+str(len(self.calls)), "new-"+key, anchor["tab_id"], follow.fit.DASHBOARD_LABEL if key == "dashboard" else follow.PANES[key])
             self.panes.append(created)
             return {"plugin_pane":{"pane":copy.deepcopy(created)}}
         return {}
@@ -73,6 +75,18 @@ class FollowTests(unittest.TestCase):
         self.assertEqual(follow.reconcile(api,state),"ready")
         self.assertEqual(len(api.calls),6)
         self.assertEqual(len(api.panes),9)
+
+    def test_dashboard_migration_moves_one_pane_and_can_restore_the_sections(self):
+        api, state = FakeHerdr(), {}
+        self.assertEqual(follow.reconcile(api, state, dashboard=True), "ready")
+        self.assertEqual([p["label"] for p in api.panes if p["label"]], ["webar"])
+        self.assertEqual(set(state), {"dashboard"})
+        api.focus = "w3:t1"
+        self.assertEqual(follow.reconcile(api, state, dashboard=True), "ready")
+        self.assertEqual(next(p["tab_id"] for p in api.panes if p["label"] == "webar"), api.focus)
+        self.assertEqual(follow.reconcile(api, state, show_email=True), "ready")
+        self.assertEqual({p["label"] for p in api.panes if p["label"]}, set(follow.PANES.values()))
+        self.assertEqual(sum(p["terminal_id"].startswith("main") for p in api.panes), 3)
 
     def test_column_is_divided_evenly(self):
         api=FakeHerdr(); api.panes=api.panes[:3]
