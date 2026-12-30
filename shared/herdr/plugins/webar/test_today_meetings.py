@@ -91,6 +91,22 @@ class AgendaTests(unittest.TestCase):
             with self.assertRaisesRegex(panel.FetchError, "Wrong account"):
                 panel.fetch_events(self.now)
 
+    def test_inbox_counts_each_message_and_keeps_zero_counts(self):
+        credentials = type("Token", (), {"returncode": 0, "stdout": "test-token"})()
+        message = {"from": {"emailAddress": {"address": "Sender@example.com"}}}
+        next_page = panel.GRAPH + "/next"
+        responses = [{"mail": "test@example.com"},
+                     {"value": [message], "@odata.nextLink": next_page},
+                     {"value": [message]}]
+        senders = {"One": "sender@example.com", "Two": "another@example.com"}
+        with patch.object(panel.subprocess, "run", return_value=credentials), \
+                patch.object(panel, "read_json", side_effect=responses) as read:
+            counts = panel.fetch_inbox_counts(senders)
+        self.assertIn("/me/mailFolders/inbox/messages?", read.call_args_list[1].args[0])
+        self.assertEqual(read.call_args_list[2].args[0], next_page)
+        self.assertEqual(panel.inbox_lines(counts, None), ["Inbox", "One 2", "Two 0", ""])
+        self.assertEqual(panel.inbox_lines(counts, "Inbox unavailable")[0], "! Inbox stale")
+
     def test_pagination_never_leaks_bearer_to_other_host(self):
         with patch.object(panel.urllib.request, "urlopen") as request:
             with self.assertRaises(panel.FetchError):

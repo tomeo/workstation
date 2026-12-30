@@ -31,6 +31,10 @@ Run `herdr plugin config-dir tomeo.webar` to locate the user config
 directory. Add `settings.json` there with `{"account":"name@example.com"}` for
 the intended existing account. Do not commit this user config.
 
+Set `"inbox_senders": {"Example Person": "person@example.com"}` in
+`settings.json` to show a per-sender message count above the meetings. The
+counts include read and unread messages in Inbox and refresh with the calendar.
+
 ## Automatic workspace following
 
 The plugin keeps one shared Meetings/Site Watch/Vartex Pulse/PRs/Projects/On/Offboarding set and moves the live panes to
