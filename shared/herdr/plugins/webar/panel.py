@@ -225,12 +225,12 @@ def styled_line(line, index, width):
     return f"\033[{color}m{text}\033[0m"
 
 
-def draw(lines):
+def draw(lines, render_line=styled_line):
     size = shutil.get_terminal_size((42, 40))
     available = max(1, size.lines - 1)
     if len(lines) > available:
         lines = lines[:max(0, available - 1)] + ["… more below"]
-    output = "\n".join(styled_line(line, index, size.columns)
+    output = "\n".join(render_line(line, index, size.columns)
                        for index, line in enumerate(lines))
     sys.stdout.write("\033[H\033[2J" + output)
     sys.stdout.flush()

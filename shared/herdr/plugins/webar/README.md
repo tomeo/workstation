@@ -33,8 +33,9 @@ the intended existing account. Do not commit this user config.
 
 Set `"inbox_senders": {"Example Person": "person@example.com"}` in
 `settings.json` to open the E-mail pane above Meetings. It refreshes every
-minute and shows Inbox and In Progress totals, plus today's received messages
-across folders and messages in Sent Items. Today's counts start at local
+minute. Its gray badges show 📥 Inbox and 🟡 In Progress on the first row, with
+⬇️ received and ⬆️ sent today on the second row. Received messages are counted
+across folders and sent messages in Sent Items. Today's counts start at local
 midnight. Selected senders with messages in Inbox appear below with gray badges.
 
 ## Automatic workspace following

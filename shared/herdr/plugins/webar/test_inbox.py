@@ -29,7 +29,9 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"One": 2, "Two": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
-        self.assertEqual(lines, ["Inbox 42 · In Progress 3", "Today 11 received · 5 sent", "", "2 One"])
+        self.assertEqual(lines, [" 📥 42    🟡 3  ", " ⬇️ 11    ⬆️ 5  ", "", "2 One"])
+        self.assertEqual(inbox.render_line(lines[0], 0, 36),
+                         "\033[1;37;48;5;240m 📥 42 \033[0m  \033[1;37;48;5;240m 🟡 3  \033[0m")
         line = lines[-1]
         self.assertTrue(styled_line(line, 0, 36).startswith("\033[1;37;48;5;240m 2 \033[0m"))
         self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[3], "! Inbox stale")
@@ -54,5 +56,5 @@ class InboxTests(unittest.TestCase):
 
     def test_summary_keeps_all_numbers_in_a_narrow_pane(self):
         lines = inbox.lines_for((42, None, 0, 9), {}, None, 14)
-        self.assertEqual(lines, ["Inbox 42", "In Prog. —", "↓ 0 today", "↑ 9 today"])
+        self.assertEqual([line.strip() for line in lines], ["📥 42", "🟡 —", "⬇️ 0", "⬆️ 9"])
 

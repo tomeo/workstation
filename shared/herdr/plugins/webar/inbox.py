@@ -12,9 +12,12 @@ import time
 import urllib.parse
 
 import fit
-from panel import GRAPH, ColoredLine, FetchError, clean, configured_account, day_bounds, draw, read_json
+from panel import (GRAPH, ColoredLine, FetchError, clean, configured_account, day_bounds, draw,
+                   read_json, styled_line)
 
 REFRESH_SECONDS = 60
+BADGE_COLOR = "1;37;48;5;240"
+BADGE_GAP = "  "
 
 
 def inbox_senders():
@@ -96,18 +99,36 @@ def fetch_inbox(senders, now):
         raise FetchError("Inbox unavailable") from None
 
 
+class BadgeRow(str):
+    """A row of equally sized badges, with its plain text available to the fitter."""
+
+    def __new__(cls, labels, badge_width):
+        cells = []
+        for label in labels:
+            padding = badge_width - fit.cells(label)
+            left = padding // 2
+            cells.append(" " * left + label + " " * (padding - left))
+        row = super().__new__(cls, BADGE_GAP.join(cells))
+        row.badges = cells
+        return row
+
+
+def render_line(line, index, width):
+    if isinstance(line, BadgeRow):
+        return BADGE_GAP.join(f"\033[{BADGE_COLOR}m{badge}\033[0m" for badge in line.badges)
+    return styled_line(line, index, width)
+
+
 def lines_for(summary, counts, error, width):
     lines = []
     if summary is not None:
         inbox, in_progress, received, sent = summary
         progress = in_progress if in_progress is not None else "—"
-        for left, right, fallback in (
-            (f"Inbox {inbox}", f"In Progress {progress}", (f"Inbox {inbox}", f"In Prog. {progress}")),
-            (f"Today {received} received", f"{sent} sent", (f"↓ {received} today", f"↑ {sent} today")),
-        ):
-            combined = f"{left} · {right}"
-            readable = [combined] if fit.cells(combined) <= width - 2 else fallback
-            lines.extend(ColoredLine(line, "1;36") for line in readable)
+        badges = (f"📥 {inbox}", f"🟡 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
+        badge_width = max(map(fit.cells, badges)) + 2
+        per_row = 2 if 2 * badge_width + len(BADGE_GAP) <= width else 1
+        lines.extend(BadgeRow(badges[i:i + per_row], badge_width)
+                     for i in range(0, len(badges), per_row))
         if error or any(count > 0 for count in (counts or {}).values()):
             lines.append("")
     if error:
@@ -115,7 +136,7 @@ def lines_for(summary, counts, error, width):
     for name, count in (counts or {}).items():
         if count > 0:
             badge = str(count)
-            lines.append(ColoredLine(f"{badge} {name}", "0", badge, "1;37;48;5;240"))
+            lines.append(ColoredLine(f"{badge} {name}", "0", badge, BADGE_COLOR))
     return lines
 
 
@@ -142,7 +163,7 @@ def main():
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
-            draw(lines)
+            draw(lines, render_line)
             # Leave room for the shared renderer's bottom margin.
             fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED), lines,
                           minimum_top_rows=len(lines) + 1)
