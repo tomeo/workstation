@@ -237,32 +237,21 @@ def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(
 
 
 def padded_layout(lines):
-    """Reserve space for the background graphics while retaining ordinary text rows."""
-    display, blocks = [], []
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        if index == 0 and len(lines) >= 2 and all(
-                isinstance(row, StyledRow) and len(row.spans) in (3, 5) for row in lines[:2]):
-            rows = lines[:2]
-        elif isinstance(line, StyledRow) and line.startswith(ROUND_CAPS[0]):
-            rows = [line]
-        else:
-            display.append(line)
-            index += 1
-            continue
-        if not display or display[-1] != "":
-            display.append("")
-        blocks.append((len(display), rows))
-        for row in rows:
-            (left, light), *middle, (right, dark) = row.spans
-            display.append(StyledRow([(" ", None), (left[1:], light), *middle,
-                                      (right[:-1], dark), (" ", None)]))
-        display.append("")
-        index += len(rows)
-        if index < len(lines) and lines[index] == "":
-            index += 1
-    return display, blocks
+    """Pad the pink totals only. Initial badges use a single terminal row."""
+    summary = lines[:2]
+    if len(summary) != 2 or not all(isinstance(row, StyledRow) and len(row.spans) in (3, 5)
+                                   and not row.startswith(ROUND_CAPS[0]) for row in summary):
+        return lines, []
+    display = [""]
+    for row in summary:
+        (left, light), *middle, (right, dark) = row.spans
+        display.append(StyledRow([(" ", None), (left[1:], light), *middle,
+                                  (right[:-1], dark), (" ", None)]))
+    display.append("")
+    tail = lines[2:]
+    if tail and tail[0] == "":
+        tail = tail[1:]
+    return display + tail, [(1, summary)]
 
 
 def draw_inbox(lines, terminal_rows, previous_images=0):
