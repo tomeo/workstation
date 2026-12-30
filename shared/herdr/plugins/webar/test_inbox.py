@@ -104,3 +104,19 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(draw.call_args.args[0], rows)
         self.assertNotIn("a=T,", draw.call_args.kwargs["graphics"])
 
+    def test_powerline_arrows_continue_through_the_vertical_padding(self):
+        summary = inbox.summary_rows((42, 3, 11, 5), 36)
+        senders = inbox.sender_rows({"First Person": 3, "Second Person": 2}, 36, {"Second Person"})
+        for rows, column, left, right in (
+            (summary, 8, (184, 23, 89), (143, 18, 72)),
+            (senders, 7, (88, 88, 88), (180, 30, 36)),
+        ):
+            graphic = inbox.padded_background(rows, 1, 31)
+            header, payload = graphic.split("\033_G", 1)[1].split(";", 1)
+            width = int(next(field[2:] for field in header.split(",") if field.startswith("s=")))
+            pixels = zlib.decompress(base64.b64decode(payload[:-2]))
+            for y in (22, (len(rows) + 1) * 24 + 1):
+                for x, rgb in ((0, left), (15, right)):
+                    offset = (y * width + column * 16 + x) * 4
+                    self.assertEqual(pixels[offset:offset + 4], bytes((*rgb, 255)))
+

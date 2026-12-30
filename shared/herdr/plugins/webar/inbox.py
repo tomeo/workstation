@@ -219,13 +219,17 @@ def lines_for(summary, counts, error, width, red_senders=()):
 def padded_background(rows, position, image_id):
     """Paint fractional-row padding and rounded edges around preserved terminal text."""
     cell_width, cell_height, padding, radius = 16, 24, 8, 10
-    palettes = []
+    palettes, transitions = [], []
     for row in rows:
-        colors = []
+        colors, dividers = [], {}
         for text, style in row.spans:
             rgb = bytes(map(int, style.rsplit(";48;2;", 1)[-1].removeprefix("38;2;").split(";")))
+            if text in (POWERLINE_TRIANGLE, POWERLINE_CHEVRON):
+                foreground = bytes(map(int, style.split(";48;2;", 1)[0].removeprefix("38;2;").split(";")))
+                dividers[len(colors)] = foreground, text == POWERLINE_CHEVRON
             colors.extend([rgb] * (fit.cells(text) or 1))
         palettes.append(colors)
+        transitions.append(dividers)
     columns = len(palettes[0])
     width, height = columns * cell_width, (len(rows) + 2) * cell_height
     top, bottom = cell_height - padding, height - cell_height + padding
@@ -234,10 +238,26 @@ def padded_background(rows, position, image_id):
         if not top <= y < bottom:
             pixels.extend(bytes(width * 4))
             continue
-        colors = palettes[min(len(rows) - 1, max(0, y // cell_height - 1))]
+        row_index = min(len(rows) - 1, max(0, y // cell_height - 1))
+        colors, dividers = palettes[row_index], transitions[row_index]
+        # Each arrow covers its own text row and any adjoining vertical padding.
+        arrow_top = top if row_index == 0 else (row_index + 1) * cell_height
+        arrow_bottom = bottom if row_index == len(rows) - 1 else (row_index + 2) * cell_height
+        half = (arrow_bottom - arrow_top) / 2
+        tip = cell_width * (1 - abs(y + 0.5 - arrow_top - half) / half)
         dy = max(0, radius - min(y - top, bottom - 1 - y))
         text_row = cell_height <= y < height - cell_height
         for x in range(width):
+            column, column_x = divmod(x, cell_width)
+            if column in dividers:
+                foreground, chevron = dividers[column]
+                offset = tip - column_x - 0.5
+                coverage = 1.3 - abs(offset) if chevron else offset + 0.5
+                coverage = max(0, min(1, coverage))
+                pixels.extend(round(bg + (fg - bg) * coverage)
+                              for fg, bg in zip(foreground, colors[column]))
+                pixels.append(255)
+                continue
             edge = min(x, width - 1 - x)
             if text_row and edge >= cell_width:
                 pixels.extend(b"\0\0\0\0")
@@ -245,7 +265,7 @@ def padded_background(rows, position, image_id):
             dx = max(0, radius - edge)
             distance = (dx * dx + dy * dy) ** 0.5
             alpha = round(255 * max(0, min(1, radius + 0.5 - distance)))
-            pixels.extend(colors[x // cell_width] + bytes([alpha]))
+            pixels.extend(colors[column] + bytes([alpha]))
     payload = base64.b64encode(zlib.compress(pixels)).decode("ascii")
     chunks = [payload[i:i + 4096] for i in range(0, len(payload), 4096)]
     header = f"a=T,f=32,o=z,s={width},v={height},c={columns},r={len(rows) + 2},i={image_id},C=1,"
