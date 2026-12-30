@@ -17,10 +17,11 @@ import pulls
 import pulse
 import site_watch
 from archive import ArchiveCounter
-from badges import (OK_GREEN, PROJECT_BLUE, StyledRow, badge_strip, capsule,
-                    padded_background, render_line)
+from badges import (OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, badge_strip, capsule,
+                    padded_background, powerline, render_line)
 
-TITLE_COLOR = "38;2;165;182;190"
+PROJECT_GROUP_COLORS = {"WSG": "28;103;153", "VTX": "88;60;96"}
+MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
 
@@ -80,31 +81,6 @@ def trim(text, width):
     return "".join(result) + "…" if width > 0 else ""
 
 
-def row_spans(row):
-    if isinstance(row, StyledRow):
-        return list(row.spans)
-    if isinstance(row, panel.ColoredLine):
-        if row.badge and ";48;2;" in row.badge_color:
-            color = row.badge_color.rsplit(";48;2;", 1)[1]
-            return capsule(row.badge, color) + [(str(row)[len(row.badge):], row.color)]
-        return [(str(row), row.color)]
-    return [(str(row), None)]
-
-
-def status_section(title, rows, width):
-    heading = (title, TITLE_COLOR)
-    rows = list(rows)
-    while rows and not rows[-1]:
-        rows.pop()
-    indent = " " * max(2, 14 - len(title))
-    if rows and rows[0] and not rows[0].startswith(("!", "…")):
-        spans = [heading, (indent, None), *row_spans(rows[0])]
-        joined = StyledRow(spans)
-        if fit.cells(joined) <= width:
-            return [joined, *rows[1:]]
-    return [StyledRow([heading]), *rows]
-
-
 def meeting_lines(source, now, width):
     events = source.value or []
     if source.updated is None or source.error:
@@ -123,31 +99,28 @@ def meeting_lines(source, now, width):
 
 
 def project_lines(data, error, width):
-    if data is None or error:
-        active, categories = data or (None, [])
-        return status_section("Projects", projects.lines_for(active, error, width, categories), width)
-    active, categories = data
-    heading = [("Projects", TITLE_COLOR)]
-    count = capsule(f"{len(active)} active", PROJECT_BLUE)
-    gap = width - len("Projects") - sum(fit.cells(text) for text, _ in count)
-    if active and gap > 0:
-        heading += [(" " * gap, None), *count]
-    rows = [StyledRow(heading)]
-    if not categories:
-        rows.extend("  " + trim(panel.clean(name), width - 2) for _, name in active)
-        return rows if active else rows + ["No active projects"]
-    for category, entries in projects.grouped(categories):
-        rows.append(StyledRow([(trim(panel.clean(category), width), TITLE_COLOR)]))
+    active, categories = data or (None, [])
+    notices = projects.lines_for(None, error, width) if error or data is None else []
+    if data is None:
+        return notices
+    groups = projects.grouped(categories) or [("", [(name, False) for _, name in active])]
+    rows = []
+    for category, entries in groups:
         for name, priority in entries:
-            mark = capsule("★", "143;83;22") if priority else [(" · ", TITLE_COLOR)]
-            rows.append(StyledRow(mark + [(" " + trim(panel.clean(name), width - 4), None)]))
-    return rows
+            tag = trim(panel.clean(category), min(8, width // 3))
+            tag_color = PROJECT_GROUP_COLORS.get(tag, "22;111;115")
+            label = ("★ " if priority else "") + panel.clean(name)
+            color = "143;83;22" if priority else PROJECT_BLUE
+            segments = [(tag, tag_color)] if tag else []
+            occupied = badge_cells(powerline(segments + [("", color)]))
+            rows.append(StyledRow(powerline(segments + [(trim(label, width - occupied), color)])))
+    return notices + (rows or ["No active projects"])
 
 
 def boarding_lines(data, error, width, today):
     if not data or error:
-        return status_section("On/Offboarding", boarding.lines_for(data, error, width, today), width)
-    rows = [StyledRow([("On/Offboarding", TITLE_COLOR)])]
+        return boarding.lines_for(data, error, width, today)
+    rows = []
     for direction, when, name in data:
         color = boarding.BACKGROUNDS[direction]
         label = "↗ Start" if direction == "on" else "↘ End"
@@ -168,7 +141,7 @@ def boarding_lines(data, error, width, today):
             available = width - fit.cells(StyledRow(start + end)) - 2
         if available < 7:
             rows.append(StyledRow(start + [(" " + trim(panel.clean(name), width - fit.cells(StyledRow(start)) - 1), None)]))
-            rows.append(StyledRow(end if fit.cells(StyledRow(end)) <= width else [(trim(timing, width), TITLE_COLOR)]))
+            rows.append(StyledRow(end if fit.cells(StyledRow(end)) <= width else [(trim(timing, width), MUTED_COLOR)]))
         else:
             shown = trim(panel.clean(name), available)
             rows.append(StyledRow(start + [(" " + shown + " " * (available - fit.cells(shown) + 1), None)] + end))
@@ -215,19 +188,19 @@ class Dashboard:
                                    inbox.sender_selection(settings, "inbox_secondary_senders"),
                                    self.archive.label(settings, now))
             mail, blocks = inbox.padded_layout(mail or ["… Loading"])
-            sections.append([StyledRow([("E-mail", TITLE_COLOR)]), *mail])
-        sections.append(status_section("Meetings", meeting_lines(self.meetings, now, width), width))
+            sections.append(mail)
+        sections.append(meeting_lines(self.meetings, now, width))
         problems, healthy, seen = self.sites.value or (None, None, None)
         site_rows = ([badge_strip([(f"✓ {healthy} healthy", OK_GREEN)])]
                      if problems == [] and not self.sites.error else
                      site_watch.lines_for(problems, self.sites.error, width, now, seen, healthy))
-        sections.append(status_section("Site Watch", site_rows, width))
+        sections.append(site_rows)
         pulse_rows = pulse.lines_for(self.pulse.value, self.pulse.error, width, show_counts=True)
         if len(pulse_rows) == 2 and pulse_rows[-1] == "✓ Order flow OK":
             pulse_rows.pop()
-        sections.append(status_section("Vartex Pulse", pulse_rows, width))
-        sections.append([StyledRow([("PRs", TITLE_COLOR)]), *pulls.lines_for(
-            self.pulls.value, self.pulls.error, width, show_counts=False)])
+        sections.append(pulse_rows)
+        sections.append(pulls.lines_for(self.pulls.value, self.pulls.error, width,
+                                        show_counts=False, joined=True))
         sections.append(project_lines(self.projects.value, self.projects.error, width))
         sections.append(boarding_lines(self.boarding.value, self.boarding.error, width, now.date()))
         rows = []
@@ -235,7 +208,7 @@ class Dashboard:
             if rows and rows[-1]:
                 rows.append("")
             rows.extend(section)
-        return rows, [(position + 1, block) for position, block in blocks]
+        return rows, blocks
 
 
 @contextmanager
@@ -286,7 +259,7 @@ def viewport(rows, height, offset, keys):
     offset = scroll(keys, min(offset, last), page, last)
     visible = rows[offset:offset + page]
     if overflow:
-        visible += [StyledRow([("↑↓ Scroll", TITLE_COLOR)])]
+        visible += [StyledRow([("↑↓ Scroll", MUTED_COLOR)])]
     return visible, offset, page
 
 

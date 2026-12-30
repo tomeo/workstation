@@ -55,6 +55,24 @@ def transition(left, right):
     return POWERLINE_TRIANGLE, f"38;2;{left};48;2;{right}"
 
 
+def powerline(items):
+    """Join colored segments with a Powerline arrow and rounded end caps."""
+    first, first_color = items[0]
+    spans = capsule(" " + first + " ", first_color)[:-1]
+    previous = first_color
+    for label, color in items[1:]:
+        spans.extend([transition(previous, color), (" " + label + " ", badge_color(color))])
+        previous = color
+    spans.append(("\ue0b4", f"38;2;{previous}"))
+    return spans
+
+
+def badge_cells(spans):
+    """Count the display cells, including the Powerline private-use glyphs."""
+    glyphs = {"\ue0b6", "\ue0b4", POWERLINE_TRIANGLE, POWERLINE_CHEVRON}
+    return sum(1 if text in glyphs else fit.cells(text) for text, _ in spans)
+
+
 def padded_background(rows, position, image_id):
     """Paint fractional-row padding and rounded edges around preserved terminal text."""
     cell_width, cell_height, padding, radius = 16, 24, 8, 10

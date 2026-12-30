@@ -17,7 +17,7 @@ import textwrap
 import time
 
 import fit
-from badges import StyledRow, badge_strip, capsule, render_line
+from badges import StyledRow, badge_cells, badge_strip, capsule, powerline, render_line
 from panel import clean, draw
 
 ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
@@ -111,7 +111,7 @@ def summary_row(pulls):
     return badge_strip([(f"🔀 {len(pulls)}", OPEN_BLUE), (f"👀 {review_count}", REVIEW_BLUE)])
 
 
-def lines_for(pulls, error, width, titles_only=False, *, show_counts=True):
+def lines_for(pulls, error, width, titles_only=False, *, show_counts=True, joined=False):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -129,12 +129,15 @@ def lines_for(pulls, error, width, titles_only=False, *, show_counts=True):
         number = pull.get("number")
         tag = repo(pull.get("repo")) + (f"#{number}" if isinstance(number, int) else "")
         initials = author(pull.get("author"))
-        header_width = fit.cells(tag) + fit.cells(initials) + 5
+        repo_color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
+        if joined:
+            spans = powerline([(tag, repo_color), (initials, AUTHOR_GRAY)])
+        else:
+            spans = capsule(tag, repo_color) + [(" ", None)] + capsule(initials, AUTHOR_GRAY)
+        header_width = badge_cells(spans)
         if header_width > width:
             lines.append(fitted(f"{tag} {initials}", width))
             continue
-        repo_color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
-        spans = capsule(tag, repo_color) + [(" ", None)] + capsule(initials, AUTHOR_GRAY)
         if not titles_only and width >= header_width + 2:
             spans.append((" " + fitted(title(pull.get("title")), width - header_width - 1), None))
         lines.append(StyledRow(spans))

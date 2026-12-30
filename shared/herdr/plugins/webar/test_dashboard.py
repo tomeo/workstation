@@ -5,6 +5,7 @@ import unittest
 
 import dashboard
 import fit
+from badges import POWERLINE_TRIANGLE, badge_cells
 
 
 class DashboardTests(unittest.TestCase):
@@ -24,10 +25,22 @@ class DashboardTests(unittest.TestCase):
         view.pulls.value = [{"repo": "workstation", "number": 5, "author": "example",
                             "title": "Review changes", "needs_review": True}]
         rows, _ = view.rows(datetime.now(timezone.utc), 45, {}, False)
-        title = rows.index("PRs")
-        self.assertIn("Review changes", rows[title + 1])
+        pr = next(row for row in rows if "Review changes" in row)
+        self.assertIn(POWERLINE_TRIANGLE, pr)
+        self.assertNotIn("PRs", rows)
         self.assertNotIn("🔀", "\n".join(rows))
         self.assertNotIn("👀", "\n".join(rows))
+
+    def test_project_powerline_starts_with_company_and_fits(self):
+        rows = dashboard.project_lines(([], [
+            ("WSG", [("Stock reporting dashboard", False)]),
+            ("VTX", [("Libellus", True)]),
+        ]), None, 23)
+        self.assertEqual(len(rows), 2)
+        self.assertIn(" WSG " + POWERLINE_TRIANGLE, rows[0])
+        self.assertIn(" VTX " + POWERLINE_TRIANGLE + " ★ Libellus ", rows[1])
+        self.assertNotEqual(rows[0].spans[1][1], rows[1].spans[1][1])
+        self.assertTrue(all(badge_cells(row.spans) <= 23 for row in rows))
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]
