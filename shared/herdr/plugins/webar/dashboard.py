@@ -86,11 +86,12 @@ def trim(text, width):
 
 def meeting_lines(source, now, width):
     events = source.value or []
-    if source.updated is None or source.error:
-        return panel.lines_for(events, now, source.updated, source.error, width)
+    if source.error:
+        return [row for row in panel.lines_for(events, now, source.updated, source.error, width)
+                if row != "No saved meetings"]
+    if source.updated is None:
+        return []
     meetings = panel.remaining(events, now)
-    if not meetings:
-        return [badge_strip([("✓ All done", OK_GREEN)])]
     rows = []
     for start, _, subject in meetings:
         ongoing = start <= now
@@ -195,6 +196,23 @@ class Dashboard:
         if show_email:
             self.email.poll(pool, now)
 
+    def monitor_alerts(self, now, width, signed_out):
+        rows = []
+        if not signed_out:
+            problems, _, seen = self.sites.value or (None, None, None)
+            if problems or self.sites.error:
+                rows.append(StyledRow(capsule(" ⚠ Site Watch ", ISSUE_RED)))
+                rows.extend(row for row in site_watch.lines_for(
+                    problems, self.sites.error, width, now, seen)
+                    if row and row not in ("✓ All clear", "No saved issues"))
+        pulse_problem = self.pulse.value is not None and bool(pulse.problems(self.pulse.value))
+        pulse_error = ("Vartex Pulse" if pulse_problem else None) if signed_out else self.pulse.error
+        if pulse_problem or pulse_error:
+            rows.append(StyledRow(capsule(" ⚠ Vartex Pulse ", ISSUE_RED)))
+            rows.extend(row for row in pulse.lines_for(self.pulse.value, pulse_error, width)
+                        if row and row != "✓ Order flow OK")
+        return rows
+
     def rows(self, now, width, settings, show_email):
         sections, blocks = [], []
         signed_out = self.pulse.error == pulse.ARENA_SIGN_IN_NEEDED
@@ -206,6 +224,7 @@ class Dashboard:
             else:
                 prefix = [StyledRow(capsule("⚠ Arena", ISSUE_RED)),
                           StyledRow(capsule("Sign-in needed", ISSUE_RED))]
+        prefix.extend(self.monitor_alerts(now, width, signed_out))
         if show_email:
             summary, counts = self.email.value or (None, None)
             mail = inbox.lines_for(summary, counts, self.email.error, width,
@@ -215,18 +234,6 @@ class Dashboard:
             mail, blocks = inbox.padded_layout(mail or ["… Loading"])
             sections.append(mail)
         sections.append(meeting_lines(self.meetings, now, width))
-        if not signed_out:
-            problems, healthy, seen = self.sites.value or (None, None, None)
-            site_rows = ([badge_strip([(f"✓ {healthy} healthy", OK_GREEN)])]
-                         if problems == [] and not self.sites.error else
-                         site_watch.lines_for(problems, self.sites.error, width, now, seen, healthy))
-            sections.append(site_rows)
-        if not signed_out or self.pulse.value is not None:
-            pulse_error = "Vartex Pulse" if signed_out else self.pulse.error
-            pulse_rows = pulse.lines_for(self.pulse.value, pulse_error, width, show_counts=True)
-            if len(pulse_rows) == 2 and pulse_rows[-1] == "✓ Order flow OK":
-                pulse_rows.pop()
-            sections.append(pulse_rows)
         sections.append(pulls.lines_for(self.pulls.value, self.pulls.error, width,
                                         show_counts=False, joined=True))
         sections.append(project_lines(self.projects.value, self.projects.error, width))

@@ -81,10 +81,34 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(sum("Arena sign-in needed" in row for row in rows), 1)
         view.pulse.error = None
         restored, restored_blocks = view.rows(now, 34, {}, True)
-        self.assertIn("42 healthy", "\n".join(restored))
+        self.assertNotIn("42 healthy", "\n".join(restored))
         self.assertNotIn("Arena sign-in needed", "\n".join(restored))
         self.assertEqual(blocks[0][0], restored_blocks[0][0] + 1)
         self.assertEqual(rows[1:3], ["", restored[1]])
+
+    def test_healthy_monitors_and_empty_meetings_are_hidden(self):
+        view = dashboard.Dashboard()
+        now = datetime.now(timezone.utc)
+        view.meetings.value, view.meetings.updated = [], now
+        view.sites.value = ([], 42, {})
+        view.pulse.value = {"panels": [{"state": "ok", "title": "Healthy process"}]}
+        rows, _ = view.rows(now, 34, {}, False)
+        for hidden in ("All done", "healthy", "All clear", "Order flow OK", "Site Watch", "Vartex Pulse"):
+            self.assertNotIn(hidden, "\n".join(rows))
+
+    def test_site_and_pulse_incidents_are_alerts_above_email(self):
+        view = dashboard.Dashboard()
+        now = datetime.now(timezone.utc)
+        view.email.value = ((1, 0, 1, 0), {})
+        view.sites.value = ([(0, "https://example.com", 0, 503, None)], 42, {})
+        view.pulse.value = {"panels": [{"state": "issue", "title": "Orders", "summary": "Stopped"}]}
+        rows, blocks = view.rows(now, 34, {}, True)
+        self.assertIn("⚠ Site Watch", rows[0])
+        self.assertIn("example.com", rows[1])
+        self.assertIn("⚠ Vartex Pulse", rows[2])
+        self.assertIn("Orders", rows[3])
+        self.assertNotIn("42", "\n".join(rows[:blocks[0][0]]))
+        self.assertEqual(rows[blocks[0][0] - 1], "")
 
     def test_arena_cli_only_reports_sign_in_for_authentication_exit(self):
         with patch.object(dashboard.pulse.subprocess, "run") as run:
