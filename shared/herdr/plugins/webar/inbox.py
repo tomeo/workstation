@@ -12,25 +12,36 @@ import time
 import urllib.parse
 
 import fit
-from panel import (GRAPH, ColoredLine, FetchError, clean, configured_account, day_bounds, draw,
+from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
                    read_json, styled_line)
 
 REFRESH_SECONDS = 60
-SENDER_BADGE_COLOR = "1;37;48;5;240"
-SUMMARY_COLOR = "1;38;2;255;255;255;48;2;184;23;89"
-BADGE_GAP = " "
+SUMMARY_PINK = "184;23;89"
+SUMMARY_COLOR = f"1;38;2;255;255;255;48;2;{SUMMARY_PINK}"
+SUMMARY_DIVIDER = "·"
+SENDER_GRAY = "1;38;2;255;255;255;48;5;240"
+SENDER_RED = "1;38;2;255;255;255;48;2;180;30;36"
 
 
-def inbox_senders():
+def inbox_settings():
     directory = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
     if not directory:
         return {}
     try:
         settings = json.loads((Path(directory) / "settings.json").read_text(encoding="utf-8"))
-        senders = settings.get("inbox_senders", {})
-        return {clean(name): address.strip().casefold() for name, address in senders.items()}
-    except (OSError, ValueError, AttributeError):
+        return settings if isinstance(settings, dict) else {}
+    except (OSError, ValueError):
         return {}
+
+
+def inbox_senders(settings=None):
+    if settings is None:
+        settings = inbox_settings()
+    senders = settings.get("inbox_senders", {})
+    if not isinstance(senders, dict):
+        return {}
+    return {clean(name): address.strip().casefold() for name, address in senders.items()
+            if clean(name) and isinstance(address, str) and address.strip()}
 
 
 def query(path, options, token, deadline):
@@ -100,43 +111,71 @@ def fetch_inbox(senders, now):
         raise FetchError("Inbox unavailable") from None
 
 
-class SummaryRow(str):
-    """A continuous bar with evenly spaced counts and plain text for the fitter."""
+class StyledRow(str):
+    """One row of styled spans, with plain text for the fitter."""
 
-    def __new__(cls, labels, badge_width):
-        cells = []
-        for label in labels:
-            padding = badge_width - fit.cells(label)
-            left = padding // 2
-            cells.append(" " * left + label + " " * (padding - left))
-        return super().__new__(cls, BADGE_GAP.join(cells))
+    def __new__(cls, spans):
+        row = super().__new__(cls, "".join(label for label, _ in spans))
+        row.spans = tuple(spans)
+        return row
 
 
 def render_line(line, index, width):
-    if isinstance(line, SummaryRow):
-        return f"\033[{SUMMARY_COLOR}m{line}\033[0m"
+    if isinstance(line, StyledRow):
+        return "".join(f"\033[{color}m{label}\033[0m" if color else label
+                       for label, color in line.spans)
     return styled_line(line, index, width)
 
 
-def lines_for(summary, counts, error, width):
-    lines = []
-    if summary is not None:
-        inbox, in_progress, received, sent = summary
-        progress = in_progress if in_progress is not None else "—"
-        labels = (f"✉️ {inbox}", f"🚧 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
-        cell_width = max(map(fit.cells, labels)) + 2
-        per_row = 2 if 2 * cell_width + len(BADGE_GAP) <= width else 1
-        lines.extend(SummaryRow(labels[i:i + per_row], cell_width)
-                     for i in range(0, len(labels), per_row))
-        if error or any(count > 0 for count in (counts or {}).values()):
-            lines.append("")
+def summary_rows(summary, width):
+    inbox, in_progress, received, sent = summary
+    progress = in_progress if in_progress is not None else "—"
+    labels = (f"✉️ {inbox}", f"🚧 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
+    cell_width = max(map(fit.cells, labels)) + 2
+    cells = []
+    for label in labels:
+        padding = cell_width - fit.cells(label)
+        left = padding // 2
+        cells.append(" " * left + label + " " * (padding - left))
+    if 2 * cell_width + fit.cells(SUMMARY_DIVIDER) > width:
+        return [StyledRow([(cell, SUMMARY_COLOR)]) for cell in cells]
+    top = SUMMARY_DIVIDER.join(cells[:2])
+    bottom = SUMMARY_DIVIDER.join(cells[2:])
+    # A half-block leaves the lower half of this cell row transparent.
+    gap = StyledRow([("▀" * fit.cells(top), f"38;2;{SUMMARY_PINK}")])
+    return [StyledRow([(top, SUMMARY_COLOR)]), gap, StyledRow([(bottom, SUMMARY_COLOR)])]
+
+
+def sender_rows(counts, width, red_senders):
+    badges = []
+    for name, count in sorted((counts or {}).items(), key=lambda entry: -entry[1]):
+        if count > 0:
+            initials = "".join(part[0].upper() for part in name.split())
+            badges.append((f" {count} {initials} ", SENDER_RED if name in red_senders else SENDER_GRAY))
+    rows, spans, used = [], [], 0
+    for badge, color in badges:
+        cells = fit.cells(badge)
+        if spans and used + 1 + cells > width:
+            rows.append(StyledRow(spans))
+            spans, used = [], 0
+        if spans:
+            spans.append((" ", None))
+            used += 1
+        spans.append((badge, color))
+        used += cells
+    if spans:
+        rows.append(StyledRow(spans))
+    return rows
+
+
+def lines_for(summary, counts, error, width, red_senders=()):
+    senders = sender_rows(counts, width, red_senders)
+    lines = summary_rows(summary, width) if summary is not None else []
+    if lines and (senders or error):
+        lines.append("")
     if error:
         lines.append("! Inbox stale" if counts is not None else "! " + error)
-    for name, count in (counts or {}).items():
-        if count > 0:
-            badge = str(count)
-            lines.append(ColoredLine(f"{badge} {name}", "0", badge, SENDER_BADGE_COLOR))
-    return lines
+    return lines + senders
 
 
 def main():
@@ -145,26 +184,30 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     summary, counts, error, next_refresh = None, None, None, 0
+    red_senders = set()
     fitter = fit.Fitter("email")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
     try:
         while True:
             if time.monotonic() >= next_refresh:
-                senders = inbox_senders()
+                settings = inbox_settings()
+                senders = inbox_senders(settings)
+                red = settings.get("inbox_red_senders", [])
+                red_senders = {clean(name) for name in red if isinstance(name, str)} if isinstance(red, list) else set()
                 try:
                     summary, counts = fetch_inbox(senders, datetime.now().astimezone())
                     error = None
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(summary, counts, error, shutil.get_terminal_size().columns)
+            lines = lines_for(summary, counts, error, shutil.get_terminal_size().columns, red_senders)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
             draw(lines, render_line)
             # Leave room for the shared renderer's bottom margin.
-            fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED), lines,
+            fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED, red_senders), lines,
                           minimum_top_rows=len(lines) + 1)
             time.sleep(1)
     except KeyboardInterrupt:

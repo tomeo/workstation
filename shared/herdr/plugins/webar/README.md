@@ -36,7 +36,9 @@ Set `"inbox_senders": {"Example Person": "person@example.com"}` in
 minute. Its pink bars show ✉️ Inbox and 🚧 In Progress on the first row, with
 ⬇️ received and ⬆️ sent today on the second row. Received messages are counted
 across folders and sent messages in Sent Items. Today's counts start at local
-midnight. Selected senders with messages in Inbox appear below with gray badges.
+midnight. Selected senders with messages in Inbox appear below as count and
+initials, sorted by descending count. Add sender display names to the optional
+`inbox_red_senders` array in `settings.json` to use red badges for those senders.
 
 ## Automatic workspace following
 
