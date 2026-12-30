@@ -32,6 +32,20 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("🔀", "\n".join(rows))
         self.assertNotIn("👀", "\n".join(rows))
 
+    def test_prs_allow_two_rows_and_have_one_blank_row_between_entries(self):
+        rows = dashboard.pulls.lines_for([
+            {"repo": "libellus", "number": 5, "author": "tomeo",
+             "title": "Add a long title with 界界 and additional details"},
+            {"repo": "libellus", "number": 6, "author": "tomeo", "title": "Short"},
+        ], None, 34, show_counts=False, joined=True)
+        self.assertEqual(len(rows), 4)
+        self.assertIn("lb#5", rows[0])
+        self.assertTrue(rows[1].startswith("  "))
+        self.assertEqual(rows[2], "")
+        self.assertIn("lb#6", rows[3])
+        self.assertIn("Short", rows[3])
+        self.assertTrue(all(badge_cells(row.spans) <= 32 for row in rows if row))
+
     def test_project_powerline_starts_with_company_and_fits(self):
         rows = dashboard.project_lines(([], [
             ("WSG", [("Stock reporting dashboard", False)]),
@@ -58,7 +72,8 @@ class DashboardTests(unittest.TestCase):
         restored, restored_blocks = view.rows(now, 34, {}, True)
         self.assertIn("42 healthy", "\n".join(restored))
         self.assertNotIn("Arena sign-in needed", "\n".join(restored))
-        self.assertEqual(blocks[0][0], restored_blocks[0][0] + 2)
+        self.assertEqual(blocks[0][0], restored_blocks[0][0] + 1)
+        self.assertEqual(rows[1:3], ["", restored[1]])
 
     def test_arena_cli_only_reports_sign_in_for_authentication_exit(self):
         with patch.object(dashboard.pulse.subprocess, "run") as run:

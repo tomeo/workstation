@@ -194,10 +194,10 @@ class Dashboard:
         if signed_out:
             label = "⚠ " + pulse.ARENA_SIGN_IN_NEEDED
             if fit.cells(label) + 4 <= width:
-                prefix = [StyledRow(capsule(" " + label + " ", ISSUE_RED)), ""]
+                prefix = [StyledRow(capsule(" " + label + " ", ISSUE_RED))]
             else:
                 prefix = [StyledRow(capsule("⚠ Arena", ISSUE_RED)),
-                          StyledRow(capsule("Sign-in needed", ISSUE_RED)), ""]
+                          StyledRow(capsule("Sign-in needed", ISSUE_RED))]
         if show_email:
             summary, counts = self.email.value or (None, None)
             mail = inbox.lines_for(summary, counts, self.email.error, width,
@@ -225,7 +225,7 @@ class Dashboard:
         sections.append(boarding_lines(self.boarding.value, self.boarding.error, width, now.date()))
         rows = prefix.copy()
         for section in sections:
-            if rows and rows[-1]:
+            if section and rows and rows[-1] and section[0]:
                 rows.append("")
             rows.extend(section)
         return rows, [(position + len(prefix), block) for position, block in blocks]

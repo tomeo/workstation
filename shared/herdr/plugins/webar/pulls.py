@@ -106,6 +106,37 @@ def fitted(text, width):
     return text if len(text) <= width else text[:max(0, width - 1)].rstrip() + "…"
 
 
+def take_title(text, width, *, at_word=False):
+    """Split a title at the available terminal width."""
+    if fit.cells(text) <= width:
+        return text, ""
+    used = 0
+    for index, char in enumerate(text):
+        used += fit.cells(char)
+        if used > width:
+            end = text.rfind(" ", 0, index + 1) if at_word else -1
+            if end <= 0:
+                end = index
+            return text[:end].rstrip(), text[end:].lstrip()
+    return text, ""
+
+
+def joined_rows(spans, subject, width):
+    room = width - badge_cells(spans) - 1
+    if room >= 8 or fit.cells(subject) <= room:
+        first, rest = take_title(subject, room, at_word=True)
+        spans.append((" " + first, None))
+    else:
+        rest = subject
+    rows = [StyledRow(spans)]
+    if rest:
+        continuation, leftover = take_title(rest, width - 2)
+        if leftover:
+            continuation = take_title(rest, width - 3)[0] + "…"
+        rows.append(StyledRow([("  " + continuation, None)]))
+    return rows
+
+
 def summary_row(pulls):
     review_count = sum(bool(pull.get("needs_review")) for pull in pulls)
     return badge_strip([(f"🔀 {len(pulls)}", OPEN_BLUE), (f"👀 {review_count}", REVIEW_BLUE)])
@@ -125,7 +156,9 @@ def lines_for(pulls, error, width, titles_only=False, *, show_counts=True, joine
         lines.append(summary_row(pulls))
     if not pulls:
         lines.append("✓ No open PRs")
-    for pull in pulls:
+    for index, pull in enumerate(pulls):
+        if joined and index:
+            lines.append("")
         number = pull.get("number")
         tag = repo(pull.get("repo")) + (f"#{number}" if isinstance(number, int) else "")
         initials = author(pull.get("author"))
@@ -135,6 +168,11 @@ def lines_for(pulls, error, width, titles_only=False, *, show_counts=True, joine
         else:
             spans = capsule(tag, repo_color) + [(" ", None)] + capsule(initials, AUTHOR_GRAY)
         header_width = badge_cells(spans)
+        if joined and not titles_only:
+            if header_width > width:
+                spans = [(take_title(f"{tag} {initials}", width - 1)[0] + "…", None)]
+            lines.extend(joined_rows(spans, title(pull.get("title")), width))
+            continue
         if header_width > width:
             lines.append(fitted(f"{tag} {initials}", width))
             continue
