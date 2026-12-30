@@ -143,13 +143,13 @@ def transition(left, right):
 
 
 def capped_row(spans, left_background, right_background, available):
-    """Keep the rounded ends and add as much outer padding as fits."""
+    """Use the outside padding cells for the caps when space is tight."""
     spans = list(spans)
-    padding = min(2, available // 2)
-    label, color = spans[0]
-    spans[0] = (" " * (padding - 1) + label if padding else label[1:]), color
-    label, color = spans[-1]
-    spans[-1] = (label + " " * (padding - 1) if padding else label[:-1]), color
+    if available < 2:
+        label, color = spans[0]
+        spans[0] = label[1:], color
+        label, color = spans[-1]
+        spans[-1] = label[:-1], color
     left, right = ROUND_CAPS
     return StyledRow([(left, f"38;2;{left_background}"), *spans,
                       (right, f"38;2;{right_background}")])
@@ -168,10 +168,10 @@ def summary_rows(summary, width):
     light, dark = badge_color(SUMMARY_PINK), badge_color(SUMMARY_DARK_PINK)
     paired_width = 2 * cell_width + 1
     if paired_width > width:
-        padding = " " * max(0, min(2, (width - cell_width) // 2))
+        padding = " " if width >= cell_width + 2 else ""
         return [StyledRow([(padding + cell + padding, color)])
                 for cell, color in zip(cells, (light, dark) * 2)]
-    padding = " " * min(2, (width - paired_width) // 2)
+    padding = " " if width >= paired_width + 2 else ""
     divider = transition(SUMMARY_PINK, SUMMARY_DARK_PINK)
     return [StyledRow([(padding + left, light), divider, (right + padding, dark)])
             for left, right in (cells[:2], cells[2:])]

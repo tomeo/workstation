@@ -30,21 +30,21 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"First Person": 2, "Second Person": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
-        self.assertEqual(lines, ["   ✉️ 42 \ue0b0 🚧 3    ", "   ⬇️ 11 \ue0b0 ⬆️ 5    ", "", "\ue0b6  2 FP  \ue0b4"])
+        self.assertEqual(lines, ["  ✉️ 42 \ue0b0 🚧 3   ", "  ⬇️ 11 \ue0b0 ⬆️ 5   ", "", "\ue0b6 2 FP \ue0b4"])
         self.assertEqual(inbox.render_line(lines[0], 0, 36),
-                         "\033[1;38;2;255;255;255;48;2;184;23;89m   ✉️ 42 \033[0m"
+                         "\033[1;38;2;255;255;255;48;2;184;23;89m  ✉️ 42 \033[0m"
                          "\033[38;2;184;23;89;48;2;143;18;72m\ue0b0\033[0m"
-                         "\033[1;38;2;255;255;255;48;2;143;18;72m 🚧 3    \033[0m")
+                         "\033[1;38;2;255;255;255;48;2;143;18;72m 🚧 3   \033[0m")
         self.assertEqual(inbox.render_line(lines[-1], 3, 36),
                          "\033[38;2;88;88;88m\ue0b6\033[0m"
-                         "\033[1;38;2;255;255;255;48;2;88;88;88m  2 FP  \033[0m"
+                         "\033[1;38;2;255;255;255;48;2;88;88;88m 2 FP \033[0m"
                          "\033[38;2;88;88;88m\ue0b4\033[0m")
         self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[3], "! Inbox stale")
 
     def test_sender_badges_are_sorted_and_color_is_configurable(self):
         counts = {"First Person": 2, "Second Person": 10, "Third Person": 0, "Final Person": 2}
         rows = inbox.sender_rows(counts, 36, {"First Person", "Final Person"})
-        self.assertEqual(rows, ["\ue0b6  10 SP \ue0b0 2 FP \ue0b1 2 FP  \ue0b4"])
+        self.assertEqual(rows, ["\ue0b6 10 SP \ue0b0 2 FP \ue0b1 2 FP \ue0b4"])
         rendered = inbox.render_line(rows[0], 0, 36)
         self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;180;30;36m"), 2)
         self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;88;88;88m"), 1)
@@ -84,7 +84,7 @@ class InboxTests(unittest.TestCase):
         self.assertEqual([str(row) for row in fallback], [str(row) for row in rows])
         graphics = draw.call_args.kwargs["graphics"]
         self.assertIn("\033[1;1H\033_Ga=T,", graphics)
-        self.assertIn("\033[1;19H\033_Ga=T,", graphics)
+        self.assertIn("\033[1;17H\033_Ga=T,", graphics)
         left, right = [
             zlib.decompress(base64.b64decode(command.split(";", 1)[1].split("\033\\", 1)[0]))
             for command in graphics.split("a=T,")[1:]
