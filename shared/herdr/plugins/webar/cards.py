@@ -14,7 +14,11 @@ BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
 INNER_BACKGROUND = (52, 73, 82)
 TITLE_BACKGROUND = (37, 61, 70)
-TITLE_TAIL = 8
+TITLE_PADDING = 8
+TITLE_ROW = 1
+TITLE_BAR_TOP = TITLE_ROW * CELL_HEIGHT - TITLE_PADDING
+TITLE_BAR_END = (TITLE_ROW + 1) * CELL_HEIGHT + TITLE_PADDING
+TITLE_CARD_EDGE = CELL_HEIGHT - TITLE_PADDING
 
 
 @dataclass(frozen=True)
@@ -42,13 +46,13 @@ class CardTitle:
                 bands.append((boundary, color))
                 boundary += CELL_WIDTH
             boundary += fit.cells(label) * CELL_WIDTH
-        height = CELL_HEIGHT + TITLE_TAIL
+        height = TITLE_BAR_END - TITLE_BAR_TOP
         first_pixel = first_row * CELL_HEIGHT
-        last_pixel = min(height, first_pixel + len(pixels) // (width * 4))
-        for y in range(first_pixel, last_pixel):
+        last_pixel = min(TITLE_BAR_END, first_pixel + len(pixels) // (width * 4))
+        for y in range(max(first_pixel, TITLE_BAR_TOP), last_pixel):
             current = bytes(self.parts[0][1])
             start = 0
-            tip = round(CELL_WIDTH * (1 - abs((y + 0.5) / (height / 2) - 1)))
+            tip = round(CELL_WIDTH * (1 - abs((y - TITLE_BAR_TOP + 0.5) / (height / 2) - 1)))
             for boundary, next_color in bands:
                 end = boundary + tip
                 for x in range(start, end):
@@ -156,7 +160,7 @@ class RoundedCard:
             pixels.extend(opaque * (width - 2 * radius))
             for x in range(radius - 1, -1, -1):
                 pixels.extend(edge[x * 4:(x + 1) * 4])
-        if self.title and self.first_row * CELL_HEIGHT < CELL_HEIGHT + TITLE_TAIL:
+        if self.title and self.first_row * CELL_HEIGHT < TITLE_BAR_END:
             self.title.paint(pixels, width, self.first_row)
         return draw_rgba(pixels, self.width, rows, self.position, image_id,
                          column=self.column, layer=self.layer)
@@ -166,9 +170,9 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
-    bottom = int(bool(rows and rows[-1]))
+    bottom = int(bool(rows[-1])) if rows else int(bool(title))
     if title:
-        body = [title.row()]
+        body = [""] * TITLE_ROW + [title.row()]
         if rows and rows[0]:
             body.append("")
     else:
@@ -194,11 +198,12 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
         surface = RoundedCard(1, width, len(body), color, top=15, bottom=15, radius=10)
     else:
         nested = any(isinstance(block, RoundedCard) for block in blocks)
-        surface = RoundedCard(1, width, len(body), color,
+        edge = TITLE_CARD_EDGE if title else 4
+        surface = RoundedCard(1, width, len(body), color, top=edge, bottom=edge,
                               layer=BEHIND_CELL_BACKGROUNDS - int(nested), title=title)
     children = [replace(block.shifted(top), column=block.column + CARD_INSET) for block in blocks]
     if title and title.icons:
-        children.append(TitleIcons(1, width, title))
+        children.append(TitleIcons(1 + TITLE_ROW, width, title))
     return body, [surface, *children]
 
 

@@ -285,12 +285,19 @@ class Dashboard:
         sections.append(card_stack(boarding_groups(self.boarding.value, self.boarding.error, nested_width, now.date()), width,
                                    title=card_title("On/Offboarding", width, boarding_status)))
         rows, graphics = prefix.copy(), []
+        previous_title = False
         for section, blocks in sections:
+            if not section:
+                continue
             has_card = blocks and isinstance(blocks[0], RoundedCard)
-            if section and rows and rows[-1] and section[0] and not has_card:
+            has_title = bool(has_card and blocks[0].title)
+            if rows and rows[-1] and section[0] and not has_card:
                 rows.append("")
-            graphics.extend(block.shifted(len(rows)) for block in blocks)
-            rows.extend(section)
+            # The first and last partial rows of adjacent cards share a cell.
+            shared_edge = previous_title and has_title and not rows[-1] and not section[0]
+            graphics.extend(block.shifted(len(rows) - int(shared_edge)) for block in blocks)
+            rows.extend(section[int(shared_edge):])
+            previous_title = has_title
         return rows, graphics
 
 
