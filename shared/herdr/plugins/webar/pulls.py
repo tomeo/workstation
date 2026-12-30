@@ -26,7 +26,12 @@ REFRESH_SECONDS = 300
 # wesports- prefix and to the first five characters of the author.
 REPO_SHORT = {"wesports-arena": "ar", "wesports-data": "dt", "robo-mike": "rm", "libellus": "lb",
               "vartex-service": "vs", "vartexapi": "va"}
-AUTHOR_SHORT = {"tomeo": "ti", "erikbulowwesports": "eb", "akjellman": "ak"}
+AUTHOR_SHORT = {
+    "tomeo": "ti",
+    "erikbulowwesports": "eb",
+    "akjellman": "ak",
+    "viktorsoderberg-dotcom": "vs",
+}
 REPO_PREFIXES = ("wesports-",)
 AUTHOR_CHARS = 5
 FIELDS = ('.items[] | {repo: (.repository_url | split("/") | last), author: .user.login,'

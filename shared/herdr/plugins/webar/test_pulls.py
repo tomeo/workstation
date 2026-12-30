@@ -46,6 +46,7 @@ class PullsTests(unittest.TestCase):
         self.assertEqual([pulls.repo(n) for n in ("wesports-arena", "wesports-data", "robo-mike", "wesports-merx", "VartexAPI", "vartex-service", "other-repo")],
                          ["ar", "dt", "rm", "merx", "va", "vs", "other-repo"])
         self.assertEqual([pulls.author(n) for n in ("tomeo", "ErikBulowWesports", "someone")], ["ti", "eb", "someo"])
+        self.assertEqual(pulls.author("ViktorSoderberg-dotcom"), "vs")
 
     def test_no_open_prs(self):
         with patch.object(pulls.subprocess, "run", return_value=gh("")):
