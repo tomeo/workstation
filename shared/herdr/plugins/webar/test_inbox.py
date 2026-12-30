@@ -28,9 +28,10 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"First Person": 2, "Second Person": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
-        self.assertEqual(lines, ["   ✉️ 42 \ue0b0 🚧 3    ", "   ⬇️ 11 \ue0b0 ⬆️ 5    ", "", "\ue0b6  2 FP  \ue0b4"])
+        self.assertEqual(lines, ["▟  ✉️ 42 \ue0b0 🚧 3    ", "   ⬇️ 11 \ue0b0 ⬆️ 5    ", "", "\ue0b6  2 FP  \ue0b4"])
         self.assertEqual(inbox.render_line(lines[0], 0, 36),
-                         "\033[1;38;2;255;255;255;48;2;184;23;89m   ✉️ 42 \033[0m"
+                         "\033[38;2;184;23;89m▟\033[0m"
+                         "\033[1;38;2;255;255;255;48;2;184;23;89m  ✉️ 42 \033[0m"
                          "\033[38;2;184;23;89;48;2;143;18;72m\ue0b0\033[0m"
                          "\033[1;38;2;255;255;255;48;2;143;18;72m 🚧 3    \033[0m")
         self.assertEqual(inbox.render_line(lines[-1], 3, 36),

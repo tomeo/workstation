@@ -170,8 +170,13 @@ def summary_rows(summary, width):
                 for cell, color in zip(cells, (light, dark) * 2)]
     padding = " " * min(2, (width - paired_width) // 2)
     divider = transition(SUMMARY_PINK, SUMMARY_DARK_PINK)
-    return [StyledRow([(padding + left, light), divider, (right + padding, dark)])
-            for left, right in (cells[:2], cells[2:])]
+    top_left, top_right, bottom_left, bottom_right = cells
+    # The quadrant block replaces one padding cell at the top left.
+    return [
+        StyledRow([("▟", f"38;2;{SUMMARY_PINK}"), ((padding + top_left)[1:], light),
+                   divider, (top_right + padding, dark)]),
+        StyledRow([(padding + bottom_left, light), divider, (bottom_right + padding, dark)]),
+    ]
 
 
 def sender_rows(counts, width, red_senders):
