@@ -47,13 +47,13 @@ class InboxTests(unittest.TestCase):
         lines = inbox.lines_for(summary, counts, None, 36)
         self.assertEqual(lines, ["  ✉️ 42 \ue0b0 🚧 3   ", "  ⬇️ 11 \ue0b0 ⬆️ 5   ", "", "\ue0b6 2 FP \ue0b4"])
         self.assertEqual(inbox.render_line(lines[0], 0, 36),
-                         "\033[1;38;2;255;255;255;48;2;184;23;89m  ✉️ 42 \033[0m"
-                         "\033[38;2;184;23;89;48;2;148;24;73m\ue0b0\033[0m"
-                         "\033[1;38;2;255;255;255;48;2;148;24;73m 🚧 3   \033[0m")
+                         "\033[1;38;2;255;255;255;48;2;160;45;98m  ✉️ 42 \033[0m"
+                         "\033[38;2;160;45;98;48;2;133;40;79m\ue0b0\033[0m"
+                         "\033[1;38;2;255;255;255;48;2;133;40;79m 🚧 3   \033[0m")
         self.assertEqual(inbox.render_line(lines[-1], 3, 36),
-                         "\033[38;2;88;88;88m\ue0b6\033[0m"
-                         "\033[1;38;2;255;255;255;48;2;88;88;88m 2 FP \033[0m"
-                         "\033[38;2;88;88;88m\ue0b4\033[0m")
+                         "\033[38;2;52;73;82m\ue0b6\033[0m"
+                         "\033[1;38;2;255;255;255;48;2;52;73;82m 2 FP \033[0m"
+                         "\033[38;2;52;73;82m\ue0b4\033[0m")
         self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[3], "! Inbox stale")
 
     def test_sender_badges_are_sorted_and_color_is_configurable(self):
@@ -61,11 +61,15 @@ class InboxTests(unittest.TestCase):
         rows = inbox.sender_rows(counts, 36, {"First Person", "Final Person"})
         self.assertEqual(rows, ["\ue0b6 10 SP \ue0b0 2 FP \ue0b1 2 FP \ue0b4"])
         rendered = inbox.render_line(rows[0], 0, 36)
-        self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;180;30;36m"), 2)
-        self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;88;88;88m"), 1)
-        self.assertIn("\033[38;2;88;88;88;48;2;180;30;36m\ue0b0", rendered)
-        self.assertIn("\033[38;2;255;180;185;48;2;180;30;36m\ue0b1", rendered)
+        self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;168;58;68m"), 2)
+        self.assertEqual(rendered.count("\033[1;38;2;255;255;255;48;2;52;73;82m"), 1)
+        self.assertIn("\033[38;2;52;73;82;48;2;168;58;68m\ue0b0", rendered)
+        self.assertIn("\033[38;2;233;165;170;48;2;168;58;68m\ue0b1", rendered)
         self.assertEqual(len(inbox.sender_rows(counts, 14, set())), 2)
+
+    def test_neutral_sender_divider_uses_cool_grey(self):
+        row, = inbox.sender_rows({"First Person": 3, "Second Person": 1}, 36, set())
+        self.assertIn("\033[38;2;154;180;189;48;2;52;73;82m\ue0b1", inbox.render_line(row, 0, 36))
 
     def test_secondary_senders_get_a_separately_sorted_row(self):
         counts = {"First Person": 1, "Second Person": 20, "Third Person": 5, "Last Person": 8}
@@ -130,7 +134,7 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(graphics.count("a=T,"), 3)
         payload = graphics.split("a=T,", 1)[1].split(";", 1)[1].split("\033\\", 1)[0]
         pixels = zlib.decompress(base64.b64decode(payload))
-        width, height, rgb = 17 * 16, 4 * 24, (184, 23, 89)
+        width, height, rgb = 17 * 16, 4 * 24, (160, 45, 98)
         self.assertEqual(len(pixels), width * height * 4)
         for y, expected in ((15, bytes(4)), (16, bytes((*rgb, 128))),
                             (17, bytes((*rgb, 255))), (24, bytes(4)),
@@ -158,8 +162,8 @@ class InboxTests(unittest.TestCase):
         summary = inbox.summary_rows((42, 3, 11, 5), 36)
         senders = inbox.sender_rows({"First Person": 3, "Second Person": 2}, 36, {"Second Person"})
         for rows, column, left, right in (
-            (summary, 8, (184, 23, 89), (148, 24, 73)),
-            (senders, 7, (88, 88, 88), (180, 30, 36)),
+            (summary, 8, (160, 45, 98), (133, 40, 79)),
+            (senders, 7, (52, 73, 82), (168, 58, 68)),
         ):
             graphic = inbox.padded_background(rows, 1, 31)
             header, payload = graphic.split("\033_G", 1)[1].split(";", 1)

@@ -49,9 +49,9 @@ def badge_strip(items):
     return StyledRow(spans)
 
 
-def transition(left, right):
+def transition(left, right, *, chevron="255;180;185"):
     if right == left:
-        return POWERLINE_CHEVRON, f"38;2;255;180;185;48;2;{right}"
+        return POWERLINE_CHEVRON, f"38;2;{chevron};48;2;{right}"
     return POWERLINE_TRIANGLE, f"38;2;{left};48;2;{right}"
 
 

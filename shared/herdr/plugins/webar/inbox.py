@@ -19,11 +19,12 @@ from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, dra
                    read_json)
 
 REFRESH_SECONDS = 60
-SUMMARY_PINK = "184;23;89"
-SUMMARY_DARK_PINK = "148;24;73"
-ARCHIVE_PINK = "112;17;61"
-SENDER_GRAY = "88;88;88"
-SENDER_RED = "180;30;36"
+SUMMARY_PINK = "160;45;98"
+SUMMARY_DARK_PINK = "133;40;79"
+ARCHIVE_PINK = "106;37;71"
+SENDER_GRAY = "52;73;82"
+SENDER_RED = "168;58;68"
+SENDER_DIVIDERS = {SENDER_GRAY: "154;180;189", SENDER_RED: "233;165;170"}
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
 FIRST_IMAGE_ID = 31
 
@@ -211,7 +212,7 @@ def sender_rows(counts, width, red_senders):
             rows.append(finish_row())
             spans, used = [], 0
         if spans:
-            spans.append(transition(previous, color))
+            spans.append(transition(previous, color, chevron=SENDER_DIVIDERS[color]))
             used += 1
         else:
             first = color
