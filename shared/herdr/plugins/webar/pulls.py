@@ -134,13 +134,32 @@ def dashboard_rows(pull, width):
     return joined_rows(tag, author(pull.get("author")), title(pull.get("title")), color, width)
 
 
-def card_parts(pull):
+def label_with_ellipsis(text, width):
+    shown, rest = fit.split_cells(text, width)
+    return fit.split_cells(text, width - 1)[0] + "…" if rest else shown
+
+
+def card_parts(pull, width):
+    """Fit repo, number and username on one row, preserving the PR number first."""
+    repo_name = clean(pull.get("repo") or "?")
     number = pull.get("number")
-    repo_color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
+    number_label = str(number) if isinstance(number, int) else "—"
+    username = clean(pull.get("author") or "?")
+    repo_rgb = tuple(map(int, (OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE).split(";")))
+    if width < 5:
+        return ((label_with_ellipsis(repo_name, width), repo_rgb),)
+
+    padding = " " if width >= fit.cells(number_label) + 9 else ""
+    space = width - 2 - 3 * len(padding)  # Two Powerline dividers and the leading spaces.
+    number_label = label_with_ellipsis(number_label, space - 2)
+    available = space - fit.cells(number_label)
+    minimum_username = min(4, fit.cells(username), available - 1)
+    repo_name = label_with_ellipsis(repo_name, available - minimum_username)
+    username = label_with_ellipsis(username, available - fit.cells(repo_name))
     return (
-        (clean(pull.get("repo") or "?"), tuple(map(int, repo_color.split(";")))),
-        (f"#{number}" if isinstance(number, int) else "", (54, 93, 119)),
-        ("@" + clean(pull.get("author") or "?"), (71, 87, 96)),
+        (padding + repo_name, repo_rgb),
+        (padding + number_label, (54, 93, 119)),
+        (padding + username, (48, 82, 108)),
     )
 
 

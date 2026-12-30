@@ -26,22 +26,41 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Date unknown", text)
         self.assertTrue(all(fit.cells(row) <= 34 for row in rows))
 
-    def test_pr_card_has_repo_number_and_full_username_above_its_description(self):
+    def test_pr_card_has_a_single_header_above_its_description(self):
         view = dashboard.Dashboard()
         view.pulls.value = [{"repo": "workstation", "number": 5, "author": "example-long-username",
                             "title": "Review the changes and check all records before merging",
                             "needs_review": True}]
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
         header = next(block for block in blocks if isinstance(block, RoundedCard) and block.column == 1)
-        self.assertEqual(len(header.title.lines), 2)
-        self.assertEqual([label.strip() for label, _ in header.title.lines[0]], ["workstation", "#5"])
-        self.assertEqual(header.title.lines[1][0][0].strip(), "@example-long-username")
-        self.assertNotEqual(header.title.lines[0][0][1], header.title.lines[0][1][1])
-        description = header.position - 1 + TITLE_ROW + len(header.title.lines) + 1
+        repo, number, username = [label.strip() for label, _ in header.title.parts]
+        self.assertEqual((repo, number), ("workstation", "5"))
+        self.assertTrue(username.startswith("example-long-"))
+        self.assertTrue(username.endswith("…"))
+        self.assertLessEqual(fit.cells(header.title.row()), header.width)
+        self.assertNotIn("#", header.title.row())
+        self.assertNotIn("@", header.title.row())
+        description = header.position + TITLE_ROW + 1
         self.assertIn("Review the changes and check", rows[description])
         self.assertIn("all records before merging", rows[description + 1])
         self.assertNotIn("🔀", "\n".join(rows))
         self.assertNotIn("👀", "\n".join(rows))
+
+    def test_pr_header_keeps_number_when_repo_and_username_are_too_long(self):
+        parts = dashboard.pulls.card_parts({
+            "repo": "wesports-order-sync-automation", "number": 127,
+            "author": "viktorsoderberg-dotcom",
+        }, 30)
+        repo, number, username = [part.strip() for part, _ in parts]
+        self.assertTrue(repo.startswith("wesports-"))
+        self.assertTrue(repo.endswith("…"))
+        self.assertEqual(number, "127")
+        self.assertTrue(username.startswith("vik"))
+        self.assertTrue(username.endswith("…"))
+        self.assertLessEqual(sum(fit.cells(part) for part, _ in parts) + 2, 30)
+        self.assertEqual([part.strip() for part, _ in dashboard.pulls.card_parts(
+            {"repo": "libellus", "number": 48, "author": "example"}, 32)],
+            ["libellus", "48", "example"])
 
     def test_pr_description_has_at_most_two_rows(self):
         text = "a useful opening sentence followed by several more long descriptions"

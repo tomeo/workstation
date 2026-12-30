@@ -8,7 +8,7 @@ import sys
 import time
 
 import boarding
-from cards import CARD_INSET, RoundedCard, card_section, card_stack, card_title, wrapped_card_title
+from cards import CARD_INSET, CardTitle, RoundedCard, card_section, card_stack, card_title
 import fit
 import inbox
 import panel
@@ -175,7 +175,7 @@ def pr_groups(source, width, header_width):
         titles.append(None)
     for pull in active:
         groups.append(pulls.card_description(pull, width))
-        titles.append(wrapped_card_title(pulls.card_parts(pull), header_width))
+        titles.append(CardTitle(pulls.card_parts(pull, header_width)))
     return groups, titles
 
 

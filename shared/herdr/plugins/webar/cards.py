@@ -26,19 +26,10 @@ class CardTitle:
     parts: tuple
     icons: bool = False
     cell_size: tuple | None = None
-    continuation: tuple = ()
 
-    @property
-    def lines(self):
-        return self.parts, *self.continuation
-
-    @property
-    def end(self):
-        return TITLE_BAR_END + len(self.continuation) * CELL_HEIGHT
-
-    def row(self, index=0, *, colors=False):
+    def row(self, *, colors=False):
         spans = []
-        for part, (label, color) in enumerate(self.lines[index]):
+        for part, (label, color) in enumerate(self.parts):
             if part:
                 spans.append((" ", None))
             style = "1;38;2;244;248;250" if part == 0 else "38;2;236;245;247"
@@ -48,31 +39,28 @@ class CardTitle:
         return StyledRow(spans)
 
     def paint(self, pixels, width, first_row):
+        bands = []
+        boundary = 0
+        for part, (label, color) in enumerate(self.parts):
+            if part:
+                bands.append((boundary, bytes(color)))
+                boundary += CELL_WIDTH
+            boundary += fit.cells(label) * CELL_WIDTH
         first_pixel = first_row * CELL_HEIGHT
-        last_pixel = first_pixel + len(pixels) // (width * 4)
-        for index, parts in enumerate(self.lines):
-            start_y = TITLE_BAR_TOP if index == 0 else (TITLE_ROW + index) * CELL_HEIGHT
-            end_y = self.end if index == len(self.continuation) else (TITLE_ROW + index + 1) * CELL_HEIGHT
-            bands = []
-            boundary = 0
-            for part, (label, color) in enumerate(parts):
-                if part:
-                    bands.append((boundary, bytes(color)))
-                    boundary += CELL_WIDTH
-                boundary += fit.cells(label) * CELL_WIDTH
-            half = (end_y - start_y) / 2
-            for y in range(max(first_pixel, start_y), min(last_pixel, end_y)):
-                current, start = bytes(parts[0][1]), 0
-                tip = round(CELL_WIDTH * (1 - abs((y - start_y + 0.5) / half - 1)))
-                for boundary, next_color in bands:
-                    end = boundary + tip
-                    for x in range(start, end):
-                        offset = ((y - first_pixel) * width + x) * 4
-                        pixels[offset:offset + 3] = current
-                    start, current = end, next_color
-                for x in range(start, width):
+        last_pixel = min(TITLE_BAR_END, first_pixel + len(pixels) // (width * 4))
+        half = (TITLE_BAR_END - TITLE_BAR_TOP) / 2
+        for y in range(max(first_pixel, TITLE_BAR_TOP), last_pixel):
+            current, start = bytes(self.parts[0][1]), 0
+            tip = round(CELL_WIDTH * (1 - abs((y - TITLE_BAR_TOP + 0.5) / half - 1)))
+            for boundary, next_color in bands:
+                end = boundary + tip
+                for x in range(start, end):
                     offset = ((y - first_pixel) * width + x) * 4
                     pixels[offset:offset + 3] = current
+                start, current = end, next_color
+            for x in range(start, width):
+                offset = ((y - first_pixel) * width + x) * 4
+                pixels[offset:offset + 3] = current
 
 
 def card_title(title, width, parts=(), *, icons=False, cell_size=None):
@@ -87,30 +75,6 @@ def card_title(title, width, parts=(), *, icons=False, cell_size=None):
                        for index, (value, color) in enumerate(parts))
         return CardTitle(((label, TITLE_BACKGROUND), *values), icons, cell_size)
     return CardTitle(((label, TITLE_BACKGROUND),))
-
-
-def wrapped_card_title(parts, width):
-    """Keep identifiers whole whenever possible and wrap them without truncation."""
-    lines, line, used = [], [], 0
-    for label, color in parts:
-        if not label:
-            continue
-        while label:
-            prefix = 2 if line else 1
-            cells = fit.cells(label)
-            if line and used + prefix + cells > width:
-                lines.append(tuple(line))
-                line, used = [], 0
-                continue
-            shown, label = fit.split_cells(label, max(2, width - used - prefix))
-            line.append((" " + shown, color))
-            used += prefix + fit.cells(shown)
-            if label:
-                lines.append(tuple(line))
-                line, used = [], 0
-    if line:
-        lines.append(tuple(line))
-    return CardTitle(lines[0], continuation=tuple(lines[1:]))
 
 
 @dataclass(frozen=True)
@@ -196,7 +160,7 @@ class RoundedCard:
             pixels.extend(opaque * (width - 2 * radius))
             for x in range(radius - 1, -1, -1):
                 pixels.extend(edge[x * 4:(x + 1) * 4])
-        if self.title and self.first_row * CELL_HEIGHT < self.title.end:
+        if self.title and self.first_row * CELL_HEIGHT < TITLE_BAR_END:
             self.title.paint(pixels, width, self.first_row)
         return draw_rgba(pixels, self.width, rows, self.position, image_id,
                          column=self.column, layer=self.layer)
@@ -208,7 +172,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
         return rows, blocks
     bottom = int(bool(rows[-1])) if rows else int(bool(title))
     if title:
-        body = [""] * TITLE_ROW + [title.row(index) for index in range(len(title.lines))]
+        body = [""] * TITLE_ROW + [title.row()]
         if rows and rows[0]:
             body.append("")
     else:
@@ -253,7 +217,7 @@ def card_stack(groups, width, *, title=None, item_titles=None):
         item_title = item_titles[index] if item_titles else None
         if width < 8:
             if item_title:
-                rows.extend(item_title.row(i) for i in range(len(item_title.lines)))
+                rows.append(item_title.row())
             rows.extend(group)
             continue
         body, surfaces = card_section(group, [], width - 2 * CARD_INSET,
