@@ -234,6 +234,9 @@ class DashboardTests(unittest.TestCase):
             self.assertLess(outside.layer, first.layer)
             self.assertEqual(first.position + first.height - 1, second.position)
             self.assertLessEqual(second.position + second.height, outside.position + outside.height)
+            outer_bottom = (outside.position + outside.height) * CELL_HEIGHT - outside.bottom
+            last_inner_bottom = (second.position + second.height) * CELL_HEIGHT - second.bottom
+            self.assertEqual(outer_bottom - last_inner_bottom, 8)
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)

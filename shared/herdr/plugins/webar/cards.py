@@ -223,4 +223,7 @@ def card_stack(groups, width, *, title=None):
         offset = len(rows) - int(shared_gap)
         rows.extend(body[int(shared_gap):])
         blocks.extend(block.shifted(offset) for block in surfaces)
+    if title and blocks:
+        # The final inner card shares the outer card's last grid row.
+        blocks[-1] = replace(blocks[-1], bottom=TITLE_CARD_EDGE + TITLE_PADDING)
     return card_section(rows, blocks, width, title=title)
