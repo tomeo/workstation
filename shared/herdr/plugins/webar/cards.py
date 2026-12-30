@@ -26,6 +26,11 @@ class CardTitle:
     parts: tuple
     icons: bool = False
     cell_size: tuple | None = None
+    bottom_padding: int = TITLE_PADDING
+
+    @property
+    def end(self):
+        return (TITLE_ROW + 1) * CELL_HEIGHT + self.bottom_padding
 
     def row(self, *, colors=False):
         spans = []
@@ -47,8 +52,8 @@ class CardTitle:
                 boundary += CELL_WIDTH
             boundary += fit.cells(label) * CELL_WIDTH
         first_pixel = first_row * CELL_HEIGHT
-        last_pixel = min(TITLE_BAR_END, first_pixel + len(pixels) // (width * 4))
-        half = (TITLE_BAR_END - TITLE_BAR_TOP) / 2
+        last_pixel = min(self.end, first_pixel + len(pixels) // (width * 4))
+        half = (self.end - TITLE_BAR_TOP) / 2
         for y in range(max(first_pixel, TITLE_BAR_TOP), last_pixel):
             current, start = bytes(self.parts[0][1]), 0
             tip = round(CELL_WIDTH * (1 - abs((y - TITLE_BAR_TOP + 0.5) / half - 1)))
@@ -160,7 +165,7 @@ class RoundedCard:
             pixels.extend(opaque * (width - 2 * radius))
             for x in range(radius - 1, -1, -1):
                 pixels.extend(edge[x * 4:(x + 1) * 4])
-        if self.title and self.first_row * CELL_HEIGHT < TITLE_BAR_END:
+        if self.title and self.first_row * CELL_HEIGHT < self.title.end:
             self.title.paint(pixels, width, self.first_row)
         return draw_rgba(pixels, self.width, rows, self.position, image_id,
                          column=self.column, layer=self.layer)
@@ -173,7 +178,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     bottom = int(bool(rows[-1])) if rows else int(bool(title))
     if title:
         body = [""] * TITLE_ROW + [title.row()]
-        if rows and rows[0]:
+        if rows and rows[0] and title.bottom_padding:
             body.append("")
     else:
         body = [""] if rows and rows[0] else []
@@ -195,8 +200,9 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
             body.append(StyledRow([(" " * CARD_INSET, None), (row, color_code)]))
     body.extend([""] * bottom)
     if inner:
+        compact_title = title is not None and title.bottom_padding == 0
         surface = RoundedCard(1, width, len(body), color, top=TITLE_BAR_TOP if title else 15,
-                              bottom=15, radius=10, title=title)
+                              bottom=CELL_HEIGHT if compact_title else 15, radius=10, title=title)
     else:
         nested = any(isinstance(block, RoundedCard) for block in blocks)
         edge = TITLE_CARD_EDGE if title else 4

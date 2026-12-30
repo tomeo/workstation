@@ -40,7 +40,7 @@ class DashboardTests(unittest.TestCase):
         self.assertLessEqual(fit.cells(header.title.row()), header.width)
         self.assertNotIn("#", header.title.row())
         self.assertNotIn("@", header.title.row())
-        description = header.position + TITLE_ROW + 1
+        description = header.position + TITLE_ROW
         self.assertIn("Review the changes and check", rows[description])
         self.assertIn("all records before merging", rows[description + 1])
         self.assertNotIn("🔀", "\n".join(rows))
@@ -52,7 +52,7 @@ class DashboardTests(unittest.TestCase):
             "author": "viktorsoderberg-dotcom",
         }, 30)
         repo, number, username = [part.strip() for part, _ in parts]
-        self.assertTrue(repo.startswith("wesports-"))
+        self.assertTrue(repo.startswith("ws-"))
         self.assertTrue(repo.endswith("…"))
         self.assertEqual(number, "127")
         self.assertTrue(username.startswith("vik"))
@@ -61,6 +61,27 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([part.strip() for part, _ in dashboard.pulls.card_parts(
             {"repo": "libellus", "number": 48, "author": "example"}, 32)],
             ["libellus", "48", "example"])
+
+    def test_pr_prefixes_are_replaced_without_changing_the_suffix(self):
+        for original, expected in (("wesports-data", "ws-data"), ("VartexAPI", "vxAPI"),
+                                   ("libellus", "libellus")):
+            parts = dashboard.pulls.card_parts({"repo": original, "number": 48, "author": "example"}, 32)
+            self.assertEqual(parts[0][0].strip(), expected)
+
+    def test_pr_description_has_matching_top_and_bottom_clearance(self):
+        view = dashboard.Dashboard()
+        view.pulls.value = [
+            {"repo": "wesports-data", "number": 1, "title": "A long description with two lines"},
+            {"repo": "vartex-service", "number": 2, "title": "A short description"},
+        ]
+        rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
+        for card in (block for block in blocks if isinstance(block, RoundedCard) and block.column and block.title):
+            title_index = card.position - 1 + TITLE_ROW
+            description = [i for i in range(title_index + 1, card.position - 1 + card.height) if rows[i]]
+            content_top = (description[0] - card.position + 1) * CELL_HEIGHT
+            content_bottom = (description[-1] - card.position + 2) * CELL_HEIGHT
+            self.assertEqual(content_top - card.title.end, card.height * CELL_HEIGHT - card.bottom - content_bottom)
+            self.assertEqual(description[0], title_index + 1)
 
     def test_pr_description_has_at_most_two_rows(self):
         text = "a useful opening sentence followed by several more long descriptions"

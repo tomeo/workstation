@@ -142,6 +142,10 @@ def label_with_ellipsis(text, width):
 def card_parts(pull, width):
     """Fit repo, number and username on one row, preserving the PR number first."""
     repo_name = clean(pull.get("repo") or "?")
+    for prefix, short in (("wesports", "ws"), ("vartex", "vx")):
+        if repo_name.casefold().startswith(prefix):
+            repo_name = short + repo_name[len(prefix):]
+            break
     number = pull.get("number")
     number_label = str(number) if isinstance(number, int) else "—"
     username = clean(pull.get("author") or "?")

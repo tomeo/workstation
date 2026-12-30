@@ -175,7 +175,7 @@ def pr_groups(source, width, header_width):
         titles.append(None)
     for pull in active:
         groups.append(pulls.card_description(pull, width))
-        titles.append(CardTitle(pulls.card_parts(pull, header_width)))
+        titles.append(CardTitle(pulls.card_parts(pull, header_width), bottom_padding=0))
     return groups, titles
 
 
