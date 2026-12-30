@@ -41,6 +41,7 @@ SYNC_APPS = [
 ]
 FRESH_SECONDS = 15 * 60
 REFRESH_SECONDS = 120
+ARENA_SIGN_IN_NEEDED = "Arena sign-in needed"
 USER_AGENT = "webar-pulse/1.0"
 STATUS_BADGE = "1;97;41"
 MARKS = {"issue": ("×", "1;31"), "unknown": ("?", "33")}
@@ -55,8 +56,10 @@ def arena_token():
                               encoding="utf-8", timeout=12, stdin=subprocess.DEVNULL,
                               env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"))
     token = response.stdout.strip()
+    if response.returncode == 2:
+        raise FetchError(ARENA_SIGN_IN_NEEDED)
     if response.returncode or not token or any(c.isspace() for c in token):
-        raise FetchError("Arena sign-in needed")
+        raise FetchError("Arena session check unavailable")
     return token
 
 

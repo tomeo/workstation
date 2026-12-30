@@ -17,7 +17,7 @@ import pulls
 import pulse
 import site_watch
 from archive import ArchiveCounter
-from badges import (OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, badge_strip, capsule,
+from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, badge_strip, capsule,
                     padded_background, powerline, render_line)
 
 PROJECT_GROUP_COLORS = {"WSG": "28;103;153", "VTX": "88;60;96"}
@@ -37,7 +37,7 @@ class Refresh:
         self.value = self.error = self.future = self.updated = None
         self.next_fetch = 0
 
-    def poll(self, pool, now):
+    def poll(self, pool, now, *, retry_interval=None):
         clock = time.monotonic()
         if self.future is not None and self.future.done():
             try:
@@ -48,7 +48,9 @@ class Refresh:
             except Exception:
                 self.error = self.unavailable
             self.future = None
-            self.next_fetch = clock + self.interval
+            delay = (retry_interval if self.error == pulse.ARENA_SIGN_IN_NEEDED
+                     and retry_interval is not None else self.interval)
+            self.next_fetch = clock + delay
         if self.future is None and clock >= self.next_fetch:
             self.future = pool.submit(self.load, now)
 
@@ -174,13 +176,28 @@ class Dashboard:
         if self.meetings.updated and self.meetings.updated.date() != now.date():
             self.meetings.value = self.meetings.updated = None
             self.meetings.next_fetch = 0
-        for source in (self.meetings, self.sites, self.pulse, self.pulls, self.projects, self.boarding):
+        was_signed_out = self.pulse.error == pulse.ARENA_SIGN_IN_NEEDED
+        self.pulse.poll(pool, now, retry_interval=15)
+        if self.pulse.error != pulse.ARENA_SIGN_IN_NEEDED:
+            if was_signed_out:
+                self.sites.next_fetch = 0
+            self.sites.poll(pool, now)
+        for source in (self.meetings, self.pulls, self.projects, self.boarding):
             source.poll(pool, now)
         if show_email:
             self.email.poll(pool, now)
 
     def rows(self, now, width, settings, show_email):
         sections, blocks = [], []
+        signed_out = self.pulse.error == pulse.ARENA_SIGN_IN_NEEDED
+        prefix = []
+        if signed_out:
+            label = "⚠ " + pulse.ARENA_SIGN_IN_NEEDED
+            if fit.cells(label) + 4 <= width:
+                prefix = [StyledRow(capsule(" " + label + " ", ISSUE_RED)), ""]
+            else:
+                prefix = [StyledRow(capsule("⚠ Arena", ISSUE_RED)),
+                          StyledRow(capsule("Sign-in needed", ISSUE_RED)), ""]
         if show_email:
             summary, counts = self.email.value or (None, None)
             mail = inbox.lines_for(summary, counts, self.email.error, width,
@@ -190,25 +207,28 @@ class Dashboard:
             mail, blocks = inbox.padded_layout(mail or ["… Loading"])
             sections.append(mail)
         sections.append(meeting_lines(self.meetings, now, width))
-        problems, healthy, seen = self.sites.value or (None, None, None)
-        site_rows = ([badge_strip([(f"✓ {healthy} healthy", OK_GREEN)])]
-                     if problems == [] and not self.sites.error else
-                     site_watch.lines_for(problems, self.sites.error, width, now, seen, healthy))
-        sections.append(site_rows)
-        pulse_rows = pulse.lines_for(self.pulse.value, self.pulse.error, width, show_counts=True)
-        if len(pulse_rows) == 2 and pulse_rows[-1] == "✓ Order flow OK":
-            pulse_rows.pop()
-        sections.append(pulse_rows)
+        if not signed_out:
+            problems, healthy, seen = self.sites.value or (None, None, None)
+            site_rows = ([badge_strip([(f"✓ {healthy} healthy", OK_GREEN)])]
+                         if problems == [] and not self.sites.error else
+                         site_watch.lines_for(problems, self.sites.error, width, now, seen, healthy))
+            sections.append(site_rows)
+        if not signed_out or self.pulse.value is not None:
+            pulse_error = "Vartex Pulse" if signed_out else self.pulse.error
+            pulse_rows = pulse.lines_for(self.pulse.value, pulse_error, width, show_counts=True)
+            if len(pulse_rows) == 2 and pulse_rows[-1] == "✓ Order flow OK":
+                pulse_rows.pop()
+            sections.append(pulse_rows)
         sections.append(pulls.lines_for(self.pulls.value, self.pulls.error, width,
                                         show_counts=False, joined=True))
         sections.append(project_lines(self.projects.value, self.projects.error, width))
         sections.append(boarding_lines(self.boarding.value, self.boarding.error, width, now.date()))
-        rows = []
+        rows = prefix.copy()
         for section in sections:
             if rows and rows[-1]:
                 rows.append("")
             rows.extend(section)
-        return rows, blocks
+        return rows, [(position + len(prefix), block) for position, block in blocks]
 
 
 @contextmanager

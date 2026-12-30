@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, timezone
 import unittest
+from unittest.mock import patch
 
 import dashboard
 import fit
@@ -41,6 +42,41 @@ class DashboardTests(unittest.TestCase):
         self.assertIn(" VTX " + POWERLINE_TRIANGLE + " ★ Libellus ", rows[1])
         self.assertNotEqual(rows[0].spans[1][1], rows[1].spans[1][1])
         self.assertTrue(all(badge_cells(row.spans) <= 23 for row in rows))
+
+    def test_arena_sign_in_banner_precedes_mail_and_hides_site_watch(self):
+        view = dashboard.Dashboard()
+        view.email.value = ((1, 0, 1, 0), {})
+        view.sites.value = ([], 42, {})
+        view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
+        now = datetime.now(timezone.utc)
+        rows, blocks = view.rows(now, 34, {}, True)
+        self.assertIn("⚠ Arena sign-in needed", rows[0])
+        self.assertIn(dashboard.ISSUE_RED, dashboard.render_line(rows[0], 0, 34))
+        self.assertNotIn("42 healthy", "\n".join(rows))
+        self.assertEqual(sum("Arena sign-in needed" in row for row in rows), 1)
+        view.pulse.error = None
+        restored, restored_blocks = view.rows(now, 34, {}, True)
+        self.assertIn("42 healthy", "\n".join(restored))
+        self.assertNotIn("Arena sign-in needed", "\n".join(restored))
+        self.assertEqual(blocks[0][0], restored_blocks[0][0] + 2)
+
+    def test_arena_cli_only_reports_sign_in_for_authentication_exit(self):
+        with patch.object(dashboard.pulse.subprocess, "run") as run:
+            run.return_value.stdout = ""
+            run.return_value.returncode = 2
+            with self.assertRaisesRegex(dashboard.pulse.FetchError, "^Arena sign-in needed$"):
+                dashboard.pulse.arena_token()
+            run.return_value.returncode = 1
+            with self.assertRaisesRegex(dashboard.pulse.FetchError, "^Arena session check unavailable$"):
+                dashboard.pulse.arena_token()
+
+    def test_site_watch_error_remains_visible_for_unrelated_pulse_failure(self):
+        view = dashboard.Dashboard()
+        view.pulse.error = "Pulse access denied"
+        view.sites.error = "Site Watch unavailable"
+        rows, _ = view.rows(datetime.now(timezone.utc), 34, {}, False)
+        self.assertIn("Site Watch unavailable", "\n".join(rows))
+        self.assertNotIn("Arena sign-in needed", "\n".join(rows))
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]
