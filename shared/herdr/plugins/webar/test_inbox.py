@@ -80,11 +80,18 @@ class InboxTests(unittest.TestCase):
             inbox.draw_inbox(rows, 8)
         fallback = draw.call_args.args[0]
         self.assertEqual([row.spans[0] for row in fallback], [(" ", None), (" ", None)])
+        self.assertEqual([row.spans[-1] for row in fallback], [(" ", None), (" ", None)])
         self.assertEqual([str(row) for row in fallback], [str(row) for row in rows])
         graphics = draw.call_args.kwargs["graphics"]
-        encoded = graphics.split("a=T,", 1)[1].split(";", 1)[1][:-2]
-        pixels = zlib.decompress(base64.b64decode(encoded))
-        self.assertEqual(len(pixels), 16 * 48 * 4)
-        self.assertEqual(pixels[:4], bytes((184, 23, 89, 0)))
-        self.assertEqual(pixels[-4:], bytes((184, 23, 89, 255)))
+        self.assertIn("\033[1;1H\033_Ga=T,", graphics)
+        self.assertIn("\033[1;19H\033_Ga=T,", graphics)
+        left, right = [
+            zlib.decompress(base64.b64decode(command.split(";", 1)[1].split("\033\\", 1)[0]))
+            for command in graphics.split("a=T,")[1:]
+        ]
+        for strip, rgb, edge in ((left, (184, 23, 89), 0), (right, (143, 18, 72), 15)):
+            self.assertEqual(len(strip), 16 * 48 * 4)
+            for y, alpha in ((0, 0), (24, 128), (47, 0)):
+                offset = (16 * y + edge) * 4
+                self.assertEqual(strip[offset:offset + 4], bytes((*rgb, alpha)))
 

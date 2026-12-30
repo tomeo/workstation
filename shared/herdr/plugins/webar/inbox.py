@@ -25,7 +25,7 @@ SENDER_RED = "180;30;36"
 POWERLINE_TRIANGLE = "\ue0b0"
 POWERLINE_CHEVRON = "\ue0b1"
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
-CORNER_IMAGE_ID = 31
+CORNER_IMAGE_IDS = (31, 32)
 
 
 def inbox_settings():
@@ -216,31 +216,38 @@ def lines_for(summary, counts, error, width, red_senders=()):
     return lines + senders
 
 
-def corner_graphics():
-    """A transparent one-column, two-row strip with a rounded upper-left corner."""
+def corner_graphics(column, *, right=False):
+    """A transparent one-column, two-row strip with two rounded outside corners."""
     width, height, radius = 16, 48, 10
-    rgb = tuple(map(int, SUMMARY_PINK.split(";")))
+    background = SUMMARY_DARK_PINK if right else SUMMARY_PINK
+    rgb = tuple(map(int, background.split(";")))
     pixels = bytearray()
     for y in range(height):
+        dy = max(0, radius - min(y, height - 1 - y))
         for x in range(width):
-            distance = ((max(0, radius - x)) ** 2 + (max(0, radius - y)) ** 2) ** 0.5
+            edge = width - 1 - x if right else x
+            dx = max(0, radius - edge)
+            distance = (dx * dx + dy * dy) ** 0.5
             alpha = round(255 * max(0, min(1, radius + 0.5 - distance)))
             pixels.extend((*rgb, alpha))
     payload = base64.b64encode(zlib.compress(pixels)).decode("ascii")
-    return (f"\033[H\033_Ga=T,f=32,o=z,s={width},v={height},c=1,r=2,"
-            f"i={CORNER_IMAGE_ID},q=2,C=1;{payload}\033\\")
+    return (f"\033[1;{column}H\033_Ga=T,f=32,o=z,s={width},v={height},c=1,r=2,"
+            f"i={CORNER_IMAGE_IDS[int(right)]},q=2,C=1;{payload}\033\\")
 
 
 def draw_inbox(lines, terminal_rows):
-    graphics = f"\033_Ga=d,d=I,i={CORNER_IMAGE_ID},q=2\033\\"
+    graphics = "".join(f"\033_Ga=d,d=I,i={image_id},q=2\033\\" for image_id in CORNER_IMAGE_IDS)
     if (terminal_rows >= 4 and len(lines) >= 2 and
             all(isinstance(line, StyledRow) and len(line.spans) == 3 for line in lines[:2])):
         lines = list(lines)
         for index, line in enumerate(lines[:2]):
-            label, color = line.spans[0]
-            # Leaving both edge cells blank gives a straight edge on text-only clients.
-            lines[index] = StyledRow([(" ", None), (label[1:], color), *line.spans[1:]])
-        graphics += corner_graphics()
+            (left, light), divider, (right, dark) = line.spans
+            # Blank edge cells keep the fallback rectangular on text-only clients.
+            lines[index] = StyledRow([(" ", None), (left[1:], light), divider,
+                                      (right[:-1], dark), (" ", None)])
+        # The Powerline divider takes one terminal cell.
+        right_column = fit.cells(left) + 1 + fit.cells(right)
+        graphics += corner_graphics(1) + corner_graphics(right_column, right=True)
     draw(lines, render_line, graphics=graphics)
 
 
