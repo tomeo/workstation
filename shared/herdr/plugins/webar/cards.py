@@ -14,6 +14,7 @@ BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
 INNER_BACKGROUND = (52, 73, 82)
 TITLE_BACKGROUND = (37, 61, 70)
+TITLE_TAIL = 8
 
 
 @dataclass(frozen=True)
@@ -27,13 +28,13 @@ class CardTitle:
         for index, (label, color) in enumerate(self.parts):
             if index:
                 spans.append((" ", None))
-            style = "1;37" if index == 0 else "37"
+            style = "1;38;2;244;248;250" if index == 0 else "38;2;236;245;247"
             if colors:
                 style += ";48;2;" + ";".join(map(str, color))
             spans.append((label, style))
         return StyledRow(spans)
 
-    def paint(self, pixels, width):
+    def paint(self, pixels, width, first_row):
         bands = []
         boundary = 0
         for index, (label, color) in enumerate(self.parts):
@@ -41,31 +42,35 @@ class CardTitle:
                 bands.append((boundary, color))
                 boundary += CELL_WIDTH
             boundary += fit.cells(label) * CELL_WIDTH
-        for y in range(CELL_HEIGHT):
+        height = CELL_HEIGHT + TITLE_TAIL
+        first_pixel = first_row * CELL_HEIGHT
+        last_pixel = min(height, first_pixel + len(pixels) // (width * 4))
+        for y in range(first_pixel, last_pixel):
             current = bytes(self.parts[0][1])
             start = 0
-            tip = round(CELL_WIDTH * (1 - abs((y + 0.5) / (CELL_HEIGHT / 2) - 1)))
+            tip = round(CELL_WIDTH * (1 - abs((y + 0.5) / (height / 2) - 1)))
             for boundary, next_color in bands:
                 end = boundary + tip
                 for x in range(start, end):
-                    offset = (y * width + x) * 4
+                    offset = ((y - first_pixel) * width + x) * 4
                     pixels[offset:offset + 3] = current
                 start, current = end, bytes(next_color)
             for x in range(start, width):
-                offset = (y * width + x) * 4
+                offset = ((y - first_pixel) * width + x) * 4
                 pixels[offset:offset + 3] = current
 
 
 def card_title(title, width, parts=(), *, icons=False, cell_size=None):
-    """Build a full-width header, shortening only the gap before metadata."""
-    title = " " + title[:max(0, width - 1)]
+    """Build a full-width header and keep a compact variant for crowded counters."""
     if parts:
-        for space in (" ", ""):
-            segments = ((title, TITLE_BACKGROUND), *((space + label, color) for label, color in parts))
+        for left, right, space in ((2, 1, 1), (2, 0, 1), (1, 0, 1), (1, 0, 0)):
+            label = " " * left + title + " " * right
+            segments = ((label, TITLE_BACKGROUND), *((" " * space + label, color) for label, color in parts))
             header = CardTitle(segments, icons, cell_size)
             if fit.cells(header.row()) <= width:
                 return header
-    return CardTitle(((title, TITLE_BACKGROUND),))
+    inset = 2 if fit.cells(title) + 2 <= width else 1
+    return CardTitle(((" " * inset + title[:max(0, width - inset)], TITLE_BACKGROUND),))
 
 
 @dataclass(frozen=True)
@@ -151,8 +156,8 @@ class RoundedCard:
             pixels.extend(opaque * (width - 2 * radius))
             for x in range(radius - 1, -1, -1):
                 pixels.extend(edge[x * 4:(x + 1) * 4])
-        if self.title and self.first_row == 0:
-            self.title.paint(pixels, width)
+        if self.title and self.first_row * CELL_HEIGHT < CELL_HEIGHT + TITLE_TAIL:
+            self.title.paint(pixels, width, self.first_row)
         return draw_rgba(pixels, self.width, rows, self.position, image_id,
                          column=self.column, layer=self.layer)
 
@@ -161,9 +166,14 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
-    top = int(bool(title or (rows and rows[0])))
     bottom = int(bool(rows and rows[-1]))
-    body = [title.row()] if title else [""] * top
+    if title:
+        body = [title.row()]
+        if rows and rows[0]:
+            body.append("")
+    else:
+        body = [""] if rows and rows[0] else []
+    top = len(body)
     for row in rows:
         if not row:
             body.append("")

@@ -180,7 +180,8 @@ class DashboardTests(unittest.TestCase):
         right = 17 * stride - 24 * 4
         self.assertEqual(pixels[left:left + 4], bytes((*TITLE_BACKGROUND, 255)))
         self.assertEqual(pixels[right:right + 4], bytes((36, 98, 133, 255)))
-        self.assertEqual(pixels[24 * stride:24 * stride + 4], bytes((*CARD_BACKGROUND, 255)))
+        self.assertEqual(pixels[24 * stride:24 * stride + 4], bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(pixels[32 * stride:32 * stride + 4], bytes((*CARD_BACKGROUND, 255)))
 
     def test_round_card_clips_when_scrolling_and_keeps_rounded_corners(self):
         surface = dashboard.card_section(["", "Example", ""], [], 20)[1][0]
@@ -204,10 +205,10 @@ class DashboardTests(unittest.TestCase):
         view.projects.value = ([], [("WSG", [("Arena", False)]), ("VTX", [("Libellus", False)])])
         view.boarding.value = [("on", date(2027, 1, 4), "Alex"), ("off", date(2027, 1, 8), "Sam")]
         rows, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, False)
-        headers = [row.strip() for row in rows]
-        self.assertIn("PRs  2", headers)
-        self.assertIn("Projects  2", headers)
-        self.assertIn("On/Offboarding  ↗ 1  ↘ 1", headers)
+        headers = [" ".join(row.split()) for row in rows]
+        self.assertIn("PRs 2", headers)
+        self.assertIn("Projects 2", headers)
+        self.assertIn("On/Offboarding ↗ 1 ↘ 1", headers)
         self.assertEqual(len(blocks), 9)
         for index in (0, 3, 6):
             outside, first, second = blocks[index:index + 3]
