@@ -16,7 +16,8 @@ from panel import (GRAPH, ColoredLine, FetchError, clean, configured_account, da
                    read_json, styled_line)
 
 REFRESH_SECONDS = 60
-BADGE_COLOR = "1;37;48;5;240"
+SENDER_BADGE_COLOR = "1;37;48;5;240"
+SUMMARY_COLOR = "1;38;2;255;255;255;48;2;184;23;89"
 BADGE_GAP = "  "
 
 
@@ -99,8 +100,8 @@ def fetch_inbox(senders, now):
         raise FetchError("Inbox unavailable") from None
 
 
-class BadgeRow(str):
-    """A row of equally sized badges, with its plain text available to the fitter."""
+class SummaryRow(str):
+    """A continuous bar with evenly spaced counts and plain text for the fitter."""
 
     def __new__(cls, labels, badge_width):
         cells = []
@@ -108,14 +109,12 @@ class BadgeRow(str):
             padding = badge_width - fit.cells(label)
             left = padding // 2
             cells.append(" " * left + label + " " * (padding - left))
-        row = super().__new__(cls, BADGE_GAP.join(cells))
-        row.badges = cells
-        return row
+        return super().__new__(cls, BADGE_GAP.join(cells))
 
 
 def render_line(line, index, width):
-    if isinstance(line, BadgeRow):
-        return BADGE_GAP.join(f"\033[{BADGE_COLOR}m{badge}\033[0m" for badge in line.badges)
+    if isinstance(line, SummaryRow):
+        return f"\033[{SUMMARY_COLOR}m{line}\033[0m"
     return styled_line(line, index, width)
 
 
@@ -124,11 +123,14 @@ def lines_for(summary, counts, error, width):
     if summary is not None:
         inbox, in_progress, received, sent = summary
         progress = in_progress if in_progress is not None else "—"
-        badges = (f"📥 {inbox}", f"🟡 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
-        badge_width = max(map(fit.cells, badges)) + 2
-        per_row = 2 if 2 * badge_width + len(BADGE_GAP) <= width else 1
-        lines.extend(BadgeRow(badges[i:i + per_row], badge_width)
-                     for i in range(0, len(badges), per_row))
+        labels = (f"✉️ {inbox}", f"🚧 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
+        cell_width = max(map(fit.cells, labels)) + 2
+        per_row = 2 if 2 * cell_width + len(BADGE_GAP) <= width else 1
+        for pair in (labels[:2], labels[2:]):
+            if lines:
+                lines.append("")
+            lines.extend(SummaryRow(pair[i:i + per_row], cell_width)
+                         for i in range(0, len(pair), per_row))
         if error or any(count > 0 for count in (counts or {}).values()):
             lines.append("")
     if error:
@@ -136,7 +138,7 @@ def lines_for(summary, counts, error, width):
     for name, count in (counts or {}).items():
         if count > 0:
             badge = str(count)
-            lines.append(ColoredLine(f"{badge} {name}", "0", badge, BADGE_COLOR))
+            lines.append(ColoredLine(f"{badge} {name}", "0", badge, SENDER_BADGE_COLOR))
     return lines
 
 
