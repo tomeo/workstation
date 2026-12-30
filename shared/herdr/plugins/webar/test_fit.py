@@ -123,6 +123,12 @@ class HeightTests(unittest.TestCase):
         snapshot = column_snapshot([4, 4, 22], [4 / 30, 4 / 26])
         self.assertEqual(fit.height_steps(snapshot, "p0", {"today": 4, "sites": 4, "pulse": 30}), [])
 
+    def test_priority_rows_keep_the_top_content_visible(self):
+        snapshot = column_snapshot([10, 10, 10], [1 / 3, 0.5])
+        needs = {"today": 20, "sites": 20, "pulse": 20}
+        steps = fit.height_steps(snapshot, "p0", needs, minimum_top_rows=12)
+        self.assertEqual(steps, [("p0", "down", round(12 / 30 - 1 / 3, 6))])
+
     def test_splits_stay_within_herdrs_limits(self):
         snapshot = column_snapshot([5, 5, 9, 6, 28], [0.1, 0.1, 0.209, 0.176])
         needs = {"today": 4, "sites": 4, "pulse": 9, "prs": 6, "projects": 17}

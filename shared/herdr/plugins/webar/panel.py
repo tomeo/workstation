@@ -334,7 +334,8 @@ def main():
                 return 1 if error or inbox_error else 0
             draw(lines)
             if updated is not None or inbox:
-                fitter.update(inbox + lines_for(events, now, updated, error, fit.UNWRAPPED), lines)
+                fitter.update(inbox + lines_for(events, now, updated, error, fit.UNWRAPPED), lines,
+                              minimum_top_rows=len(inbox) + 1 if inbox else 0)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

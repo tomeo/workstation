@@ -128,7 +128,7 @@ def column(layout, pane_id):
     return panes, splits
 
 
-def height_steps(snapshot, pane_id, wanted_rows):
+def height_steps(snapshot, pane_id, wanted_rows, minimum_top_rows=0):
     """(pane, direction, amount) resizes that give each panel its share of the column.
 
     Only the top panel of the column divides it, so panels never fight. Every
@@ -156,6 +156,9 @@ def height_steps(snapshot, pane_id, wanted_rows):
         # that limit takes rows from the rest, so plan what is left each time.
         rest = spare - index if spare >= index else -1
         share = heights(remaining, needs[index:], rest)[0]
+        if index == 0:
+            # Reserve space for the top panel's priority content when possible.
+            share = max(share, min(minimum_top_rows, remaining - MIN_ROWS * (len(panes) - 1)))
         desired = max(MIN_RATIO, min(1 - MIN_RATIO, share / max(1, remaining)))
         remaining -= round(desired * remaining)
         delta = desired - split["ratio"]
@@ -255,7 +258,7 @@ class Fitter:
             raise RuntimeError("Herdr operation failed")
         return result.stdout
 
-    def update(self, lines, shown=None):
+    def update(self, lines, shown=None, minimum_top_rows=0):
         """lines measure the width; shown are the lines drawn, which set the height."""
         if not self.pane_id or os.environ.get("HERDR_ENV") != "1":
             return
@@ -263,7 +266,8 @@ class Fitter:
             own = need(lines)
             size = shutil.get_terminal_size()
             columns = size.columns
-            seen = (own, size, wanted(), None if shown is None else len(shown), tuple(sorted(rows().items())))
+            seen = (own, size, wanted(), None if shown is None else len(shown),
+                    tuple(sorted(rows().items())), minimum_top_rows)
             if seen == self.seen and time.monotonic() < self.next_check:
                 return
             self.seen, self.next_check = seen, time.monotonic() + RECHECK_SECONDS
@@ -276,9 +280,10 @@ class Fitter:
             if own + frame != self.recorded:
                 record(self.key, own + frame)
                 self.recorded = own + frame
+            frame_rows = max(0, min(3, rect["height"] - size.lines)) if rect else 0
             if shown is not None and rect:
                 # draw() keeps one row free below the last line.
-                tall = len(shown) + 1 + max(0, min(3, rect["height"] - size.lines))
+                tall = len(shown) + 1 + frame_rows
                 if tall != self.recorded_rows:
                     record("rows-" + self.key, tall)
                     self.recorded_rows = tall
@@ -287,7 +292,8 @@ class Fitter:
                 self._herdr("pane", "resize", "--pane", pane_id,
                             "--direction", step[0], "--amount", str(step[1]))
                 snapshot = json.loads(self._herdr("api", "snapshot"))["result"]["snapshot"]
-            for pane, direction, amount in height_steps(snapshot, pane_id, rows()):
+            reserve = minimum_top_rows + frame_rows if minimum_top_rows else 0
+            for pane, direction, amount in height_steps(snapshot, pane_id, rows(), reserve):
                 self._herdr("pane", "resize", "--pane", pane,
                             "--direction", direction, "--amount", str(amount))
         except Exception:
