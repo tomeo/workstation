@@ -11,7 +11,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import textwrap
@@ -159,7 +158,7 @@ def main():
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            size = shutil.get_terminal_size()
+            size = fit.content_size()
             lines = lines_for(pulls, error, size.columns)
             if args.once:
                 print("\n".join(lines))

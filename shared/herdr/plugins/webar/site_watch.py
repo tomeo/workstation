@@ -231,7 +231,7 @@ def main():
         while True:
             if time.monotonic() >= next_refresh:
                 if not args.once:
-                    draw(lines_for(problems, error, shutil.get_terminal_size().columns, healthy=healthy), render_line)
+                    draw(lines_for(problems, error, fit.content_size().columns, healthy=healthy), render_line)
                 try:
                     problems, healthy = fetch_problems()
                     error = None
@@ -240,7 +240,7 @@ def main():
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
             now = datetime.now(timezone.utc)
-            lines = lines_for(problems, error, shutil.get_terminal_size().columns, now, seen.since, healthy)
+            lines = lines_for(problems, error, fit.content_size().columns, now, seen.since, healthy)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0

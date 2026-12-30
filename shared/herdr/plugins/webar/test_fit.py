@@ -24,10 +24,10 @@ def layout(ratio, total=146):
 
 class FitTests(unittest.TestCase):
     def test_need_measures_longest_line_in_cells(self):
-        self.assertEqual(fit.need(["09:00–10:00 NOW", "short"]), 17)
+        self.assertEqual(fit.need(["09:00–10:00 NOW", "short"]), 20)
         self.assertEqual(fit.need(["ok"]), fit.MIN_COLUMNS)
-        self.assertEqual(fit.need(["x" * 30]), 32)
-        self.assertEqual(fit.need(["会議" * 10]), 42)
+        self.assertEqual(fit.need(["x" * 30]), 35)
+        self.assertEqual(fit.need(["会議" * 10]), 45)
 
     def test_target_is_clamped(self):
         self.assertEqual(fit.target(146, 5), fit.MIN_COLUMNS)

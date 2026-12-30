@@ -38,8 +38,9 @@ minute. Its pink bars show ✉️ Inbox and 🚧 In Progress on the first row, w
 enabled, ✅ occupies the third pink segment on the second row; the middle
 Powerline division is aligned on both rows. Received messages are counted
 across folders and sent messages in Sent Items. Today's counts start at local
-midnight. Selected senders with messages in Inbox appear below as count and
-initials, sorted by descending count. Use a terminal font with Powerline
+midnight. Each Inbox conversation counts once for the From address on its
+latest Inbox message if that address matches a selected sender. The badges
+show positive counts and initials, sorted by descending count. Use a terminal font with Powerline
 glyphs for the transitions. Kitty graphics provide rounded edges and
 fractional-row vertical padding, with a plain-text fallback.
 Add sender display names to the optional
@@ -85,7 +86,7 @@ column evenly; when everything fits, Projects takes what is left.
 Herdr keeps a split at 10% or more, so a nearly empty panel can end up a row or two
 taller than needed. The top panel divides the column, so manual height changes are undone
 too. The column is only as
-wide as the longest line of any panel needs (plus Herdr's pane frame), at least
+wide as the longest line of any panel needs (plus inner padding and Herdr's pane frame), at least
 16 and at most 48 columns or 40% of the tab; longer lines wrap or are cut. Each
 panel stores one width and one row count per session in the plugin state directory and
 resizes the shared column when its content or terminal size changes, so manual

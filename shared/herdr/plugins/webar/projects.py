@@ -17,7 +17,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import sys
 import textwrap
 import time
@@ -167,7 +166,7 @@ def main():
                     except ReadError as failure:
                         error, seen = str(failure), None
                 next_check = time.monotonic() + CHECK_SECONDS
-            lines = lines_for(projects, error, shutil.get_terminal_size().columns, categories, show_counts=True)
+            lines = lines_for(projects, error, fit.content_size().columns, categories, show_counts=True)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0

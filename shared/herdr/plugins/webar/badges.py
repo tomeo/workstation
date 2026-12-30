@@ -108,7 +108,7 @@ def padded_background(rows, position, image_id):
     payload = base64.b64encode(zlib.compress(pixels)).decode("ascii")
     chunks = [payload[i:i + 4096] for i in range(0, len(payload), 4096)]
     header = f"a=T,f=32,o=z,s={width},v={height},c={columns},r={len(rows) + 2},i={image_id},C=1,"
-    return f"\033[{position};1H" + "".join(
+    return f"\033[{position};{fit.LEFT_PADDING + 1}H" + "".join(
         f"\033_G{header if i == 0 else ''}q=2,m={int(i + 1 < len(chunks))};{chunk}\033\\"
         for i, chunk in enumerate(chunks))
 

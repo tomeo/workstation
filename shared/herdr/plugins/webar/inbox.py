@@ -57,10 +57,13 @@ def query(path, options, token, deadline):
     return read_json(GRAPH + path + "?" + urllib.parse.urlencode(options), token, deadline)
 
 
-def messages(path, filters, fields, token, deadline):
-    url = GRAPH + path + "?" + urllib.parse.urlencode({
-        "$select": fields, "$filter": filters, "$top": 200,
-    })
+def messages(path, filters, fields, token, deadline, *, orderby=None):
+    options = {"$select": fields, "$top": 200}
+    if filters:
+        options["$filter"] = filters
+    if orderby:
+        options["$orderby"] = orderby
+    url = GRAPH + path + "?" + urllib.parse.urlencode(options)
     for _ in range(25):
         page = read_json(url, token, deadline)
         yield from page["value"]
@@ -90,6 +93,31 @@ def mailbox_counts(now, token, deadline):
     return inbox["totalItemCount"], in_progress, received, sent
 
 
+def sender_counts(senders, token, deadline):
+    counts = dict.fromkeys(senders, 0)
+    if not counts:
+        return counts
+    names_by_address = {}
+    for name, address in senders.items():
+        names_by_address.setdefault(address, name)
+    seen = set()
+    # Read all Inbox messages newest first. A sender outside the configured
+    # list can still own the latest message and supersede an earlier sender.
+    for message in messages("/me/mailFolders/inbox/messages", None,
+                            "id,conversationId,from,receivedDateTime", token, deadline,
+                            orderby="receivedDateTime desc"):
+        thread = message.get("conversationId")
+        key = ("thread", thread) if thread else ("message", message["id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        email = (message.get("from") or {}).get("emailAddress") or {}
+        name = names_by_address.get((email.get("address") or "").casefold())
+        if name is not None:
+            counts[name] += 1
+    return counts
+
+
 def fetch_inbox(senders, now):
     deadline = time.monotonic() + 20
     try:
@@ -105,15 +133,7 @@ def fetch_inbox(senders, now):
                                         for key in ("mail", "userPrincipalName")}:
             raise FetchError("Wrong inbox account")
         summary = mailbox_counts(now, token, deadline)
-        counts = dict.fromkeys(senders.values(), 0)
-        filters = ["from/emailAddress/address eq '" + address.replace("'", "''") + "'"
-                   for address in counts]
-        if filters:
-            for message in messages("/me/mailFolders/inbox/messages", " or ".join(filters), "from", token, deadline):
-                address = (message.get("from") or {}).get("emailAddress", {}).get("address", "").casefold()
-                if address in counts:
-                    counts[address] += 1
-        return summary, {name: counts[address] for name, address in senders.items()}
+        return summary, sender_counts(senders, token, deadline)
     except FetchError:
         raise
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
@@ -286,7 +306,7 @@ def main():
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            size = shutil.get_terminal_size()
+            size = fit.content_size()
             archive_label = archive.label(settings, now)
             lines = lines_for(summary, counts, error, size.columns, red_senders, secondary_senders, archive_label)
             if args.once:

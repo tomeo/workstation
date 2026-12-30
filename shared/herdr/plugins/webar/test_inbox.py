@@ -12,13 +12,25 @@ import inbox
 
 
 class InboxTests(unittest.TestCase):
-    def test_counts_messages_across_pages_and_only_draws_positive_counts(self):
+    def test_counts_only_latest_inbox_sender_per_thread_across_pages(self):
         credentials = SimpleNamespace(returncode=0, stdout="test-token")
-        message = {"from": {"emailAddress": {"address": "Sender@example.com"}}}
+        def message(address, thread, identifier, cc=None):
+            row = {"id": identifier, "conversationId": thread,
+                   "from": {"emailAddress": {"address": address}}}
+            if cc:
+                row["ccRecipients"] = [{"emailAddress": {"address": cc}}]
+            return row
+
         next_page = inbox.GRAPH + "/next"
-        responses = [{"mail": "test@example.com"},
-                     {"value": [message], "@odata.nextLink": next_page},
-                     {"value": [message]}]
+        responses = [
+            {"mail": "test@example.com"},
+            {"value": [message("Sender@example.com", "shared", "newest"),
+                       message("outsider@example.com", "other", "incoming", "sender@example.com"),
+                       message("sender@example.com", None, "standalone")],
+             "@odata.nextLink": next_page},
+            {"value": [message("another@example.com", "shared", "older"),
+                       message("another@example.com", "other", "older-other")]},
+        ]
         senders = {"First Person": "sender@example.com", "Second Person": "another@example.com"}
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
         with patch.object(inbox.subprocess, "run", return_value=credentials), \
@@ -27,6 +39,9 @@ class InboxTests(unittest.TestCase):
                 patch.object(inbox, "read_json", side_effect=responses) as read:
             summary, counts = inbox.fetch_inbox(senders, now)
         self.assertIn("/me/mailFolders/inbox/messages?", read.call_args_list[1].args[0])
+        options = parse_qs(urlsplit(read.call_args_list[1].args[0]).query)
+        self.assertEqual(options["$orderby"], ["receivedDateTime desc"])
+        self.assertNotIn("$filter", options)
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"First Person": 2, "Second Person": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
@@ -105,8 +120,8 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(display[1:3], rows[:2])
         self.assertEqual(display[4].strip(), "2 FP")
         graphics = draw.call_args.kwargs["graphics"]
-        self.assertIn("\033[1;1H\033_Ga=T,", graphics)
-        self.assertIn("\033[4;1H\033_Ga=T,", graphics)
+        self.assertIn("\033[1;4H\033_Ga=T,", graphics)
+        self.assertIn("\033[4;4H\033_Ga=T,", graphics)
         summary, senders = [
             zlib.decompress(base64.b64decode(command.split(";", 1)[1].split("\033\\", 1)[0]))
             for command in graphics.split("a=T,")[1:]

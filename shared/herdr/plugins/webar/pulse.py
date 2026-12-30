@@ -268,7 +268,7 @@ def main():
         while True:
             if time.monotonic() >= next_refresh:
                 if not args.once:
-                    draw(lines_for(data, error, shutil.get_terminal_size().columns, show_counts=True), render_line)
+                    draw(lines_for(data, error, fit.content_size().columns, show_counts=True), render_line)
                 try:
                     data, error = fetch_summary(), None
                     found = sync_problems(data.get("sync"), time.time())
@@ -278,7 +278,7 @@ def main():
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(data, error, shutil.get_terminal_size().columns, show_counts=True)
+            lines = lines_for(data, error, fit.content_size().columns, show_counts=True)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0

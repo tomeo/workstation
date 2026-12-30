@@ -21,6 +21,7 @@ MAX_COLUMNS = 48
 MAX_SHARE = 0.4
 DEFAULT_COLUMNS = 24
 PADDING = 2
+LEFT_PADDING = 3
 RECHECK_SECONDS = 30
 MIN_ROWS = 3
 MIN_RATIO = 0.1
@@ -28,6 +29,11 @@ UNWRAPPED = 10_000
 LABELS = {"email": "E-mail", "today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse",
           "prs": "PRs", "projects": "Projects", "boarding": "On/Offboarding"}
 ROOT = Path(__file__).resolve().parent
+
+
+def content_size():
+    size = shutil.get_terminal_size((42, 40))
+    return os.terminal_size((max(1, size.columns - LEFT_PADDING), size.lines))
 
 
 def cells(text):
@@ -42,7 +48,7 @@ def cells(text):
 
 def need(lines):
     longest = max((cells(" ".join(str(line).split())) for line in lines), default=0)
-    return max(MIN_COLUMNS, longest + PADDING)
+    return max(MIN_COLUMNS, longest + PADDING + LEFT_PADDING)
 
 
 def target(total, wanted=None):

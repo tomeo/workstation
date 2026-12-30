@@ -242,11 +242,11 @@ def styled_line(line, index, width):
 
 
 def draw(lines, render_line=styled_line, *, graphics=""):
-    size = shutil.get_terminal_size((42, 40))
+    size = fit.content_size()
     available = max(1, size.lines - 1)
     if len(lines) > available:
         lines = lines[:max(0, available - 1)] + ["… more below"]
-    output = "\n".join(render_line(line, index, size.columns)
+    output = "\n".join(" " * fit.LEFT_PADDING + render_line(line, index, size.columns)
                        for index, line in enumerate(lines))
     sys.stdout.write("\033[H\033[2J" + output + graphics)
     sys.stdout.flush()
@@ -272,7 +272,7 @@ def main():
             if time.monotonic() >= next_refresh:
                 if not args.once:
                     draw(lines_for(events, now, updated, error,
-                                   shutil.get_terminal_size().columns, loading=True))
+                                   fit.content_size().columns, loading=True))
                 try:
                     events = fetch_events(now)
                     updated, error = datetime.now().astimezone(), None
@@ -280,7 +280,7 @@ def main():
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
             now = datetime.now().astimezone()
-            lines = lines_for(events, now, updated, error, shutil.get_terminal_size().columns)
+            lines = lines_for(events, now, updated, error, fit.content_size().columns)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
