@@ -23,9 +23,6 @@ SENDER_RED = "180;30;36"
 POWERLINE_TRIANGLE = "\ue0b0"
 POWERLINE_CHEVRON = "\ue0b1"
 ROUND_CAPS = ("\ue0b6", "\ue0b4")
-# The paired quadrant blocks cut away only the outside corners of the two-row bar.
-TOP_CORNERS = ("▟", "▙")
-BOTTOM_CORNERS = ("▜", "▛")
 
 
 def inbox_settings():
@@ -142,14 +139,15 @@ def transition(left, right):
     return POWERLINE_TRIANGLE, f"38;2;{left};48;2;{right}"
 
 
-def rounded_row(spans, left_background, right_background, corners):
-    """Replace the outside padding cells with corner or cap glyphs."""
+def capped_row(spans, left_background, right_background, available):
+    """Keep the rounded ends and add as much outer padding as fits."""
     spans = list(spans)
+    padding = min(2, available // 2)
     label, color = spans[0]
-    spans[0] = label[1:], color
+    spans[0] = (" " * (padding - 1) + label if padding else label[1:]), color
     label, color = spans[-1]
-    spans[-1] = label[:-1], color
-    left, right = corners
+    spans[-1] = (label + " " * (padding - 1) if padding else label[:-1]), color
+    left, right = ROUND_CAPS
     return StyledRow([(left, f"38;2;{left_background}"), *spans,
                       (right, f"38;2;{right_background}")])
 
@@ -165,13 +163,15 @@ def summary_rows(summary, width):
         left = padding // 2
         cells.append(" " * left + label + " " * (padding - left))
     light, dark = badge_color(SUMMARY_PINK), badge_color(SUMMARY_DARK_PINK)
-    if 2 * cell_width + 1 > width:
-        return [rounded_row([(cell, badge_color(background))], background, background, ROUND_CAPS)
-                for cell, background in zip(cells, (SUMMARY_PINK, SUMMARY_DARK_PINK) * 2)]
+    paired_width = 2 * cell_width + 1
+    if paired_width > width:
+        padding = " " * max(0, min(2, (width - cell_width) // 2))
+        return [StyledRow([(padding + cell + padding, color)])
+                for cell, color in zip(cells, (light, dark) * 2)]
+    padding = " " * min(2, (width - paired_width) // 2)
     divider = transition(SUMMARY_PINK, SUMMARY_DARK_PINK)
-    return [rounded_row([(left, light), divider, (right, dark)],
-                        SUMMARY_PINK, SUMMARY_DARK_PINK, corners)
-            for (left, right), corners in zip((cells[:2], cells[2:]), (TOP_CORNERS, BOTTOM_CORNERS))]
+    return [StyledRow([(padding + left, light), divider, (right + padding, dark)])
+            for left, right in (cells[:2], cells[2:])]
 
 
 def sender_rows(counts, width, red_senders):
@@ -183,7 +183,7 @@ def sender_rows(counts, width, red_senders):
     rows, spans, used, first, previous = [], [], 0, None, None
 
     def finish_row():
-        return rounded_row(spans, first, previous, ROUND_CAPS)
+        return capped_row(spans, first, previous, width - used)
 
     for badge, color in badges:
         cells = fit.cells(badge)
