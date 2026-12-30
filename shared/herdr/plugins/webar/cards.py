@@ -66,15 +66,16 @@ class CardTitle:
 
 def card_title(title, width, parts=(), *, icons=False, cell_size=None):
     """Build a full-width header and keep a compact variant for crowded counters."""
-    if parts:
-        for left, right, space in ((2, 1, 1), (2, 0, 1), (1, 0, 1), (1, 0, 0)):
-            label = " " * left + title + " " * right
-            segments = ((label, TITLE_BACKGROUND), *((" " * space + label, color) for label, color in parts))
-            header = CardTitle(segments, icons, cell_size)
-            if fit.cells(header.row()) <= width:
-                return header
-    inset = 2 if fit.cells(title) + 2 <= width else 1
-    return CardTitle(((" " * inset + title[:max(0, width - inset)], TITLE_BACKGROUND),))
+    label = "  " + title[:max(0, width - 2)]
+    required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
+    if parts and required <= width:
+        spare = width - required
+        if spare > len(parts):
+            label += " "
+        values = tuple((" " * (index < spare) + value, color)
+                       for index, (value, color) in enumerate(parts))
+        return CardTitle(((label, TITLE_BACKGROUND), *values), icons, cell_size)
+    return CardTitle(((label, TITLE_BACKGROUND),))
 
 
 @dataclass(frozen=True)

@@ -171,6 +171,15 @@ class DashboardTests(unittest.TestCase):
         for value in ("12345", "2345", "1111", "5123", "6789"):
             self.assertIn(value, "\n".join(narrow[1:]))
 
+    def test_compact_email_metrics_use_the_same_title_inset_as_other_cards(self):
+        mail = dashboard.mail_title((42, 3, 11, 5), "8", 32, (16, 34))
+        pr = dashboard.card_title("PRs", 32, [("2", (36, 98, 133))])
+        self.assertEqual(mail.parts[0][0], "  E-mail")
+        self.assertTrue(pr.parts[0][0].startswith("  PRs"))
+        self.assertTrue(mail.icons)
+        self.assertLessEqual(fit.cells(mail.row()), 32)
+        self.assertEqual(mail.row().count("✅"), 1)
+
     def test_card_title_fills_rounded_header_in_two_colors(self):
         title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])
         block = dashboard.card_section(["Example"], [], 20, title=title)[1][0]
