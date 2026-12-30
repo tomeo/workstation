@@ -38,7 +38,8 @@ minute. Its two-tone pink bars show ✉️ Inbox and 🚧 In Progress on the fir
 across folders and sent messages in Sent Items. Today's counts start at local
 midnight. Selected senders with messages in Inbox appear below as count and
 initials, sorted by descending count. Use a terminal font with Powerline
-glyphs for the transitions in both the summary and sender badges.
+glyphs for the transitions and rounded ends of the sender row. The pink
+summary has four clipped outside corners.
 Add sender display names to the optional
 `inbox_red_senders` array in `settings.json` to use red badges for those senders.
 
