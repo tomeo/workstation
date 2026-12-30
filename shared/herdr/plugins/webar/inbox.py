@@ -18,7 +18,7 @@ from panel import (GRAPH, ColoredLine, FetchError, clean, configured_account, da
 REFRESH_SECONDS = 60
 SENDER_BADGE_COLOR = "1;37;48;5;240"
 SUMMARY_COLOR = "1;38;2;255;255;255;48;2;184;23;89"
-BADGE_GAP = "  "
+BADGE_GAP = " "
 
 
 def inbox_senders():
@@ -126,11 +126,8 @@ def lines_for(summary, counts, error, width):
         labels = (f"✉️ {inbox}", f"🚧 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
         cell_width = max(map(fit.cells, labels)) + 2
         per_row = 2 if 2 * cell_width + len(BADGE_GAP) <= width else 1
-        for pair in (labels[:2], labels[2:]):
-            if lines:
-                lines.append("")
-            lines.extend(SummaryRow(pair[i:i + per_row], cell_width)
-                         for i in range(0, len(pair), per_row))
+        lines.extend(SummaryRow(labels[i:i + per_row], cell_width)
+                     for i in range(0, len(labels), per_row))
         if error or any(count > 0 for count in (counts or {}).values()):
             lines.append("")
     if error:

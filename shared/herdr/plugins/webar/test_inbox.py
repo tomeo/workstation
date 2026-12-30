@@ -29,12 +29,12 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(read.call_args_list[2].args[0], next_page)
         self.assertEqual(counts, {"One": 2, "Two": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
-        self.assertEqual(lines, [" ✉️ 42    🚧 3  ", "", " ⬇️ 11    ⬆️ 5  ", "", "2 One"])
+        self.assertEqual(lines, [" ✉️ 42   🚧 3  ", " ⬇️ 11   ⬆️ 5  ", "", "2 One"])
         self.assertEqual(inbox.render_line(lines[0], 0, 36),
-                         "\033[1;38;2;255;255;255;48;2;184;23;89m ✉️ 42    🚧 3  \033[0m")
+                         "\033[1;38;2;255;255;255;48;2;184;23;89m ✉️ 42   🚧 3  \033[0m")
         line = lines[-1]
         self.assertTrue(styled_line(line, 0, 36).startswith("\033[1;37;48;5;240m 2 \033[0m"))
-        self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[4], "! Inbox stale")
+        self.assertEqual(inbox.lines_for(summary, counts, "Inbox unavailable", 36)[3], "! Inbox stale")
 
     def test_mailbox_totals_exclude_sent_copies_and_use_local_day_bounds(self):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
@@ -56,5 +56,5 @@ class InboxTests(unittest.TestCase):
 
     def test_summary_keeps_all_numbers_in_a_narrow_pane(self):
         lines = inbox.lines_for((42, None, 0, 9), {}, None, 14)
-        self.assertEqual([line.strip() for line in lines], ["✉️ 42", "🚧 —", "", "⬇️ 0", "⬆️ 9"])
+        self.assertEqual([line.strip() for line in lines], ["✉️ 42", "🚧 —", "⬇️ 0", "⬆️ 9"])
 
