@@ -47,6 +47,18 @@ def cells(text):
     return total
 
 
+def split_cells(text, width, *, at_word=False):
+    """Split a line within its terminal-cell width, preferring word breaks if requested."""
+    used = 0
+    for index, char in enumerate(text):
+        used += cells(char)
+        if used > width:
+            boundary = text.rfind(" ", 0, index + 1) if at_word else -1
+            end = boundary if boundary > 0 else index
+            return text[:end].rstrip(), text[end:].lstrip()
+    return text, ""
+
+
 def need(lines):
     longest = max((cells(" ".join(str(line).split())) for line in lines), default=0)
     return max(MIN_COLUMNS, longest + PADDING + LEFT_PADDING)

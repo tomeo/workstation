@@ -8,7 +8,7 @@ import sys
 import time
 
 import boarding
-from cards import CARD_INSET, RoundedCard, card_section, card_stack, card_title
+from cards import CARD_INSET, RoundedCard, card_section, card_stack, card_title, wrapped_card_title
 import fit
 import inbox
 import panel
@@ -164,13 +164,19 @@ def boarding_groups(data, error, width, today):
         groups.append(rows)
     return groups
 
-def pr_groups(source, width):
+def pr_groups(source, width, header_width):
     data = source.value
     active = [pull for pull in data or [] if not pull.get("draft")]
     if not active:
-        return [pulls.lines_for(data, source.error, width, show_counts=False)]
-    notices = [[f"! {source.error} · stale"]] if source.error else []
-    return notices + [pulls.dashboard_rows(pull, width) for pull in active]
+        return [pulls.lines_for(data, source.error, width, show_counts=False)], []
+    groups, titles = [], []
+    if source.error:
+        groups.append(pulls.lines_for(None, source.error, width, show_counts=False))
+        titles.append(None)
+    for pull in active:
+        groups.append(pulls.card_description(pull, width))
+        titles.append(wrapped_card_title(pulls.card_parts(pull), header_width))
+    return groups, titles
 
 
 def mail_title(summary, archived, width, cell_size):
@@ -272,8 +278,9 @@ class Dashboard:
         sections.append((meeting_lines(self.meetings, now, width), []))
         nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), (36, 98, 133))] if self.pulls.value is not None else []
-        sections.append(card_stack(pr_groups(self.pulls, nested_width), width,
-                                   title=card_title("PRs", width, pr_status)))
+        pr_rows, pr_titles = pr_groups(self.pulls, nested_width, max(4, width - 2 * CARD_INSET))
+        sections.append(card_stack(pr_rows, width, title=card_title("PRs", width, pr_status),
+                                   item_titles=pr_titles))
         project_status = [(str(project_total(self.projects.value)), (66, 107, 95))] if self.projects.value is not None else []
         sections.append(card_stack(project_groups(self.projects.value, self.projects.error, nested_width), width,
                                    title=card_title("Projects", width, project_status)))

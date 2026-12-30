@@ -106,17 +106,6 @@ def fitted(text, width):
     return text if len(text) <= width else text[:max(0, width - 1)].rstrip() + "…"
 
 
-def take_title(text, width):
-    """Split a title at the available terminal width."""
-    if fit.cells(text) <= width:
-        return text, ""
-    used = 0
-    for index, char in enumerate(text):
-        used += fit.cells(char)
-        if used > width:
-            return text[:index].rstrip(), text[index:].lstrip()
-    return text, ""
-
 
 def joined_rows(tag, initials, subject, repo_color, width):
     items = [(tag, repo_color), (initials, AUTHOR_GRAY)]
@@ -130,11 +119,11 @@ def joined_rows(tag, initials, subject, repo_color, width):
         rows = []
         identifier = f"{tag} {initials}"
         while identifier:
-            head, identifier = take_title(identifier, width)
+            head, identifier = fit.split_cells(identifier, width)
             rows.append(StyledRow([(head, badge_color(repo_color))]))
-    description, rest = take_title(subject, width - 2)
+    description, rest = fit.split_cells(subject, width - 2)
     if rest:
-        description = take_title(subject, width - 3)[0] + "…"
+        description = fit.split_cells(subject, width - 3)[0] + "…"
     return rows + [StyledRow([("  " + description, None)])]
 
 
@@ -143,6 +132,27 @@ def dashboard_rows(pull, width):
     tag = clean(pull.get("repo") or "?") + (f"#{number}" if isinstance(number, int) else "")
     color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
     return joined_rows(tag, author(pull.get("author")), title(pull.get("title")), color, width)
+
+
+def card_parts(pull):
+    number = pull.get("number")
+    repo_color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
+    return (
+        (clean(pull.get("repo") or "?"), tuple(map(int, repo_color.split(";")))),
+        (f"#{number}" if isinstance(number, int) else "", (54, 93, 119)),
+        ("@" + clean(pull.get("author") or "?"), (71, 87, 96)),
+    )
+
+
+def card_description(pull, width):
+    text = title(pull.get("title"))
+    first, rest = fit.split_cells(text, width, at_word=True)
+    if not rest:
+        return [first]
+    second, overflow = fit.split_cells(rest, width)
+    if overflow:
+        second = fit.split_cells(rest, width - 1)[0] + "…"
+    return [first, second]
 
 
 def summary_row(pulls):

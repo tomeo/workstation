@@ -26,17 +26,29 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Date unknown", text)
         self.assertTrue(all(fit.cells(row) <= 34 for row in rows))
 
-    def test_prs_are_listed_without_summary_counts(self):
+    def test_pr_card_has_repo_number_and_full_username_above_its_description(self):
         view = dashboard.Dashboard()
-        view.pulls.value = [{"repo": "workstation", "number": 5, "author": "example",
-                            "title": "Review changes", "needs_review": True}]
-        rows, _ = view.rows(datetime.now(timezone.utc), 45, {}, False)
-        description = next(i for i, row in enumerate(rows) if "Review changes" in row)
-        self.assertIn(POWERLINE_TRIANGLE, rows[description - 1])
-        self.assertIn("workstation#5", rows[description - 1])
-        self.assertNotIn("PRs", rows)
+        view.pulls.value = [{"repo": "workstation", "number": 5, "author": "example-long-username",
+                            "title": "Review the changes and check all records before merging",
+                            "needs_review": True}]
+        rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
+        header = next(block for block in blocks if isinstance(block, RoundedCard) and block.column == 1)
+        self.assertEqual(len(header.title.lines), 2)
+        self.assertEqual([label.strip() for label, _ in header.title.lines[0]], ["workstation", "#5"])
+        self.assertEqual(header.title.lines[1][0][0].strip(), "@example-long-username")
+        self.assertNotEqual(header.title.lines[0][0][1], header.title.lines[0][1][1])
+        description = header.position - 1 + TITLE_ROW + len(header.title.lines) + 1
+        self.assertIn("Review the changes and check", rows[description])
+        self.assertIn("all records before merging", rows[description + 1])
         self.assertNotIn("🔀", "\n".join(rows))
         self.assertNotIn("👀", "\n".join(rows))
+
+    def test_pr_description_has_at_most_two_rows(self):
+        text = "a useful opening sentence followed by several more long descriptions"
+        rows = dashboard.pulls.card_description({"title": text}, 22)
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(rows[-1].endswith("…"))
+        self.assertTrue(all(fit.cells(row) <= 22 for row in rows))
 
     def test_prs_use_full_repo_and_place_descriptions_on_second_line(self):
         rows = dashboard.pulls.lines_for([
