@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import dashboard
 import fit
-from badges import POWERLINE_TRIANGLE, badge_cells
+from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
+from cards import RoundedCard
 
 
 class DashboardTests(unittest.TestCase):
@@ -182,6 +183,14 @@ class DashboardTests(unittest.TestCase):
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)
+
+        view.email.value = ((1, 0, 1, 0), {})
+        _, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, True)
+        outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
+        self.assertEqual(len(outer), 4)
+        gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
+                for left, right in zip(outer, outer[1:])]
+        self.assertEqual(gaps, [8, 8, 8])
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]

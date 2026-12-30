@@ -21,7 +21,7 @@ class RoundedCard:
     color: tuple
     column: int = 0
     top: int = 4
-    bottom: int = 12
+    bottom: int = 4
     radius: int = 14
     layer: int = BEHIND_CELL_BACKGROUNDS
     first_row: int = 0
@@ -99,8 +99,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False):
         surface = RoundedCard(1, width, len(body), color, top=15, bottom=15, radius=10)
     else:
         nested = any(isinstance(block, RoundedCard) for block in blocks)
-        surface = RoundedCard(1, width, len(body), color, bottom=4 if nested else 12,
-                              layer=BEHIND_CELL_BACKGROUNDS - int(nested))
+        surface = RoundedCard(1, width, len(body), color, layer=BEHIND_CELL_BACKGROUNDS - int(nested))
     children = [replace(block.shifted(top), column=block.column + CARD_INSET) for block in blocks]
     return body, [surface, *children]
 
