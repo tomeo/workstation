@@ -17,7 +17,7 @@ import textwrap
 import time
 
 import fit
-from badges import StyledRow, badge_cells, badge_strip, capsule, powerline, render_line
+from badges import StyledRow, badge_cells, badge_color, badge_strip, capsule, powerline, render_line
 from panel import clean, draw
 
 ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
@@ -106,7 +106,7 @@ def fitted(text, width):
     return text if len(text) <= width else text[:max(0, width - 1)].rstrip() + "…"
 
 
-def take_title(text, width, *, at_word=False):
+def take_title(text, width):
     """Split a title at the available terminal width."""
     if fit.cells(text) <= width:
         return text, ""
@@ -114,27 +114,28 @@ def take_title(text, width, *, at_word=False):
     for index, char in enumerate(text):
         used += fit.cells(char)
         if used > width:
-            end = text.rfind(" ", 0, index + 1) if at_word else -1
-            if end <= 0:
-                end = index
-            return text[:end].rstrip(), text[end:].lstrip()
+            return text[:index].rstrip(), text[index:].lstrip()
     return text, ""
 
 
-def joined_rows(spans, subject, width):
-    room = width - badge_cells(spans) - 1
-    if room >= 8 or fit.cells(subject) <= room:
-        first, rest = take_title(subject, room, at_word=True)
-        spans.append((" " + first, None))
+def joined_rows(tag, initials, subject, repo_color, width):
+    items = [(tag, repo_color), (initials, AUTHOR_GRAY)]
+    spans = powerline(items)
+    if badge_cells(spans) > width:
+        spans = powerline(items, padding="")
+    if badge_cells(spans) <= width:
+        rows = [StyledRow(spans)]
     else:
-        rest = subject
-    rows = [StyledRow(spans)]
+        # Keep the full repository even when the compact badges cannot fit.
+        rows = []
+        identifier = f"{tag} {initials}"
+        while identifier:
+            head, identifier = take_title(identifier, width)
+            rows.append(StyledRow([(head, badge_color(repo_color))]))
+    description, rest = take_title(subject, width - 2)
     if rest:
-        continuation, leftover = take_title(rest, width - 2)
-        if leftover:
-            continuation = take_title(rest, width - 3)[0] + "…"
-        rows.append(StyledRow([("  " + continuation, None)]))
-    return rows
+        description = take_title(subject, width - 3)[0] + "…"
+    return rows + [StyledRow([("  " + description, None)])]
 
 
 def summary_row(pulls):
@@ -156,23 +157,17 @@ def lines_for(pulls, error, width, titles_only=False, *, show_counts=True, joine
         lines.append(summary_row(pulls))
     if not pulls:
         lines.append("✓ No open PRs")
-    for index, pull in enumerate(pulls):
-        if joined and index:
-            lines.append("")
+    for pull in pulls:
         number = pull.get("number")
-        tag = repo(pull.get("repo")) + (f"#{number}" if isinstance(number, int) else "")
+        name = clean(pull.get("repo") or "?") if joined else repo(pull.get("repo"))
+        tag = name + (f"#{number}" if isinstance(number, int) else "")
         initials = author(pull.get("author"))
         repo_color = OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE
         if joined:
-            spans = powerline([(tag, repo_color), (initials, AUTHOR_GRAY)])
-        else:
-            spans = capsule(tag, repo_color) + [(" ", None)] + capsule(initials, AUTHOR_GRAY)
-        header_width = badge_cells(spans)
-        if joined and not titles_only:
-            if header_width > width:
-                spans = [(take_title(f"{tag} {initials}", width - 1)[0] + "…", None)]
-            lines.extend(joined_rows(spans, title(pull.get("title")), width))
+            lines.extend(joined_rows(tag, initials, title(pull.get("title")), repo_color, width))
             continue
+        spans = capsule(tag, repo_color) + [(" ", None)] + capsule(initials, AUTHOR_GRAY)
+        header_width = badge_cells(spans)
         if header_width > width:
             lines.append(fitted(f"{tag} {initials}", width))
             continue

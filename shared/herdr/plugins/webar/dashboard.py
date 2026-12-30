@@ -21,6 +21,7 @@ from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, b
                     padded_background, powerline, render_line)
 
 PROJECT_GROUP_COLORS = {"WSG": "28;103;153", "VTX": "88;60;96"}
+PROJECT_COLORS = (PROJECT_BLUE, "39;88;91", "96;66;100")
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -108,14 +109,20 @@ def project_lines(data, error, width):
     groups = projects.grouped(categories) or [("", [(name, False) for _, name in active])]
     rows = []
     for category, entries in groups:
-        for name, priority in entries:
-            tag = trim(panel.clean(category), min(8, width // 3))
-            tag_color = PROJECT_GROUP_COLORS.get(tag, "22;111;115")
-            label = ("★ " if priority else "") + panel.clean(name)
-            color = "143;83;22" if priority else PROJECT_BLUE
-            segments = [(tag, tag_color)] if tag else []
+        tag = trim(panel.clean(category), min(8, width // 3))
+        group = [(tag, PROJECT_GROUP_COLORS.get(tag, "22;111;115"))] if tag else []
+        segments = group.copy()
+        for index, (name, _) in enumerate(entries):
+            color = PROJECT_COLORS[index % len(PROJECT_COLORS)]
+            label = panel.clean(name)
             occupied = badge_cells(powerline(segments + [("", color)]))
-            rows.append(StyledRow(powerline(segments + [(trim(label, width - occupied), color)])))
+            if segments and segments != group and occupied + fit.cells(label) > width:
+                rows.append(StyledRow(powerline(segments)))
+                segments = []
+                occupied = badge_cells(powerline([("", color)]))
+            segments.append((trim(label, width - occupied), color))
+        if segments:
+            rows.append(StyledRow(powerline(segments)))
     return notices + (rows or ["No active projects"])
 
 
@@ -136,17 +143,18 @@ def boarding_lines(data, error, width, today):
             relative = f"{days}d" if days > 0 else ("Today" if days == 0 else f"{-days}d ago")
             timing = f"{date_label} · {relative}"
         start, end = capsule(label, color), capsule(timing, color)
-        available = width - fit.cells(StyledRow(start + end)) - 2
-        if available < 7 and when is not None and when.year != today.year:
-            timing = f"{when:%y-%m-%d} · {relative}"
-            end = capsule(timing, color)
-            available = width - fit.cells(StyledRow(start + end)) - 2
-        if available < 7:
-            rows.append(StyledRow(start + [(" " + trim(panel.clean(name), width - fit.cells(StyledRow(start)) - 1), None)]))
-            rows.append(StyledRow(end if fit.cells(StyledRow(end)) <= width else [(trim(timing, width), MUTED_COLOR)]))
+        name = panel.clean(name)
+        available = width - badge_cells(start + end) - 2
+        if fit.cells(name) <= available:
+            gap = " " * (available - fit.cells(name) + 1)
+            rows.append(StyledRow(start + [(" " + name + gap, None)] + end))
         else:
-            shown = trim(panel.clean(name), available)
-            rows.append(StyledRow(start + [(" " + shown + " " * (available - fit.cells(shown) + 1), None)] + end))
+            name_width = width - badge_cells(start) - 1
+            rows.append(StyledRow(start + [(" " + trim(name, name_width), None)]))
+            if badge_cells(end) + 2 <= width:
+                rows.append(StyledRow([("  ", None)] + end))
+            else:
+                rows.append(StyledRow([(trim(timing, width), MUTED_COLOR)]))
     return rows
 
 

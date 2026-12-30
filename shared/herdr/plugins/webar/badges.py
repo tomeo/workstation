@@ -55,13 +55,13 @@ def transition(left, right):
     return POWERLINE_TRIANGLE, f"38;2;{left};48;2;{right}"
 
 
-def powerline(items):
+def powerline(items, *, padding=" "):
     """Join colored segments with a Powerline arrow and rounded end caps."""
     first, first_color = items[0]
-    spans = capsule(" " + first + " ", first_color)[:-1]
+    spans = capsule(padding + first + padding, first_color)[:-1]
     previous = first_color
     for label, color in items[1:]:
-        spans.extend([transition(previous, color), (" " + label + " ", badge_color(color))])
+        spans.extend([transition(previous, color), (padding + label + padding, badge_color(color))])
         previous = color
     spans.append(("\ue0b4", f"38;2;{previous}"))
     return spans

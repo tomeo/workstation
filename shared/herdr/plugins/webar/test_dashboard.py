@@ -26,36 +26,47 @@ class DashboardTests(unittest.TestCase):
         view.pulls.value = [{"repo": "workstation", "number": 5, "author": "example",
                             "title": "Review changes", "needs_review": True}]
         rows, _ = view.rows(datetime.now(timezone.utc), 45, {}, False)
-        pr = next(row for row in rows if "Review changes" in row)
-        self.assertIn(POWERLINE_TRIANGLE, pr)
+        description = next(i for i, row in enumerate(rows) if "Review changes" in row)
+        self.assertIn(POWERLINE_TRIANGLE, rows[description - 1])
+        self.assertIn("workstation#5", rows[description - 1])
         self.assertNotIn("PRs", rows)
         self.assertNotIn("🔀", "\n".join(rows))
         self.assertNotIn("👀", "\n".join(rows))
 
-    def test_prs_allow_two_rows_and_have_one_blank_row_between_entries(self):
+    def test_prs_use_full_repo_and_place_descriptions_on_second_line(self):
         rows = dashboard.pulls.lines_for([
-            {"repo": "libellus", "number": 5, "author": "tomeo",
+            {"repo": "wesports-arena", "number": 5, "author": "tomeo",
              "title": "Add a long title with 界界 and additional details"},
             {"repo": "libellus", "number": 6, "author": "tomeo", "title": "Short"},
         ], None, 34, show_counts=False, joined=True)
         self.assertEqual(len(rows), 4)
-        self.assertIn("lb#5", rows[0])
-        self.assertTrue(rows[1].startswith("  "))
-        self.assertEqual(rows[2], "")
-        self.assertIn("lb#6", rows[3])
-        self.assertIn("Short", rows[3])
-        self.assertTrue(all(badge_cells(row.spans) <= 32 for row in rows if row))
+        self.assertIn("wesports-arena#5", rows[0])
+        self.assertIn("Add a long title", rows[1])
+        self.assertIn("libellus#6", rows[2])
+        self.assertEqual(rows[3], "  Short")
+        self.assertTrue(all(badge_cells(row.spans) <= 32 for row in rows))
 
-    def test_project_powerline_starts_with_company_and_fits(self):
+    def test_project_groups_join_neighboring_pills_then_wrap(self):
         rows = dashboard.project_lines(([], [
-            ("WSG", [("Stock reporting dashboard", False)]),
-            ("VTX", [("Libellus", True)]),
-        ]), None, 23)
-        self.assertEqual(len(rows), 2)
+            ("WSG", [("Arena", False), ("Data", True), ("Long reporting dashboard", False)]),
+            ("VTX", [("Libellus", True), ("Pulse", False)]),
+        ]), None, 34)
+        self.assertEqual(len(rows), 3)
         self.assertIn(" WSG " + POWERLINE_TRIANGLE, rows[0])
-        self.assertIn(" VTX " + POWERLINE_TRIANGLE + " ★ Libellus ", rows[1])
-        self.assertNotEqual(rows[0].spans[1][1], rows[1].spans[1][1])
-        self.assertTrue(all(badge_cells(row.spans) <= 23 for row in rows))
+        self.assertIn(" Data " + POWERLINE_TRIANGLE + " Arena ", rows[0])
+        self.assertIn(" VTX " + POWERLINE_TRIANGLE + " Libellus ", rows[2])
+        self.assertNotIn("★", "".join(rows))
+        self.assertNotEqual(rows[0].spans[3][1], rows[0].spans[5][1])
+        self.assertTrue(all(badge_cells(row.spans) <= 34 for row in rows))
+
+    def test_boarding_puts_date_on_second_line_to_keep_a_long_name(self):
+        rows = dashboard.boarding_lines([
+            ("off", date(2027, 1, 4), "A Very Long Person Name"),
+        ], None, 34, date(2026, 12, 30))
+        self.assertEqual(len(rows), 2)
+        self.assertIn("A Very Long Person Name", rows[0])
+        self.assertIn("Jan 04 2027 · 5d", rows[1])
+        self.assertTrue(all(badge_cells(row.spans) <= 34 for row in rows))
 
     def test_arena_sign_in_banner_precedes_mail_and_hides_site_watch(self):
         view = dashboard.Dashboard()
