@@ -18,10 +18,14 @@ import pulse
 import site_watch
 from archive import ArchiveCounter
 from terminal_cells import CellGeometry, read_keys, terminal_input
-from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, badge_strip, capsule,
-                    powerline, render_line)
+from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, capsule, render_line,
+                    tag_cloud)
 
-PROJECT_GROUP_COLORS = {"WSG": "28;103;153", "VTX": "88;60;96"}
+PROJECT_GROUP_STYLES = {
+    "wsg": ("WSG", (28, 103, 153)),
+    "vtx": ("Vartex", (88, 60, 96)),
+    "vartex": ("Vartex", (88, 60, 96)),
+}
 PROJECT_COLORS = (PROJECT_BLUE, "39;88;91", "96;66;100")
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
@@ -103,32 +107,24 @@ def meeting_lines(source, now, width):
     return rows
 
 
-def project_groups(data, error, width):
+def project_groups(data, error, width, header_width):
     active, categories = data or (None, [])
     notices = projects.lines_for(None, error, width) if error or data is None else []
     if data is None:
-        return [notices]
-    groups = projects.grouped(categories) or [("", [(name, False) for _, name in active])]
-    result = [notices] if notices else []
+        return [notices], []
+    groups = projects.grouped(categories, include_empty=True)
+    if not groups:
+        groups = [("", [(name, False) for _, name in active])]
+    rows, titles = ([notices], [None]) if notices else ([], [])
     for category, entries in groups:
-        rows = []
-        tag = trim(panel.clean(category), min(8, width // 3))
-        group = [(tag, PROJECT_GROUP_COLORS.get(tag, "22;111;115"))] if tag else []
-        segments = group.copy()
-        for index, (name, _) in enumerate(entries):
-            color = PROJECT_COLORS[index % len(PROJECT_COLORS)]
-            label = panel.clean(name)
-            occupied = badge_cells(powerline(segments + [("", color)]))
-            if segments and segments != group and occupied + fit.cells(label) > width:
-                rows.append(StyledRow(powerline(segments)))
-                segments = []
-                occupied = badge_cells(powerline([("", color)]))
-            segments.append((trim(label, width - occupied), color))
-        if segments:
-            rows.append(StyledRow(powerline(segments)))
-        if rows:
-            result.append(rows)
-    return result or [["No active projects"]]
+        tags = ((panel.clean(name), PROJECT_COLORS[index % len(PROJECT_COLORS)])
+                for index, (name, _) in enumerate(entries))
+        rows.append(tag_cloud(tags, width) or ["No projects"])
+        name = panel.clean(category)
+        label, color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, (22, 111, 115)))
+        titles.append(card_title(label, header_width, [(str(len(entries)), color)],
+                                vertical_padding=2) if label else None)
+    return rows, titles
 
 
 def boarding_groups(data, error, width, today):
@@ -193,7 +189,7 @@ def mail_title(summary, archived, width, cell_size):
 
 def project_total(data):
     active, categories = data
-    groups = projects.grouped(categories)
+    groups = projects.grouped(categories, include_empty=True)
     return sum(len(entries) for _, entries in groups) if groups else len(active)
 
 
@@ -270,7 +266,7 @@ class Dashboard:
             mail_width = max(1, width - 2 * CARD_INSET)
             mail = inbox.lines_for(None if title.icons else summary, counts, self.email.error, mail_width,
                                    inbox.sender_selection(settings, "inbox_red_senders"),
-                                   archive_label=archived, tag_cloud=True)
+                                   archive_label=archived, use_tag_cloud=True)
             if summary is None and not mail:
                 mail = ["… Loading"]
             mail, blocks = inbox.padded_layout(mail, cell_size=cell_size)
@@ -282,8 +278,10 @@ class Dashboard:
         sections.append(card_stack(pr_rows, width, title=card_title("PRs", width, pr_status),
                                    item_titles=pr_titles))
         project_status = [(str(project_total(self.projects.value)), (66, 107, 95))] if self.projects.value is not None else []
-        sections.append(card_stack(project_groups(self.projects.value, self.projects.error, nested_width), width,
-                                   title=card_title("Projects", width, project_status)))
+        project_rows, project_titles = project_groups(self.projects.value, self.projects.error, nested_width,
+                                                      max(4, width - 2 * CARD_INSET))
+        sections.append(card_stack(project_rows, width, title=card_title("Projects", width, project_status),
+                                   item_titles=project_titles))
         boarding_status = []
         if self.boarding.value is not None:
             incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)

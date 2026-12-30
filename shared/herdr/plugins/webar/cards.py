@@ -70,7 +70,7 @@ class CardTitle:
                 pixels[offset:offset + 3] = current
 
 
-def card_title(title, width, parts=(), *, icons=False, cell_size=None):
+def card_title(title, width, parts=(), *, icons=False, cell_size=None, vertical_padding=TITLE_PADDING):
     """Build a full-width header and keep a compact variant for crowded counters."""
     label = "  " + title[:max(0, width - 2)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
@@ -80,8 +80,8 @@ def card_title(title, width, parts=(), *, icons=False, cell_size=None):
             label += " "
         values = tuple((" " * (index < spare) + value, color)
                        for index, (value, color) in enumerate(parts))
-        return CardTitle(((label, TITLE_BACKGROUND), *values), icons, cell_size)
-    return CardTitle(((label, TITLE_BACKGROUND),))
+        return CardTitle(((label, TITLE_BACKGROUND), *values), icons, cell_size, vertical_padding)
+    return CardTitle(((label, TITLE_BACKGROUND),), vertical_padding=vertical_padding)
 
 
 @dataclass(frozen=True)

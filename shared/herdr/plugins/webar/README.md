@@ -121,6 +121,9 @@ Manual pane opening is still supported, but repeated manual open commands create
 additional panes; automatic focus events do not. Disable the plugin to disable
 its focus hooks. It does not create background daemons.
 
+In the combined dashboard, Mail and Projects use the same tag-cloud
+renderer. WSG and Vartex each have a title bar with their project count.
+
 ## Verify
 
 ```powershell

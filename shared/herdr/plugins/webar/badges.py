@@ -73,6 +73,36 @@ def badge_cells(spans):
     return sum(1 if text in glyphs else fit.cells(text) for text, _ in spans)
 
 
+def tag_cloud(items, width):
+    """Pack separate rounded tags into whole rows without splitting a tag."""
+    rows, spans, used = [], [], 0
+    for label, color in items:
+        label = label.strip()
+        if not label:
+            continue
+        if width < 3:
+            tag = [(fit.split_cells(label, width)[0], badge_color(color))]
+        elif fit.cells(label) + 4 <= width:
+            tag = capsule(f" {label} ", color)
+        elif fit.cells(label) + 2 <= width:
+            tag = capsule(label, color)
+        else:
+            shown = fit.split_cells(label, width - 3)[0]
+            tag = capsule(shown + "…", color)
+        cells = badge_cells(tag)
+        if spans and used + 1 + cells > width:
+            rows.append(StyledRow(spans))
+            spans, used = [], 0
+        if spans:
+            spans.append((" ", None))
+            used += 1
+        spans.extend(tag)
+        used += cells
+    if spans:
+        rows.append(StyledRow(spans))
+    return rows
+
+
 BADGE_PADDING = 8
 CELL_WIDTH = 16
 CELL_HEIGHT = 24

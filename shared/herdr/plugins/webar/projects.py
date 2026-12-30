@@ -82,10 +82,10 @@ def read_categories(path):
         return []
 
 
-def grouped(categories):
+def grouped(categories, *, include_empty=False):
     """[(category, [(name, priority)])]: priority projects first, then by name."""
     return [(category, sorted(names, key=lambda n: (not n[1], n[0].lower())))
-            for category, names in categories if names]
+            for category, names in categories if names or include_empty]
 
 
 def active_projects(text):

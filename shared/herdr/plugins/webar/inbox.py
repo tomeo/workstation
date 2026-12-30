@@ -15,8 +15,8 @@ import urllib.parse
 
 import fit
 from archive import ArchiveCounter
-from badges import (BADGE_PADDING, StyledRow, badge_cells, badge_color, capsule,
-                    padded_background, render_line, transition)
+from badges import (BADGE_PADDING, StyledRow, badge_color, padded_background,
+                    render_line, tag_cloud, transition)
 from tabler_icons import paint_email_icons
 from terminal_cells import CellGeometry, read_keys, terminal_input
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
@@ -206,27 +206,6 @@ def sender_badges(counts, red_senders):
             yield f" {count} {initials} ", SENDER_RED if name in red_senders else SENDER_GRAY
 
 
-def sender_cloud(counts, width, red_senders):
-    """Wrap discrete initials badges without splitting a badge across rows."""
-    rows, spans, used = [], [], 0
-    for label, color in sender_badges(counts, red_senders):
-        tag = capsule(label, color)
-        if badge_cells(tag) > width:
-            tag = capsule(label.strip(), color)
-        cells = badge_cells(tag)
-        if spans and used + 1 + cells > width:
-            rows.append(StyledRow(spans))
-            spans, used = [], 0
-        if spans:
-            spans.append((" ", None))
-            used += 1
-        spans.extend(tag)
-        used += cells
-    if spans:
-        rows.append(StyledRow(spans))
-    return rows
-
-
 def sender_rows(counts, width, red_senders):
     rows, spans, used, first, previous = [], [], 0, None, None
 
@@ -252,9 +231,9 @@ def sender_rows(counts, width, red_senders):
 
 
 def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(), archive_label="",
-              *, tag_cloud=False):
-    if tag_cloud:
-        senders = sender_cloud(counts, width, red_senders)
+              *, use_tag_cloud=False):
+    if use_tag_cloud:
+        senders = tag_cloud(sender_badges(counts, red_senders), width)
     else:
         primary, secondary = {}, {}
         for name, count in (counts or {}).items():

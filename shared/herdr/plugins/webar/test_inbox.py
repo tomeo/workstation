@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 import zlib
 
 import inbox
+from badges import badge_cells
 
 
 def decode_graphic(graphic):
@@ -89,9 +90,9 @@ class InboxTests(unittest.TestCase):
     def test_sender_cloud_wraps_discrete_tags_in_one_sorted_list(self):
         counts = {"First Person": 5, "Second Person": 2, "Third Person": 4, "Zero Sender": 0}
         rows = inbox.lines_for(None, counts, None, 19, {"Third Person"},
-                               {"Third Person"}, tag_cloud=True)
+                               {"Third Person"}, use_tag_cloud=True)
         self.assertEqual(rows, ["\ue0b6 5 FP \ue0b4 \ue0b6 4 TP \ue0b4", "\ue0b6 2 SP \ue0b4"])
-        self.assertTrue(all(inbox.badge_cells(row.spans) <= 19 for row in rows))
+        self.assertTrue(all(badge_cells(row.spans) <= 19 for row in rows))
         self.assertIn(inbox.badge_color(inbox.SENDER_RED), inbox.render_line(rows[0], 0, 19))
 
     def test_no_gap_when_only_one_sender_group_has_counts(self):

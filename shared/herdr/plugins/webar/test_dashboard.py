@@ -102,20 +102,26 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(rows[3], "  Short")
         self.assertTrue(all(badge_cells(row.spans) <= 32 for row in rows))
 
-    def test_project_groups_join_neighboring_pills_then_wrap(self):
-        rows = dashboard.project_groups(([], [
+    def test_project_groups_use_separate_tags_and_show_category_counts(self):
+        rows, titles = dashboard.project_groups(([], [
             ("WSG", [("Arena", False), ("Data", True), ("Long reporting dashboard", False)]),
             ("VTX", [("Libellus", True), ("Pulse", False)]),
-        ]), None, 34)
+        ]), None, 34, 36)
         self.assertEqual(len(rows), 2)
-        rows = [row for group in rows for row in group]
-        self.assertEqual(len(rows), 3)
-        self.assertIn(" WSG " + POWERLINE_TRIANGLE, rows[0])
-        self.assertIn(" Data " + POWERLINE_TRIANGLE + " Arena ", rows[0])
-        self.assertIn(" VTX " + POWERLINE_TRIANGLE + " Libellus ", rows[2])
-        self.assertNotIn("★", "".join(rows))
-        self.assertNotEqual(rows[0].spans[3][1], rows[0].spans[5][1])
-        self.assertTrue(all(badge_cells(row.spans) <= 34 for row in rows))
+        self.assertEqual([" ".join(title.row().split()) for title in titles], ["WSG 3", "Vartex 2"])
+        flat = [row for group in rows for row in group]
+        self.assertEqual(len(flat), 3)
+        self.assertIn(" Data \ue0b4 \ue0b6 Arena ", flat[0])
+        self.assertIn(" Libellus \ue0b4 \ue0b6 Pulse ", flat[2])
+        self.assertNotIn(POWERLINE_TRIANGLE, "".join(flat))
+        self.assertTrue(all(badge_cells(row.spans) <= 34 for row in flat))
+
+    def test_empty_configured_project_category_keeps_its_zero_count(self):
+        rows, titles = dashboard.project_groups(([(1, "Unassigned")], [
+            ("WSG", []), ("VTX", [("Example", False)]),
+        ]), None, 34, 36)
+        self.assertEqual(rows[0], ["No projects"])
+        self.assertEqual([" ".join(title.row().split()) for title in titles], ["WSG 0", "Vartex 1"])
 
     def test_boarding_puts_date_on_second_line_to_keep_a_long_name(self):
         rows = dashboard.boarding_groups([
