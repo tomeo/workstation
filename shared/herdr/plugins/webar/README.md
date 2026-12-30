@@ -89,13 +89,13 @@ scrollable webar pane. Use the mouse wheel or focus the pane and use the arrow
 keys, Page Up/Down, or Home/End. The sections size to their content and the
 existing column width setting still applies. The consolidated PR list omits
 the summary counters. In the dashboard, the email section uses a reusable
-rounded grey card behind its text and badges. PRs, Projects, and On/Offboarding
+rounded grey card behind its text and badges. PRs, Projects, and Staff
 use a shared outer card per section and an inset card per PR, project group,
 or person. Each PR has a single-line Powerline header with the repository, number,
 and GitHub username, followed by up to two description lines. If the header
 is too narrow, the username is shortened first and the PR number is kept. A full-width Powerline title shows email metrics, open PRs, total
-projects, and separate onboarding and offboarding counts. On/Offboarding
-shows the date and calendar days until the event,
+projects, and separate onboarding and offboarding counts. Each Staff card
+shows Start or End, the date and calendar days until the event in its header,
 or how many days ago it occurred. Set `"dashboard": false` and
 invoke the `ensure` action to return to the individual panes.
 

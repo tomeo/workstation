@@ -14,17 +14,14 @@ from cards import (CARD_BACKGROUND, TITLE_BACKGROUND,
 
 
 class DashboardTests(unittest.TestCase):
-    def test_boarding_shows_date_and_countdown_including_unknown_and_past_dates(self):
-        rows = dashboard.boarding_groups([
+    def test_staff_titles_show_dated_unknown_and_past_events(self):
+        rows, titles = dashboard.staff_groups([
             ("on", date(2027, 1, 4), "Alex"), ("off", date(2026, 12, 29), "Sam"),
             ("on", None, "Morgan"),
-        ], None, 34, date(2026, 12, 30))
-        rows = [row for group in rows for row in group]
-        text = "\n".join(rows)
-        self.assertIn("Jan 04 2027 · 5d", text)
-        self.assertIn("Dec 29 · 1d ago", text)
-        self.assertIn("Date unknown", text)
-        self.assertTrue(all(fit.cells(row) <= 34 for row in rows))
+        ], None, 34, 36, date(2026, 12, 30))
+        self.assertEqual(rows, [["Alex"], ["Sam"], ["Morgan"]])
+        labels = [" ".join(title.row().split()) for title in titles]
+        self.assertEqual(labels, ["↗ Start Jan 04 2027 · 5d", "↘ End Dec 29 · 1d ago", "↗ Start Date unknown"])
 
     def test_pr_card_has_a_single_header_above_its_description(self):
         view = dashboard.Dashboard()
@@ -123,15 +120,13 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(rows[0], ["No projects"])
         self.assertEqual([" ".join(title.row().split()) for title in titles], ["WSG 0", "Vartex 1"])
 
-    def test_boarding_puts_date_on_second_line_to_keep_a_long_name(self):
-        rows = dashboard.boarding_groups([
+    def test_staff_keeps_long_name_and_date_when_header_is_narrow(self):
+        rows, titles = dashboard.staff_groups([
             ("off", date(2027, 1, 4), "A Very Long Person Name"),
-        ], None, 34, date(2026, 12, 30))
-        rows, = rows
-        self.assertEqual(len(rows), 2)
-        self.assertIn("A Very Long Person Name", rows[0])
-        self.assertIn("Jan 04 2027 · 5d", rows[1])
-        self.assertTrue(all(badge_cells(row.spans) <= 34 for row in rows))
+        ], None, 20, 20, date(2026, 12, 30))
+        self.assertEqual(titles[0].row().strip(), "↘ End")
+        self.assertEqual(" ".join(rows[0][:2]), "A Very Long Person Name")
+        self.assertIn("Jan 04 2027 · 5d", rows[0][-1])
 
     def test_arena_sign_in_banner_precedes_mail_and_hides_site_watch(self):
         view = dashboard.Dashboard()
@@ -280,7 +275,9 @@ class DashboardTests(unittest.TestCase):
         headers = [" ".join(row.split()) for row in rows]
         self.assertIn("PRs 2", headers)
         self.assertIn("Projects 2", headers)
-        self.assertIn("On/Offboarding ↗ 1 ↘ 1", headers)
+        self.assertIn("Staff ↗ 1 ↘ 1", headers)
+        self.assertIn("↗ Start Jan 04 2027 · 5d", headers)
+        self.assertIn("↘ End Jan 08 2027 · 9d", headers)
         self.assertEqual(len(blocks), 9)
         for index in (0, 3, 6):
             outside, first, second = blocks[index:index + 3]

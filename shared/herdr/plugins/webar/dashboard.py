@@ -18,7 +18,7 @@ import pulse
 import site_watch
 from archive import ArchiveCounter
 from terminal_cells import CellGeometry, read_keys, terminal_input
-from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, capsule, render_line,
+from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, capsule, render_line,
                     tag_cloud)
 
 PROJECT_GROUP_STYLES = {
@@ -27,6 +27,8 @@ PROJECT_GROUP_STYLES = {
     "vartex": ("Vartex", (88, 60, 96)),
 }
 PROJECT_COLORS = (PROJECT_BLUE, "39;88;91", "96;66;100")
+STAFF_COLORS = {direction: tuple(map(int, color.split(";")))
+                for direction, color in boarding.BACKGROUNDS.items()}
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -127,13 +129,11 @@ def project_groups(data, error, width, header_width):
     return rows, titles
 
 
-def boarding_groups(data, error, width, today):
-    if not data or error:
-        return [boarding.lines_for(data, error, width, today)]
-    groups = []
+def staff_groups(data, error, width, header_width, today):
+    if not data:
+        return [boarding.lines_for(data, error, width, today)], []
+    groups, titles = ([[f"! {error} · stale"]], [None]) if error else ([], [])
     for direction, when, name in data:
-        rows = []
-        color = boarding.BACKGROUNDS[direction]
         label = "↗ Start" if direction == "on" else "↘ End"
         if when is None:
             timing = "Date unknown"
@@ -144,21 +144,19 @@ def boarding_groups(data, error, width, today):
                 date_label += f" {when.year}"
             relative = f"{days}d" if days > 0 else ("Today" if days == 0 else f"{-days}d ago")
             timing = f"{date_label} · {relative}"
-        start, end = capsule(label, color), capsule(timing, color)
-        name = panel.clean(name)
-        available = width - badge_cells(start + end) - 2
-        if fit.cells(name) <= available:
-            gap = " " * (available - fit.cells(name) + 1)
-            rows.append(StyledRow(start + [(" " + name + gap, None)] + end))
-        else:
-            name_width = width - badge_cells(start) - 1
-            rows.append(StyledRow(start + [(" " + trim(name, name_width), None)]))
-            if badge_cells(end) + 2 <= width:
-                rows.append(StyledRow([("  ", None)] + end))
-            else:
-                rows.append(StyledRow([(trim(timing, width), MUTED_COLOR)]))
+        title = card_title(label, header_width, [(timing, STAFF_COLORS[direction])],
+                           vertical_padding=2)
+        remaining = panel.clean(name) or "Name unknown"
+        rows = []
+        while remaining:
+            line, remaining = fit.split_cells(remaining, max(2, width), at_word=True)
+            rows.append(line)
+        if len(title.parts) == 1:
+            rows.append(StyledRow([(trim(timing, width), MUTED_COLOR)]))
         groups.append(rows)
-    return groups
+        titles.append(title)
+    return groups, titles
+
 
 def pr_groups(source, width, header_width):
     data = source.value
@@ -213,7 +211,7 @@ class Dashboard:
                                            projects.read_categories(projects.categories_path())),
                                 projects.ReadError, "Projects unavailable")
         self.boarding = Refresh(boarding.CHECK_SECONDS, lambda _: boarding.read_items(boarding.boarding_path()),
-                                boarding.ReadError, "On/Offboarding unavailable")
+                                boarding.ReadError, "Staff unavailable")
 
     def poll(self, pool, now, show_email):
         if self.meetings.updated and self.meetings.updated.date() != now.date():
@@ -282,13 +280,15 @@ class Dashboard:
                                                       max(4, width - 2 * CARD_INSET))
         sections.append(card_stack(project_rows, width, title=card_title("Projects", width, project_status),
                                    item_titles=project_titles))
-        boarding_status = []
+        staff_status = []
         if self.boarding.value is not None:
             incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)
             outgoing = len(self.boarding.value) - incoming
-            boarding_status = [(f"↗ {incoming}", (33, 114, 73)), (f"↘ {outgoing}", (88, 60, 96))]
-        sections.append(card_stack(boarding_groups(self.boarding.value, self.boarding.error, nested_width, now.date()), width,
-                                   title=card_title("On/Offboarding", width, boarding_status)))
+            staff_status = [(f"↗ {incoming}", STAFF_COLORS["on"]), (f"↘ {outgoing}", STAFF_COLORS["off"])]
+        staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error, nested_width,
+                                                max(4, width - 2 * CARD_INSET), now.date())
+        sections.append(card_stack(staff_rows, width, title=card_title("Staff", width, staff_status),
+                                   item_titles=staff_titles))
         rows, graphics = prefix.copy(), []
         previous_title = False
         for section, blocks in sections:
