@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ import fit
 from archive import ArchiveCounter
 from badges import BADGE_PADDING, StyledRow, badge_color, padded_background, render_line, transition
 from tabler_icons import paint_email_icons
+from terminal_cells import CellGeometry, read_keys, terminal_input
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
                    read_json)
 
@@ -250,11 +252,12 @@ class BadgeBlock:
     bottom_padding: int = BADGE_PADDING
     column: int = 0
     mail_icons: bool = False
+    cell_size: tuple | None = None
 
     @property
     def frame_key(self):
         return (self.position, self.column, self.top_padding, self.bottom_padding, self.mail_icons,
-                tuple(row.spans for row in self.rows))
+                self.cell_size, tuple(row.spans for row in self.rows))
 
     def visible(self, offset, height):
         if offset < self.position and self.position + len(self.rows) + 1 <= offset + height:
@@ -265,10 +268,11 @@ class BadgeBlock:
         return replace(self, position=self.position + offset)
 
     def render(self, image_id):
+        overlay = partial(paint_email_icons, cell_size=self.cell_size) if self.mail_icons else None
         return padded_background(self.rows, self.position, image_id,
                                  top_padding=self.top_padding, bottom_padding=self.bottom_padding,
                                  column=self.column,
-                                 overlay=paint_email_icons if self.mail_icons else None)
+                                 overlay=overlay)
 
 
 def graphic_text(row):
@@ -281,7 +285,7 @@ def is_initial_row(row):
     return isinstance(row, StyledRow) and row.startswith(ROUND_CAPS[0])
 
 
-def padded_layout(lines):
+def padded_layout(lines, *, cell_size=None):
     """Give the two gaps the same visible size while keeping the native text rows."""
     summary = lines[:2]
     if len(summary) != 2 or not all(isinstance(row, StyledRow) and len(row.spans) in (3, 5)
@@ -291,7 +295,7 @@ def padded_layout(lines):
     if tail and tail[0] == "":
         tail = tail[1:]
     display = ["", *map(graphic_text, summary), "", *tail]
-    blocks = [BadgeBlock(1, tuple(summary), mail_icons=True)]
+    blocks = [BadgeBlock(1, tuple(summary), mail_icons=True, cell_size=cell_size)]
     for gap in range(5, len(display) - 1):
         if display[gap] == "" and is_initial_row(display[gap - 1]) and is_initial_row(display[gap + 1]):
             # The pink totals occupy one third of their following blank row.
@@ -305,8 +309,8 @@ def padded_layout(lines):
     return display, blocks
 
 
-def draw_inbox(lines, terminal_rows, previous_images=0):
-    display, blocks = padded_layout(lines)
+def draw_inbox(lines, terminal_rows, previous_images=0, *, cell_size=None):
+    display, blocks = padded_layout(lines, cell_size=cell_size)
     graphics = "".join(f"\033_Ga=d,d=I,i={FIRST_IMAGE_ID + i},q=2\033\\"
                        for i in range(previous_images))
     if len(display) >= terminal_rows:
@@ -329,38 +333,43 @@ def main():
     previous_images = 0
     archive = ArchiveCounter()
     fitter = fit.Fitter("email")
+    geometry = CellGeometry()
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
     try:
-        while True:
-            now = datetime.now().astimezone()
-            if time.monotonic() >= next_refresh:
-                settings = inbox_settings()
-                senders = inbox_senders(settings)
-                red_senders = sender_selection(settings, "inbox_red_senders")
-                secondary_senders = sender_selection(settings, "inbox_secondary_senders")
-                try:
-                    summary, counts = fetch_inbox(senders, now)
-                    error = None
-                except FetchError as failure:
-                    error = str(failure)
-                next_refresh = time.monotonic() + REFRESH_SECONDS
-            size = fit.content_size()
-            archive_label = archive.label(settings, now)
-            lines = lines_for(summary, counts, error, size.columns, red_senders, secondary_senders, archive_label)
-            if args.once:
-                print("\n".join(lines))
-                return 1 if error else 0
-            frame = (size, summary, counts, error, red_senders, secondary_senders, archive_label)
-            if frame != previous_frame:
-                previous_images = draw_inbox(lines, size.lines, previous_images)
-                previous_frame = frame
-            # Leave room for the shared renderer's bottom margin.
-            padded, _ = padded_layout(lines)
-            unwrapped = lines_for(summary, counts, error, fit.UNWRAPPED, red_senders, secondary_senders, archive_label)
-            fitter.update(unwrapped, padded,
-                          minimum_top_rows=len(padded) + 1)
-            time.sleep(1)
+        with terminal_input(enabled=not args.once):
+            while True:
+                now = datetime.now().astimezone()
+                if time.monotonic() >= next_refresh:
+                    settings = inbox_settings()
+                    senders = inbox_senders(settings)
+                    red_senders = sender_selection(settings, "inbox_red_senders")
+                    secondary_senders = sender_selection(settings, "inbox_secondary_senders")
+                    try:
+                        summary, counts = fetch_inbox(senders, now)
+                        error = None
+                    except FetchError as failure:
+                        error = str(failure)
+                    next_refresh = time.monotonic() + REFRESH_SECONDS
+                size = fit.content_size()
+                archive_label = archive.label(settings, now)
+                lines = lines_for(summary, counts, error, size.columns, red_senders, secondary_senders, archive_label)
+                if args.once:
+                    print("\n".join(lines))
+                    return 1 if error else 0
+                geometry.update(read_keys())
+                frame = (size, summary, counts, error, red_senders, secondary_senders, archive_label,
+                         geometry.size)
+                if frame != previous_frame:
+                    previous_images = draw_inbox(lines, size.lines, previous_images,
+                                                 cell_size=geometry.size)
+                    previous_frame = frame
+                # Leave room for the shared renderer's bottom margin.
+                padded, _ = padded_layout(lines)
+                unwrapped = lines_for(summary, counts, error, fit.UNWRAPPED, red_senders, secondary_senders, archive_label)
+                fitter.update(unwrapped, padded,
+                              minimum_top_rows=len(padded) + 1)
+                time.sleep(1)
     except KeyboardInterrupt:
         return 0
     finally:

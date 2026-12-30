@@ -1,7 +1,6 @@
 """Render the seven webar sections in a single scrollable terminal pane."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from datetime import datetime, timezone
 import os
 import re
@@ -18,6 +17,7 @@ import pulls
 import pulse
 import site_watch
 from archive import ArchiveCounter
+from terminal_cells import CellGeometry, read_keys, terminal_input
 from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, badge_cells, badge_strip, capsule,
                     powerline, render_line)
 
@@ -227,7 +227,7 @@ class Dashboard:
                         if row and row != "✓ Order flow OK")
         return rows
 
-    def rows(self, now, width, settings, show_email):
+    def rows(self, now, width, settings, show_email, *, cell_size=None):
         sections = []
         signed_out = self.pulse.error == pulse.ARENA_SIGN_IN_NEEDED
         prefix = []
@@ -246,7 +246,7 @@ class Dashboard:
                                    inbox.sender_selection(settings, "inbox_red_senders"),
                                    inbox.sender_selection(settings, "inbox_secondary_senders"),
                                    self.archive.label(settings, now))
-            mail, blocks = inbox.padded_layout(mail or ["… Loading"])
+            mail, blocks = inbox.padded_layout(mail or ["… Loading"], cell_size=cell_size)
             mail, blocks = card_section(mail, blocks, width)
             sections.append((mail, blocks))
         sections.append((meeting_lines(self.meetings, now, width), []))
@@ -261,37 +261,6 @@ class Dashboard:
             graphics.extend(block.shifted(len(rows)) for block in blocks)
             rows.extend(section)
         return rows, graphics
-
-
-@contextmanager
-def terminal_input():
-    previous = None
-    if os.name != "nt" and sys.stdin.isatty():
-        import termios
-        import tty
-        previous = termios.tcgetattr(sys.stdin)
-        tty.setcbreak(sys.stdin)
-    try:
-        yield
-    finally:
-        if previous is not None:
-            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, previous)
-
-
-def read_keys():
-    if os.name == "nt":
-        import msvcrt
-        keys = []
-        special = {"H": "\x1b[A", "P": "\x1b[B", "I": "\x1b[5~", "Q": "\x1b[6~",
-                   "G": "\x1b[H", "O": "\x1b[F"}
-        while msvcrt.kbhit():
-            key = msvcrt.getwch()
-            keys.append(special.get(msvcrt.getwch(), "") if key in ("\x00", "\xe0") else key)
-        return "".join(keys)
-    import select
-    if sys.stdin.isatty() and select.select([sys.stdin], [], [], 0)[0]:
-        return os.read(sys.stdin.fileno(), 4096).decode("ascii", "ignore")
-    return ""
 
 
 def scroll(keys, offset, page, last):
@@ -319,6 +288,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     dashboard, fitter = Dashboard(), fit.Fitter("dashboard")
     offset = 0
+    geometry = CellGeometry()
     previous = None
     images = 0
     settings = inbox.inbox_settings()
@@ -334,8 +304,10 @@ def main():
                 show_email = bool(inbox.inbox_senders(settings))
                 dashboard.poll(pool, now, show_email)
                 size = fit.content_size()
-                rows, blocks = dashboard.rows(now, size.columns, settings, show_email)
-                visible, offset, page = viewport(rows, max(1, size.lines - 1), offset, read_keys())
+                keys = geometry.update(read_keys())
+                rows, blocks = dashboard.rows(now, size.columns, settings, show_email,
+                                              cell_size=geometry.size)
+                visible, offset, page = viewport(rows, max(1, size.lines - 1), offset, keys)
                 shown = [clip for block in blocks if (clip := block.visible(offset, page)) is not None]
                 frame = (size, offset, [(str(row), getattr(row, "spans", None)) for row in visible],
                          [block.frame_key for block in shown])

@@ -1,6 +1,7 @@
 """Raster masks derived from Tabler Icons (MIT). See icons/tabler/LICENSE."""
 
 import base64
+from functools import lru_cache
 import zlib
 
 import fit
@@ -54,7 +55,35 @@ EMAIL_ICONS = {
 }
 
 
-def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height):
+def icon_dimensions(cell_width, cell_height, space, cell_size):
+    """Compensate for the Kitty image's independent horizontal and vertical scales."""
+    actual_width, actual_height = cell_size or (1, 2)
+    correction = (cell_width * actual_height) / (cell_height * actual_width)
+    height = min(ICON_SIZE, max(1, (space - 2) / correction))
+    return max(1, round(height * correction)), max(1, round(height))
+
+
+@lru_cache(maxsize=80)
+def resize_mask(name, width, height):
+    source = _ALPHA[name]
+    pixels = bytearray()
+    for y in range(height):
+        vertical = y * (ICON_SIZE - 1) / max(1, height - 1)
+        y0 = int(vertical)
+        y1 = min(y0 + 1, ICON_SIZE - 1)
+        fy = vertical - y0
+        for x in range(width):
+            horizontal = x * (ICON_SIZE - 1) / max(1, width - 1)
+            x0 = int(horizontal)
+            x1 = min(x0 + 1, ICON_SIZE - 1)
+            fx = horizontal - x0
+            top = source[y0 * ICON_SIZE + x0] * (1 - fx) + source[y0 * ICON_SIZE + x1] * fx
+            bottom = source[y1 * ICON_SIZE + x0] * (1 - fx) + source[y1 * ICON_SIZE + x1] * fx
+            pixels.append(round(top * (1 - fy) + bottom * fy))
+    return bytes(pixels)
+
+
+def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height, *, cell_size=None):
     """Cover fallback glyphs with SVG-derived icons, leaving their numbers as text."""
     for index, row in enumerate(rows):
         column = 0
@@ -66,13 +95,14 @@ def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height):
                 start = (column + fit.cells(before)) * cell_width
                 width = fit.cells(glyph) * cell_width
                 background = tuple(map(int, style.rsplit(";48;2;", 1)[1].split(";")))
-                mask = _ALPHA[icon]
-                left = (width - ICON_SIZE) // 2
-                top = (cell_height - ICON_SIZE) // 2
+                icon_width, icon_height = icon_dimensions(cell_width, cell_height, width, cell_size)
+                mask = resize_mask(icon, icon_width, icon_height)
+                left = (width - icon_width) // 2
+                top = (cell_height - icon_height) // 2
                 for y in range(cell_height):
                     for x in range(width):
-                        alpha = (mask[(y - top) * ICON_SIZE + x - left]
-                                 if top <= y < top + ICON_SIZE and left <= x < left + ICON_SIZE else 0)
+                        alpha = (mask[(y - top) * icon_width + x - left]
+                                 if top <= y < top + icon_height and left <= x < left + icon_width else 0)
                         rgb = [(bg * (255 - alpha) + fg * alpha + 127) // 255
                                for bg, fg in zip(background, foreground)]
                         offset = (((index + 1) * cell_height + y) * pixel_width + start + x) * 4

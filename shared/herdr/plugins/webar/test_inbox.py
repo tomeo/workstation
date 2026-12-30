@@ -11,6 +11,14 @@ import zlib
 import inbox
 
 
+def decode_graphic(graphic):
+    frames = graphic.split("\033_G")[1:]
+    header = frames[0].split(";", 1)[0]
+    width = int(next(field[2:] for field in header.split(",") if field.startswith("s=")))
+    encoded = "".join(frame.split(";", 1)[1].removesuffix("\033\\") for frame in frames)
+    return width, zlib.decompress(base64.b64decode(encoded))
+
+
 class InboxTests(unittest.TestCase):
     def test_counts_only_latest_inbox_sender_per_thread_across_pages(self):
         credentials = SimpleNamespace(returncode=0, stdout="test-token")
@@ -132,8 +140,7 @@ class InboxTests(unittest.TestCase):
         graphics = draw.call_args.kwargs["graphics"]
         self.assertIn("\033[1;2H\033_Ga=T,", graphics)
         self.assertEqual(graphics.count("a=T,"), 3)
-        payload = graphics.split("a=T,", 1)[1].split(";", 1)[1].split("\033\\", 1)[0]
-        pixels = zlib.decompress(base64.b64decode(payload))
+        pixels = decode_graphic(inbox.padded_layout(rows)[1][0].render(31))[1]
         width, height, rgb = 17 * 16, 4 * 24, (160, 45, 98)
         self.assertEqual(len(pixels), width * height * 4)
         for y, expected in ((15, bytes(4)), (16, bytes((*rgb, 128))),
@@ -143,9 +150,7 @@ class InboxTests(unittest.TestCase):
             self.assertEqual(pixels[offset:offset + 4], expected)
         backgrounds = []
         for block in inbox.padded_layout(rows)[1]:
-            header, payload = block.render(31).split("\033_G", 1)[1].split(";", 1)
-            pixel_width = int(next(field[2:] for field in header.split(",") if field.startswith("s=")))
-            decoded = zlib.decompress(base64.b64decode(payload[:-2]))
+            pixel_width, decoded = decode_graphic(block.render(31))
             filled = [y for y in range(len(decoded) // (pixel_width * 4))
                       if decoded[(y * pixel_width + 12) * 4 + 3]]
             start = (block.position - 1) * 24
@@ -161,12 +166,7 @@ class InboxTests(unittest.TestCase):
     def test_tabler_summary_overlays_five_icons_without_covering_the_numbers(self):
         rows = inbox.lines_for((42, 3, 11, 5), {}, None, 36, archive_label="8")
         _, blocks = inbox.padded_layout(rows)
-        graphic = blocks[0].render(31)
-        frames = graphic.split("\033_G")[1:]
-        header = frames[0].split(";", 1)[0]
-        width = int(next(field[2:] for field in header.split(",") if field.startswith("s=")))
-        encoded = "".join(frame.split(";", 1)[1].removesuffix("\033\\") for frame in frames)
-        pixels = zlib.decompress(base64.b64decode(encoded))
+        width, pixels = decode_graphic(blocks[0].render(31))
 
         def sample(x_start, x_end, y_start, y_end):
             return {pixels[(y * width + x) * 4:(y * width + x) * 4 + 4]
