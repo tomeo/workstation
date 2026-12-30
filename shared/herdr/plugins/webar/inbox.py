@@ -1,6 +1,7 @@
-"""Read-only counts for configured senders in the work Outlook Inbox."""
+"""Read-only mailbox totals, daily activity and selected sender counts."""
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import time
 import urllib.parse
 
 import fit
-from panel import GRAPH, ColoredLine, FetchError, clean, configured_account, draw, read_json
+from panel import GRAPH, ColoredLine, FetchError, clean, configured_account, day_bounds, draw, read_json
 
 REFRESH_SECONDS = 60
 
@@ -28,7 +29,44 @@ def inbox_senders():
         return {}
 
 
-def fetch_inbox_counts(senders):
+def query(path, options, token, deadline):
+    return read_json(GRAPH + path + "?" + urllib.parse.urlencode(options), token, deadline)
+
+
+def messages(path, filters, fields, token, deadline):
+    url = GRAPH + path + "?" + urllib.parse.urlencode({
+        "$select": fields, "$filter": filters, "$top": 200,
+    })
+    for _ in range(25):
+        page = read_json(url, token, deadline)
+        yield from page["value"]
+        url = page.get("@odata.nextLink")
+        if not url:
+            return
+    raise FetchError("Mailbox count incomplete")
+
+
+def mailbox_counts(now, token, deadline):
+    inbox = query("/me/mailFolders/inbox", {"$select": "totalItemCount"}, token, deadline)
+    folders = query("/me/mailFolders", {
+        "$filter": "displayName eq 'In Progress'", "$select": "totalItemCount", "$top": 2,
+    }, token, deadline)
+    progress = folders["value"]
+    in_progress = progress[0]["totalItemCount"] if len(progress) == 1 and not folders.get("@odata.nextLink") else None
+    sent_folder = query("/me/mailFolders/sentitems", {"$select": "id"}, token, deadline)
+    start, end = [bound.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                  for bound in day_bounds(now)]
+    sent_id = sent_folder["id"].replace("'", "''")
+    # Exchange gives outgoing copies a received timestamp too.
+    received_filter = (f"receivedDateTime ge {start} and receivedDateTime lt {end}"
+                       f" and isDraft eq false and parentFolderId ne '{sent_id}'")
+    sent_filter = f"sentDateTime ge {start} and sentDateTime lt {end} and isDraft eq false"
+    received = sum(1 for _ in messages("/me/messages", received_filter, "id", token, deadline))
+    sent = sum(1 for _ in messages("/me/mailFolders/sentitems/messages", sent_filter, "id", token, deadline))
+    return inbox["totalItemCount"], in_progress, received, sent
+
+
+def fetch_inbox(senders, now):
     deadline = time.monotonic() + 20
     try:
         credentials = subprocess.run(
@@ -42,29 +80,34 @@ def fetch_inbox_counts(senders):
         if configured_account() not in {str(profile.get(key) or "").lower()
                                         for key in ("mail", "userPrincipalName")}:
             raise FetchError("Wrong inbox account")
+        summary = mailbox_counts(now, token, deadline)
         counts = dict.fromkeys(senders.values(), 0)
         filters = ["from/emailAddress/address eq '" + address.replace("'", "''") + "'"
                    for address in counts]
-        query = urllib.parse.urlencode({"$select": "from", "$filter": " or ".join(filters), "$top": 200})
-        url = GRAPH + "/me/mailFolders/inbox/messages?" + query
-        for _ in range(25):
-            page = read_json(url, token, deadline)
-            for message in page["value"]:
+        if filters:
+            for message in messages("/me/mailFolders/inbox/messages", " or ".join(filters), "from", token, deadline):
                 address = (message.get("from") or {}).get("emailAddress", {}).get("address", "").casefold()
                 if address in counts:
                     counts[address] += 1
-            url = page.get("@odata.nextLink")
-            if not url:
-                return {name: counts[address] for name, address in senders.items()}
-        raise FetchError("Inbox count incomplete")
+        return summary, {name: counts[address] for name, address in senders.items()}
     except FetchError:
         raise
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
         raise FetchError("Inbox unavailable") from None
 
 
-def lines_for(counts, error):
+def lines_for(summary, counts, error, width):
     lines = []
+    if summary is not None:
+        inbox, in_progress, received, sent = summary
+        progress = in_progress if in_progress is not None else "—"
+        for left, right, fallback in (
+            (f"Inbox {inbox}", f"In Progress {progress}", (f"Inbox {inbox}", f"In Prog. {progress}")),
+            (f"Today {received} received", f"{sent} sent", (f"↓ {received} today", f"↑ {sent} today")),
+        ):
+            combined = f"{left} · {right}"
+            readable = [combined] if fit.cells(combined) <= width - 2 else fallback
+            lines.extend(ColoredLine(line, "1;36") for line in readable)
     if error:
         lines.append("! Inbox stale" if counts is not None else "! " + error)
     for name, count in (counts or {}).items():
@@ -79,7 +122,7 @@ def main():
     parser.add_argument("--once", action="store_true", help="Print a single snapshot")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    counts, error, next_refresh = None, None, 0
+    summary, counts, error, next_refresh = None, None, None, 0
     fitter = fit.Fitter("email")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
@@ -88,17 +131,19 @@ def main():
             if time.monotonic() >= next_refresh:
                 senders = inbox_senders()
                 try:
-                    counts, error = fetch_inbox_counts(senders) if senders else {}, None
+                    summary, counts = fetch_inbox(senders, datetime.now().astimezone())
+                    error = None
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(counts, error)
+            lines = lines_for(summary, counts, error, shutil.get_terminal_size().columns)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
             draw(lines)
             # Leave room for the shared renderer's bottom margin.
-            fitter.update(lines, lines, minimum_top_rows=len(lines) + 1)
+            fitter.update(lines_for(summary, counts, error, fit.UNWRAPPED), lines,
+                          minimum_top_rows=len(lines) + 1)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0
