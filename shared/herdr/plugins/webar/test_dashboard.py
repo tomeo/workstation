@@ -200,15 +200,19 @@ class DashboardTests(unittest.TestCase):
         view.email.value = ((3, 0, 1, 0), {"First Person": 3})
         view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
-        surface, metrics, totals = blocks[:3]
+        surface, mail, metrics, totals, title_icons = blocks[:5]
         self.assertEqual(surface.position, 2)
         self.assertIsInstance(totals, TitleIcons)
-        self.assertEqual(metrics.column, 1)
+        self.assertEqual(mail.column, 1)
+        self.assertEqual(metrics.column, 2)
         self.assertEqual(totals.column, metrics.column)
+        self.assertEqual(title_icons.column, mail.column)
+        self.assertLess(surface.layer, mail.layer)
+        self.assertLess(mail.layer, metrics.layer)
         self.assertIn("Arena sign-in needed", rows[0])
         self.assertTrue(any("3 FP" in line for line in rows[1:surface.height + 1]))
         self.assertTrue(all("PRs" not in line for line in rows[1:surface.height + 1]))
-        self.assertTrue(totals.render(32).startswith(f"\033[{metrics.position + TITLE_ROW};3H"))
+        self.assertTrue(totals.render(32).startswith(f"\033[{metrics.position + TITLE_ROW};4H"))
 
     def test_coms_metrics_contain_all_five_counts_and_fall_back_for_wide_numbers(self):
         view = dashboard.Dashboard()
@@ -217,17 +221,20 @@ class DashboardTests(unittest.TestCase):
         with patch.object(view.archive, "label", return_value="8"):
             rows, blocks = view.rows(now, 34, {}, True, cell_size=(16, 34))
         self.assertEqual(rows[TITLE_ROW].strip(), "Coms")
-        primary = rows[blocks[1].position - 1 + TITLE_ROW]
-        for label in ("✉️42", "🚧3", "⬇️11", "⬆️5", "✅8"):
-            self.assertIn(label, primary)
-        self.assertLessEqual(fit.cells(primary), 34)
+        mail, stats = blocks[1:3]
+        mail_title = rows[mail.position - 1 + TITLE_ROW]
+        self.assertEqual(" ".join(mail_title.split()), "Mail ✉️42")
+        for label in ("🚧3", "⬇️11", "⬆️5", "✅8"):
+            self.assertIn(label, rows[stats.position - 1 + TITLE_ROW])
+        self.assertEqual(sum("✉️42" in row for row in rows), 1)
         self.assertEqual(sum("🚧" in row for row in rows), 1)
-        self.assertEqual(blocks[2].title.cell_size, (16, 34))
+        self.assertEqual(blocks[3].title.cell_size, (16, 34))
 
         view.email.value = ((12345, 2345, 1111, 5123), {})
         with patch.object(view.archive, "label", return_value="6789"):
             narrow, _ = view.rows(now, 24, {}, True)
         self.assertEqual(narrow[TITLE_ROW].strip(), "Coms")
+        self.assertTrue(any("Mail" in row and "12345" in row for row in narrow))
         for value in ("12345", "2345", "1111", "5123", "6789"):
             self.assertIn(value, "\n".join(narrow[1:]))
 
@@ -238,19 +245,20 @@ class DashboardTests(unittest.TestCase):
                 senders = {f"{letter} Example": 1 for letter in "ABCDEFGHI"[:count]}
                 view.email.value = ((3, 0, 1, 0), senders)
                 rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
-                mail, stats, _, cloud = blocks[:4]
-                tags = [index for index, row in enumerate(rows[:mail.height]) if "\ue0b6" in row]
+                coms, mail, stats = blocks[:3]
+                tags = [index for index, row in enumerate(rows[:coms.height]) if "\ue0b6" in row]
                 self.assertEqual(len(tags) > 1, count > 1)
                 stats_start = (stats.position - 1) * CELL_HEIGHT + stats.top
-                self.assertGreaterEqual(stats_start - mail.title.end, CONTENT_PADDING)
-                cloud_start = (cloud.position - 1) * CELL_HEIGHT + cloud.top
-                cloud_end = (cloud.position - 1 + cloud.height) * CELL_HEIGHT - cloud.bottom
-                self.assertEqual(tags[0] * CELL_HEIGHT - cloud_start, CONTENT_PADDING)
-                self.assertEqual(cloud_end - (tags[-1] + 1) * CELL_HEIGHT, CONTENT_PADDING)
-                self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - cloud_end, CONTENT_PADDING)
+                mail_start = (mail.position - 1) * CELL_HEIGHT + mail.top
+                mail_end = (mail.position - 1 + mail.height) * CELL_HEIGHT - mail.bottom
+                self.assertGreaterEqual(mail_start - coms.title.end, CONTENT_PADDING)
+                self.assertGreaterEqual(stats_start - (mail.position - 1) * CELL_HEIGHT - mail.title.end,
+                                        CONTENT_PADDING)
+                self.assertEqual(mail_end - (tags[-1] + 1) * CELL_HEIGHT, CONTENT_PADDING)
+                self.assertEqual(coms.height * CELL_HEIGHT - coms.bottom - mail_end, CONTENT_PADDING)
                 next_card = next(block for block in blocks[1:] if isinstance(block, RoundedCard) and block.column == 0)
-                gap = (next_card.position - mail.position - mail.height) * CELL_HEIGHT
-                self.assertEqual(gap + mail.bottom + next_card.top, 4)
+                gap = (next_card.position - coms.position - coms.height) * CELL_HEIGHT
+                self.assertEqual(gap + coms.bottom + next_card.top, 4)
 
     def test_card_title_fills_rounded_header_in_two_colors(self):
         title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])

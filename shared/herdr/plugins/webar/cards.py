@@ -229,10 +229,11 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
               if content_bottom else title.end)
     # Reserve whole terminal rows for fractional padding; neighboring cards can share the blank row.
     body.extend([""] * max(0, ceil(bottom / CELL_HEIGHT) - len(body)))
+    layer = min((block.layer - 1 for block in nested), default=BEHIND_CELL_BACKGROUNDS)
     surface = RoundedCard(1, width, len(body), color, top=top,
                           bottom=len(body) * CELL_HEIGHT - bottom,
                           radius=10 if inner else 14,
-                          layer=BEHIND_CELL_BACKGROUNDS - int(bool(nested)), title=title)
+                          layer=layer, title=title)
     if title and title.icons:
         children.append(TitleIcons(1 + TITLE_ROW, width, title))
     return body, [surface, *children]

@@ -88,8 +88,9 @@ Set `"dashboard": true` in the plugin's `settings.json` to try a single
 scrollable webar pane. Use the mouse wheel or focus the pane and use the arrow
 keys, Page Up/Down, or Home/End. The sections size to their content and the
 existing column width setting still applies. The consolidated PR list omits
-the summary counters. In the dashboard, the Coms section shows five email
-counters in their own inset card above the sender tags. PRs, Projects, and Staff
+the summary counters. In the dashboard, Coms contains a Mail card with the
+Inbox count in its title bar. The remaining four counters sit above the sender
+tags inside that card. PRs, Projects, and Staff
 use a shared outer card per section and an inset card per PR, project group,
 or person. Each PR has a single-line Powerline header with the repository, number,
 and GitHub username, followed by up to two description lines. If the header

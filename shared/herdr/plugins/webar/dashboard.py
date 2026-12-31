@@ -9,7 +9,7 @@ import time
 
 import boarding
 from cards import (CARD_INSET, CONTENT_PADDING, INNER_BACKGROUND, CardTitle, MetricStrip,
-                   RoundedCard, append_card, card_section, card_stack, card_title)
+                   RoundedCard, card_section, card_stack, card_title)
 import fit
 import inbox
 import panel
@@ -174,33 +174,36 @@ def pr_groups(source, width, header_width):
     return groups, titles
 
 
-def mail_metrics(summary, archived, width, cell_size):
-    opened, progress, received, sent = summary
-    parts = [(f" ✉️{opened}", inbox.SUMMARY_PINK),
-             (f"🚧{progress if progress is not None else '—'}", inbox.SUMMARY_DARK_PINK),
+def mail_metrics(summary, archived, width, cell_size, *, has_tags):
+    _, progress, received, sent = summary
+    parts = [(f" 🚧{progress if progress is not None else '—'}", inbox.SUMMARY_DARK_PINK),
              (f"⬇️{received}", inbox.SUMMARY_PINK), (f"⬆️{sent}", inbox.SUMMARY_DARK_PINK),
              (f"✅{archived}", inbox.ARCHIVE_PINK)]
     colors = tuple((label, tuple(map(int, color.split(";")))) for label, color in parts)
     if sum(fit.cells(label) for label, _ in parts) + len(parts) - 1 <= width:
-        strip = MetricStrip(colors, icons=True, cell_size=cell_size, vertical_padding=CONTENT_PADDING)
+        strip = MetricStrip(colors, icons=True, cell_size=cell_size,
+                            vertical_padding=CONTENT_PADDING if has_tags else 0)
         return card_section([], [], width, color=INNER_BACKGROUND, inner=True, title=strip)
-    rows = inbox.summary_rows(summary, max(1, width - 2 * CARD_INSET), archived)
-    rows, blocks = inbox.padded_layout(rows, cell_size=cell_size)
-    return card_section(rows, blocks, width, color=INNER_BACKGROUND, inner=True)
+    return tag_cloud(parts, width), []
 
 
 def coms_section(summary, counts, error, archived, width, red_senders, cell_size):
-    body_width = max(1, width - 2 * CARD_INSET)
-    tags = inbox.lines_for(None, counts, error, max(1, body_width - 2 * CARD_INSET),
-                           red_senders, use_tag_cloud=True)
-    title = card_title("Coms", width)
-    if summary is None:
-        return card_section(tags or ["… Loading"], [], width, title=title)
-    stats, blocks = mail_metrics(summary, archived or "—", body_width, cell_size)
-    if tags:
-        tag_rows, tag_surfaces = card_section(tags, [], body_width, inner=True)
-        append_card(stats, blocks, tag_rows, tag_surfaces)
-    return card_section(stats, blocks, width, title=title)
+    mail_width = max(1, width - 2 * CARD_INSET)
+    body_width = max(1, mail_width - 2 * CARD_INSET)
+    tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True)
+    parts, stats, blocks = [], [], []
+    if summary is not None:
+        label = f"✉️{summary[0]}"
+        parts = [(label, tuple(map(int, inbox.SUMMARY_PINK.split(";"))))]
+        stats, blocks = mail_metrics(summary, archived or "—", body_width, cell_size, has_tags=bool(tags))
+    mail = card_title("Mail", mail_width, parts, icons=bool(parts), cell_size=cell_size)
+    if parts and len(mail.parts) == 1:
+        stats.insert(0, parts[0][0])
+        blocks = [block.shifted(1) for block in blocks]
+    body = stats + tags
+    mail_rows, mail_blocks = card_section(body or ["… Loading"], blocks, mail_width,
+                                         color=INNER_BACKGROUND, inner=True, title=mail)
+    return card_section(mail_rows, mail_blocks, width, title=card_title("Coms", width))
 
 
 def project_total(data):
