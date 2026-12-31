@@ -1,7 +1,6 @@
 """Render the seven webar sections in a single scrollable terminal pane."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 from datetime import datetime, timezone
 import os
 import re
@@ -9,7 +8,7 @@ import sys
 import time
 
 import boarding
-from cards import CARD_INSET, TITLE_PADDING, CardTitle, RoundedCard, card_section, card_stack, card_title
+from cards import CARD_INSET, INNER_BACKGROUND, CardTitle, RoundedCard, card_section, card_stack, card_title
 import fit
 import inbox
 import panel
@@ -19,7 +18,7 @@ import pulse
 import site_watch
 from archive import ArchiveCounter
 from terminal_cells import CellGeometry, read_keys, terminal_input
-from badges import (CELL_HEIGHT, ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
+from badges import (ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
                     tag_cloud)
 
 PROJECT_GROUP_STYLES = {
@@ -135,7 +134,7 @@ def staff_groups(data, error, width, header_width, today):
         return [boarding.lines_for(data, error, width, today)], []
     groups, titles = ([[f"! {error} · stale"]], [None]) if error else ([], [])
     for direction, when, name in data:
-        label = "↗ Start" if direction == "on" else "↘ End"
+        label = "↗ On" if direction == "on" else "↘ Off"
         if when is None:
             timing = "Date unknown"
         else:
@@ -174,16 +173,31 @@ def pr_groups(source, width, header_width):
     return groups, titles
 
 
-def mail_title(summary, archived, width, cell_size):
-    parts = []
-    if summary is not None:
-        opened, progress, received, sent = summary
-        parts = [(f"✉️{opened}", inbox.SUMMARY_PINK),
-                 (f"🚧{progress if progress is not None else '—'}", inbox.SUMMARY_DARK_PINK),
-                 (f"⬇️{received}", inbox.SUMMARY_PINK), (f"⬆️{sent}", inbox.SUMMARY_DARK_PINK),
-                 (f"✅{archived or '—'}", inbox.ARCHIVE_PINK)]
-    colors = [(label, tuple(map(int, color.split(";")))) for label, color in parts]
-    return card_title("Mail", width, colors, icons=True, cell_size=cell_size)
+def mail_metrics(summary, archived, width, cell_size, *, tags_follow):
+    opened, progress, received, sent = summary
+    parts = [(f" ✉️{opened}", inbox.SUMMARY_PINK),
+             (f"🚧{progress if progress is not None else '—'}", inbox.SUMMARY_DARK_PINK),
+             (f"⬇️{received}", inbox.SUMMARY_PINK), (f"⬆️{sent}", inbox.SUMMARY_DARK_PINK),
+             (f"✅{archived}", inbox.ARCHIVE_PINK)]
+    colors = tuple((label, tuple(map(int, color.split(";")))) for label, color in parts)
+    if sum(fit.cells(label) for label, _ in parts) + len(parts) - 1 <= width:
+        strip = CardTitle(colors, icons=True, cell_size=cell_size,
+                          vertical_padding=16 if tags_follow else 6)
+        return card_section([], [], width, color=INNER_BACKGROUND, inner=True, title=strip)
+    rows = inbox.summary_rows(summary, max(1, width - 2 * CARD_INSET), archived)
+    rows, blocks = inbox.padded_layout(rows, cell_size=cell_size)
+    return card_section(rows, blocks, width, color=INNER_BACKGROUND, inner=True)
+
+
+def coms_section(summary, counts, error, archived, width, red_senders, cell_size):
+    body_width = max(1, width - 2 * CARD_INSET)
+    tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True)
+    title = card_title("Coms", width, vertical_padding=6)
+    if summary is None:
+        return card_section(tags or ["… Loading"], [], width, title=title, body_bottom=8)
+    stats, blocks = mail_metrics(summary, archived or "—", body_width, cell_size,
+                                 tags_follow=bool(tags))
+    return card_section(stats + tags, blocks, width, title=title, body_bottom=8)
 
 
 def project_total(data):
@@ -261,20 +275,9 @@ class Dashboard:
         if show_email:
             summary, counts = self.email.value or (None, None)
             archived = self.archive.label(settings, now)
-            title = mail_title(summary, archived, width, cell_size)
-            mail_width = max(1, width - 2 * CARD_INSET)
-            mail = inbox.lines_for(None if title.icons else summary, counts, self.email.error, mail_width,
-                                   inbox.sender_selection(settings, "inbox_red_senders"),
-                                   archive_label=archived, use_tag_cloud=True)
-            if summary is None and not mail:
-                mail = ["… Loading"]
-            mail, blocks = inbox.padded_layout(mail, cell_size=cell_size)
-            # The extra header padding uses the spare space above the tag rows
-            # while leaving the same clearance after the tags and between cards.
-            center_tags = title.icons and bool(mail)
-            if center_tags:
-                title = replace(title, vertical_padding=CELL_HEIGHT - TITLE_PADDING)
-            sections.append(card_section(mail, blocks, width, title=title, center_body=center_tags))
+            red_senders = inbox.sender_selection(settings, "inbox_red_senders")
+            sections.append(coms_section(summary, counts, self.email.error, archived,
+                                         width, red_senders, cell_size))
         sections.append((meeting_lines(self.meetings, now, width), []))
         nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), (36, 98, 133))] if self.pulls.value is not None else []

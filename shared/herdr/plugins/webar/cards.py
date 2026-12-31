@@ -173,7 +173,7 @@ class RoundedCard:
 
 
 def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None,
-                 center_body=False, inset=CARD_INSET, body_gap=False, body_bottom=None):
+                 inset=CARD_INSET, body_gap=False, body_bottom=None):
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
@@ -211,8 +211,6 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     children = [replace(block.shifted(content_offset), column=block.column + inset)
                 for block in blocks]
     top = occupied[0] * CELL_HEIGHT - padding
-    if center_body and title and len(occupied) > 1:
-        body_bottom = max(0, occupied[1] * CELL_HEIGHT - title.end)
     bottom = (occupied[-1] + 1) * CELL_HEIGHT + (padding if body_bottom is None else body_bottom)
     nested = [block for block in children if isinstance(block, RoundedCard)]
     # Keep an inset around child surfaces that extend beyond the text padding.

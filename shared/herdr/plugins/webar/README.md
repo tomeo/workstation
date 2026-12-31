@@ -88,14 +88,15 @@ Set `"dashboard": true` in the plugin's `settings.json` to try a single
 scrollable webar pane. Use the mouse wheel or focus the pane and use the arrow
 keys, Page Up/Down, or Home/End. The sections size to their content and the
 existing column width setting still applies. The consolidated PR list omits
-the summary counters. In the dashboard, the email section uses a reusable
-rounded grey card behind its text and badges. PRs, Projects, and Staff
+the summary counters. In the dashboard, the Coms section shows five email
+counters in their own inset card above the sender tags. PRs, Projects, and Staff
 use a shared outer card per section and an inset card per PR, project group,
 or person. Each PR has a single-line Powerline header with the repository, number,
 and GitHub username, followed by up to two description lines. If the header
-is too narrow, the username is shortened first and the PR number is kept. A full-width Powerline title shows email metrics, open PRs, total
-projects, and separate onboarding and offboarding counts. Each Staff card
-shows Start or End, the date and calendar days until the event in its header,
+is too narrow, the username is shortened first and the PR number is kept.
+Full-width Powerline titles show open PRs, total projects, and separate
+onboarding and offboarding counts. Each Staff card
+shows On or Off, the date and calendar days until the event in its header,
 or how many days ago it occurred. Set `"dashboard": false` and
 invoke the `ensure` action to return to the individual panes.
 
@@ -121,7 +122,7 @@ Manual pane opening is still supported, but repeated manual open commands create
 additional panes; automatic focus events do not. Disable the plugin to disable
 its focus hooks. It does not create background daemons.
 
-In the combined dashboard, Mail and Projects use the same tag-cloud
+In the combined dashboard, Coms and Projects use the same tag-cloud
 renderer. WSG and Vartex each have a title bar with their project count.
 
 ## Verify

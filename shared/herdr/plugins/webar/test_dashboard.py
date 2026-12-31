@@ -21,7 +21,7 @@ class DashboardTests(unittest.TestCase):
         ], None, 34, 36, date(2026, 12, 30))
         self.assertEqual(rows, [["Alex"], ["Sam"], ["Morgan"]])
         labels = [" ".join(title.row().split()) for title in titles]
-        self.assertEqual(labels, ["↗ Start Jan 04 2027 · 5d", "↘ End Dec 29 · 1d ago", "↗ Start Date unknown"])
+        self.assertEqual(labels, ["↗ On Jan 04 2027 · 5d", "↘ Off Dec 29 · 1d ago", "↗ On Date unknown"])
 
     def test_pr_card_has_a_single_header_above_its_description(self):
         view = dashboard.Dashboard()
@@ -124,7 +124,7 @@ class DashboardTests(unittest.TestCase):
         rows, titles = dashboard.staff_groups([
             ("off", date(2027, 1, 4), "A Very Long Person Name"),
         ], None, 20, 20, date(2026, 12, 30))
-        self.assertEqual(titles[0].row().strip(), "↘ End")
+        self.assertEqual(titles[0].row().strip(), "↘ Off")
         self.assertEqual(" ".join(rows[0][:2]), "A Very Long Person Name")
         self.assertIn("Jan 04 2027 · 5d", rows[0][-1])
 
@@ -145,7 +145,7 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("Arena sign-in needed", "\n".join(restored))
         self.assertEqual(blocks[0].position, restored_blocks[0].position + 1)
         self.assertEqual(rows[1 + TITLE_ROW], restored[TITLE_ROW])
-        self.assertIn("Mail", rows[1 + TITLE_ROW])
+        self.assertIn("Coms", rows[1 + TITLE_ROW])
 
     def test_healthy_monitors_and_empty_meetings_are_hidden(self):
         view = dashboard.Dashboard()
@@ -169,7 +169,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("⚠ Vartex Pulse", rows[2])
         self.assertIn("Orders", rows[3])
         self.assertNotIn("42", "\n".join(rows[:blocks[0].position]))
-        self.assertIn("Mail", rows[blocks[0].position - 1 + TITLE_ROW])
+        self.assertIn("Coms", rows[blocks[0].position - 1 + TITLE_ROW])
 
     def test_arena_cli_only_reports_sign_in_for_authentication_exit(self):
         with patch.object(dashboard.pulse.subprocess, "run") as run:
@@ -194,43 +194,36 @@ class DashboardTests(unittest.TestCase):
         view.email.value = ((3, 0, 1, 0), {"First Person": 3})
         view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
-        surface, totals = blocks[:2]
+        surface, metrics, totals = blocks[:3]
         self.assertEqual(surface.position, 2)
         self.assertIsInstance(totals, TitleIcons)
-        self.assertEqual(totals.column, 0)
+        self.assertEqual(metrics.column, 1)
+        self.assertEqual(totals.column, metrics.column)
         self.assertIn("Arena sign-in needed", rows[0])
         self.assertTrue(any("3 FP" in line for line in rows[1:surface.height + 1]))
         self.assertTrue(all("PRs" not in line for line in rows[1:surface.height + 1]))
-        self.assertTrue(totals.render(32).startswith(f"\033[{2 + TITLE_ROW};2H"))
+        self.assertTrue(totals.render(32).startswith(f"\033[{metrics.position + TITLE_ROW};3H"))
 
-    def test_mail_title_contains_all_five_counts_and_falls_back_for_wide_numbers(self):
+    def test_coms_metrics_contain_all_five_counts_and_fall_back_for_wide_numbers(self):
         view = dashboard.Dashboard()
         view.email.value = ((42, 3, 11, 5), {"First Person": 3})
         now = datetime.now(timezone.utc)
         with patch.object(view.archive, "label", return_value="8"):
             rows, blocks = view.rows(now, 34, {}, True, cell_size=(16, 34))
-        primary = rows[TITLE_ROW]
+        self.assertEqual(rows[TITLE_ROW].strip(), "Coms")
+        primary = rows[blocks[1].position - 1 + TITLE_ROW]
         for label in ("✉️42", "🚧3", "⬇️11", "⬆️5", "✅8"):
             self.assertIn(label, primary)
         self.assertLessEqual(fit.cells(primary), 34)
         self.assertEqual(sum("🚧" in row for row in rows), 1)
-        self.assertEqual(blocks[1].title.cell_size, (16, 34))
+        self.assertEqual(blocks[2].title.cell_size, (16, 34))
 
         view.email.value = ((12345, 2345, 1111, 5123), {})
         with patch.object(view.archive, "label", return_value="6789"):
             narrow, _ = view.rows(now, 24, {}, True)
-        self.assertEqual(narrow[TITLE_ROW].strip(), "Mail")
+        self.assertEqual(narrow[TITLE_ROW].strip(), "Coms")
         for value in ("12345", "2345", "1111", "5123", "6789"):
             self.assertIn(value, "\n".join(narrow[1:]))
-
-    def test_compact_email_metrics_use_the_same_title_inset_as_other_cards(self):
-        mail = dashboard.mail_title((42, 3, 11, 5), "8", 32, (16, 34))
-        pr = dashboard.card_title("PRs", 32, [("2", (36, 98, 133))])
-        self.assertEqual(mail.parts[0][0], "  Mail")
-        self.assertTrue(pr.parts[0][0].startswith("  PRs"))
-        self.assertTrue(mail.icons)
-        self.assertLessEqual(fit.cells(mail.row()), 32)
-        self.assertEqual(mail.row().count("✅"), 1)
 
     def test_mail_sender_cloud_is_centered_below_the_title(self):
         for count in (1, 9):
@@ -239,14 +232,15 @@ class DashboardTests(unittest.TestCase):
                 senders = {f"{letter} Example": 1 for letter in "ABCDEFGHI"[:count]}
                 view.email.value = ((3, 0, 1, 0), senders)
                 rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
-                mail = blocks[0]
+                mail, stats = blocks[:2]
                 tags = [index for index, row in enumerate(rows[:mail.height]) if "\ue0b6" in row]
                 self.assertEqual(len(tags) > 1, count > 1)
-                above = tags[0] * CELL_HEIGHT - mail.title.end
+                stats_end = (stats.position - 1 + stats.height) * CELL_HEIGHT - stats.bottom
+                above = tags[0] * CELL_HEIGHT - stats_end
                 below = (mail.height - tags[-1] - 1) * CELL_HEIGHT - mail.bottom
                 self.assertEqual(above, 8)
                 self.assertEqual(above, below)
-                next_card = next(block for block in blocks[1:] if isinstance(block, RoundedCard))
+                next_card = next(block for block in blocks[1:] if isinstance(block, RoundedCard) and block.column == 0)
                 gap = (next_card.position - mail.position - mail.height) * CELL_HEIGHT
                 self.assertEqual(gap + mail.bottom + next_card.top, 8)
 
@@ -305,8 +299,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("PRs 2", headers)
         self.assertIn("Projects 2", headers)
         self.assertIn("Staff ↗ 1 ↘ 1", headers)
-        self.assertIn("↗ Start Jan 04 2027 · 5d", headers)
-        self.assertIn("↘ End Jan 08 2027 · 9d", headers)
+        self.assertIn("↗ On Jan 04 2027 · 5d", headers)
+        self.assertIn("↘ Off Jan 08 2027 · 9d", headers)
         self.assertEqual(len(blocks), 9)
         for index, expected_gap, expected_inset in ((0, 14, 2), (3, 4, 2), (6, 20, 6)):
             outside, first, second = blocks[index:index + 3]
