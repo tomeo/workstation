@@ -44,7 +44,7 @@ class InboxTests(unittest.TestCase):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
         with patch.object(inbox.subprocess, "run", return_value=credentials), \
                 patch.object(inbox, "configured_account", return_value="test@example.com"), \
-                patch.object(inbox, "mailbox_counts", return_value=(42, 3, 11, 5)), \
+                patch.object(inbox, "mailbox_counts", return_value=(42, 3, 11, 5, 7)), \
                 patch.object(inbox, "read_json", side_effect=responses) as read:
             summary, counts = inbox.fetch_inbox(senders, now)
         self.assertIn("/me/mailFolders/inbox/messages?", read.call_args_list[1].args[0])
@@ -103,13 +103,16 @@ class InboxTests(unittest.TestCase):
     def test_mailbox_totals_exclude_sent_copies_and_use_local_day_bounds(self):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
         responses = [
-            {"totalItemCount": 42}, {"value": [{"totalItemCount": 3}]}, {"id": "sent-folder"},
+            {"totalItemCount": 42}, {"value": [{"displayName": "In Progress", "totalItemCount": 3},
+                                             {"displayName": "Waiting", "totalItemCount": 0}]},
+            {"id": "sent-folder"},
             {"value": [{"id": "received"}], "@odata.nextLink": inbox.GRAPH + "/next"},
             {"value": [{"id": "another"}]}, {"value": [{"id": "sent"}]},
         ]
         with patch.object(inbox, "read_json", side_effect=responses) as read:
-            self.assertEqual(inbox.mailbox_counts(now, "token", 20), (42, 3, 2, 1))
+            self.assertEqual(inbox.mailbox_counts(now, "token", 20), (42, 3, 2, 1, 0))
         requests = [urlsplit(call.args[0]) for call in read.call_args_list]
+        self.assertIn("displayName eq 'Waiting'", parse_qs(requests[1].query)["$filter"][0])
         self.assertEqual(requests[3].path, "/v1.0/me/messages")
         received = parse_qs(requests[3].query)["$filter"][0]
         self.assertIn("receivedDateTime ge ", received)

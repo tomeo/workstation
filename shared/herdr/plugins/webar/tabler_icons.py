@@ -42,6 +42,11 @@ _MASKS = {
         "kqA5n3MkOfE7WUxpoAa0qpgXbQ0xc9tIATS0VSAYpWHNCIASOlsD0QRpqR+agm3StBOjIp9PUS3+T8"
         "2/HMQ55yQjRdUd/liHj2R2FT+I0vE9S9dOQNjOr/DmsplinWSfdctbELBa0aewNQHlpa"
     ),
+    "hourglass": (
+        "eJxjYGBgZIADRijp0tbUDARNbS5gISYGzS////0Hgn//v2gCuQzMDO7/XYEkELn+d4cxFlc1NjQ0Vi"
+        "2GSDEx6P76B9H176cOSBfQrKvXeBm4uBh4r12F2MbM4Pt/kyQDg+Tm/34gTWDbov78OH/+x58okB6s"
+        "IswMfv83SgB1bYLqgpjMCDL5OsRkJgadn6i2o7jQBeJmdF9g+hQzNDBCDABASmIK"
+    ),
 }
 
 _ALPHA = {name: zlib.decompress(base64.b64decode(mask)) for name, mask in _MASKS.items()}
@@ -49,6 +54,7 @@ _ALPHA = {name: zlib.decompress(base64.b64decode(mask)) for name, mask in _MASKS
 EMAIL_ICONS = {
     "✉️": ("mail", FOREGROUND),
     "🚧": ("barrier-block", FOREGROUND),
+    "⏳": ("hourglass", FOREGROUND),
     "⬇️": ("arrow-big-down", FOREGROUND),
     "⬆️": ("arrow-big-up", FOREGROUND),
     "✅": ("square-check", ARCHIVE_GREEN),

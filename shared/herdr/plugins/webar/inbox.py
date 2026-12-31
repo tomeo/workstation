@@ -82,10 +82,14 @@ def messages(path, filters, fields, token, deadline, *, orderby=None):
 def mailbox_counts(now, token, deadline):
     inbox = query("/me/mailFolders/inbox", {"$select": "totalItemCount"}, token, deadline)
     folders = query("/me/mailFolders", {
-        "$filter": "displayName eq 'In Progress'", "$select": "totalItemCount", "$top": 2,
+        "$filter": "displayName eq 'In Progress' or displayName eq 'Waiting'",
+        "$select": "displayName,totalItemCount", "$top": 4,
     }, token, deadline)
-    progress = folders["value"]
-    in_progress = progress[0]["totalItemCount"] if len(progress) == 1 and not folders.get("@odata.nextLink") else None
+    counts = {}
+    if not folders.get("@odata.nextLink"):
+        for folder in folders["value"]:
+            name = folder["displayName"].casefold()
+            counts[name] = None if name in counts else folder["totalItemCount"]
     sent_folder = query("/me/mailFolders/sentitems", {"$select": "id"}, token, deadline)
     start, end = [bound.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                   for bound in day_bounds(now)]
@@ -96,7 +100,7 @@ def mailbox_counts(now, token, deadline):
     sent_filter = f"sentDateTime ge {start} and sentDateTime lt {end} and isDraft eq false"
     received = sum(1 for _ in messages("/me/messages", received_filter, "id", token, deadline))
     sent = sum(1 for _ in messages("/me/mailFolders/sentitems/messages", sent_filter, "id", token, deadline))
-    return inbox["totalItemCount"], in_progress, received, sent
+    return inbox["totalItemCount"], counts.get("in progress"), received, sent, counts.get("waiting")
 
 
 def sender_counts(senders, token, deadline):
@@ -160,7 +164,7 @@ def capped_row(spans, left_background, right_background, available):
 
 
 def summary_rows(summary, width, archive_label=""):
-    inbox, in_progress, received, sent = summary
+    inbox, in_progress, received, sent = summary[:4]
     progress = in_progress if in_progress is not None else "—"
     labels = (f"✉️ {inbox}", f"🚧 {progress}", f"⬇️ {received}", f"⬆️ {sent}")
     if archive_label:

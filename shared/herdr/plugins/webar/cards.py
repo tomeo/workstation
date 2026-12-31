@@ -77,13 +77,6 @@ class CardTitle:
                 pixels[offset:offset + 3] = current
 
 
-@dataclass(frozen=True)
-class MetricStrip(CardTitle):
-    """A standalone strip of counters sharing the segmented title renderer."""
-
-    vertical_padding: int = TITLE_PADDING
-
-
 def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
                background=TITLE_BACKGROUND):
     """Build a full-width header with optional colored segments."""
