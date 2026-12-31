@@ -19,7 +19,7 @@ import pulse
 import site_watch
 from archive import ArchiveCounter
 from terminal_cells import CellGeometry, read_keys, terminal_input
-from badges import (CELL_HEIGHT, ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, capsule, render_line,
+from badges import (CELL_HEIGHT, ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
                     tag_cloud)
 
 PROJECT_GROUP_STYLES = {
@@ -27,7 +27,7 @@ PROJECT_GROUP_STYLES = {
     "vtx": ("Vartex", (88, 60, 96)),
     "vartex": ("Vartex", (88, 60, 96)),
 }
-PROJECT_COLORS = (PROJECT_BLUE, "39;88;91", "96;66;100")
+PROJECT_COLORS = ("56;82;113", "44;91;88", "82;69;101")
 STAFF_COLORS = {direction: tuple(map(int, color.split(";")))
                 for direction, color in boarding.BACKGROUNDS.items()}
 MUTED_COLOR = "38;2;165;182;190"
@@ -126,7 +126,7 @@ def project_groups(data, error, width, header_width):
         name = panel.clean(category)
         label, color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, (22, 111, 115)))
         titles.append(card_title(label, header_width, [(str(len(entries)), color)],
-                                vertical_padding=2) if label else None)
+                                vertical_padding=14) if label else None)
     return rows, titles
 
 
@@ -170,7 +170,7 @@ def pr_groups(source, width, header_width):
         titles.append(None)
     for pull in active:
         groups.append(pulls.card_description(pull, width))
-        titles.append(CardTitle(pulls.card_parts(pull, header_width), vertical_padding=2))
+        titles.append(CardTitle(pulls.card_parts(pull, header_width), vertical_padding=4))
     return groups, titles
 
 
@@ -280,12 +280,15 @@ class Dashboard:
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), (36, 98, 133))] if self.pulls.value is not None else []
         pr_rows, pr_titles = pr_groups(self.pulls, nested_width, max(4, width - 2 * CARD_INSET))
         sections.append(card_stack(pr_rows, width, title=card_title("PRs", width, pr_status),
-                                   item_titles=pr_titles))
+                                   item_titles=pr_titles, item_body_bottom=6))
         project_status = [(str(project_total(self.projects.value)), (66, 107, 95))] if self.projects.value is not None else []
-        project_rows, project_titles = project_groups(self.projects.value, self.projects.error, nested_width,
+        project_inset = CARD_INSET + int(width >= 12)
+        project_width = nested_width - 2 * (project_inset - CARD_INSET)
+        project_rows, project_titles = project_groups(self.projects.value, self.projects.error, project_width,
                                                       max(4, width - 2 * CARD_INSET))
         sections.append(card_stack(project_rows, width, title=card_title("Projects", width, project_status),
-                                   item_titles=project_titles))
+                                   item_titles=project_titles, item_inset=project_inset,
+                                   item_body_gap=True, item_body_bottom=6))
         staff_status = []
         if self.boarding.value is not None:
             incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)

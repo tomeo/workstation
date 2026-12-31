@@ -173,13 +173,13 @@ class RoundedCard:
 
 
 def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None,
-                 center_body=False):
+                 center_body=False, inset=CARD_INSET, body_gap=False, body_bottom=None):
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
     if title:
         body = [""] * TITLE_ROW + [title.row()]
-        if rows and rows[0] and not inner:
+        if rows and rows[0] and (not inner or body_gap):
             body.append("")
     else:
         body = [""] if rows and rows[0] else []
@@ -188,17 +188,17 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
         if not row:
             body.append("")
         elif isinstance(row, StyledRow):
-            body.append(StyledRow([(" " * CARD_INSET, None), *row.spans]))
+            body.append(StyledRow([(" " * inset, None), *row.spans]))
         elif isinstance(row, ColoredLine):
-            inset = [(" " * CARD_INSET, None)]
+            indent = [(" " * inset, None)]
             if row.badge and ";48;2;" in row.badge_color:
                 badge = capsule(row.badge, row.badge_color.rsplit(";48;2;", 1)[1])
-                body.append(StyledRow(inset + badge + [(row[len(row.badge):], row.color)]))
+                body.append(StyledRow(indent + badge + [(row[len(row.badge):], row.color)]))
             else:
-                body.append(StyledRow(inset + [(row, row.color)]))
+                body.append(StyledRow(indent + [(row, row.color)]))
         else:
             color_code = "33" if row.startswith("!") else None
-            body.append(StyledRow([(" " * CARD_INSET, None), (row, color_code)]))
+            body.append(StyledRow([(" " * inset, None), (row, color_code)]))
     if body[-1]:
         body.append("")
     occupied = [index for index, row in enumerate(body) if row]
@@ -208,13 +208,12 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     # Center the native rows (including the title) within the painted surface.
     # Existing blank rows can also be shared with adjoining cards or graphics.
     padding = title.vertical_padding if title else CELL_HEIGHT - (15 if inner else 4)
-    children = [replace(block.shifted(content_offset), column=block.column + CARD_INSET)
+    children = [replace(block.shifted(content_offset), column=block.column + inset)
                 for block in blocks]
     top = occupied[0] * CELL_HEIGHT - padding
-    bottom = (occupied[-1] + 1) * CELL_HEIGHT + padding
     if center_body and title and len(occupied) > 1:
-        body_gap = max(0, occupied[1] * CELL_HEIGHT - title.end)
-        bottom = (occupied[-1] + 1) * CELL_HEIGHT + body_gap
+        body_bottom = max(0, occupied[1] * CELL_HEIGHT - title.end)
+    bottom = (occupied[-1] + 1) * CELL_HEIGHT + (padding if body_bottom is None else body_bottom)
     nested = [block for block in children if isinstance(block, RoundedCard)]
     # Keep an inset around child surfaces that extend beyond the text padding.
     for block in nested:
@@ -230,7 +229,8 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     return body, [surface, *children]
 
 
-def card_stack(groups, width, *, title=None, item_titles=None):
+def card_stack(groups, width, *, title=None, item_titles=None, item_inset=CARD_INSET,
+               item_body_gap=False, item_body_bottom=None):
     """Compose a common surface and one smaller rounded card per group."""
     rows, blocks = [], []
     for index, group in enumerate(groups):
@@ -243,7 +243,9 @@ def card_stack(groups, width, *, title=None, item_titles=None):
             rows.extend(group)
             continue
         body, surfaces = card_section(group, [], width - 2 * CARD_INSET,
-                                      color=INNER_BACKGROUND, inner=True, title=item_title)
+                                      color=INNER_BACKGROUND, inner=True, title=item_title,
+                                      inset=item_inset, body_gap=item_body_gap,
+                                      body_bottom=item_body_bottom)
         shared_gap = bool(rows and not rows[-1] and not body[0])
         offset = len(rows) - int(shared_gap)
         rows.extend(body[int(shared_gap):])

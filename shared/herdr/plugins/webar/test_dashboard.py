@@ -76,8 +76,8 @@ class DashboardTests(unittest.TestCase):
             title_index = card.position - 1 + TITLE_ROW
             self.assertTrue(rows[title_index + 1].strip())
             self.assertEqual(card.top, card.title.start)
-            self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, 2)
-            self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, 2)
+            self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, 4)
+            self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, 4)
 
     def test_pr_description_has_at_most_two_rows(self):
         text = "a useful opening sentence followed by several more long descriptions"
@@ -308,7 +308,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("↗ Start Jan 04 2027 · 5d", headers)
         self.assertIn("↘ End Jan 08 2027 · 9d", headers)
         self.assertEqual(len(blocks), 9)
-        for index in (0, 3, 6):
+        for index, expected_gap, expected_inset in ((0, 14, 2), (3, 4, 2), (6, 20, 6)):
             outside, first, second = blocks[index:index + 3]
             self.assertEqual(outside.column, 0)
             self.assertEqual((first.column, second.column), (1, 1))
@@ -319,8 +319,16 @@ class DashboardTests(unittest.TestCase):
             self.assertLessEqual(second.position + second.height, outside.position + outside.height)
             outer_bottom = (outside.position + outside.height) * CELL_HEIGHT - outside.bottom
             last_inner_bottom = (second.position + second.height) * CELL_HEIGHT - second.bottom
-            self.assertEqual(outer_bottom - last_inner_bottom,
-                             outside.title.vertical_padding - second.title.vertical_padding)
+            self.assertEqual(outer_bottom - last_inner_bottom, expected_inset)
+            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, expected_gap)
+        first_project = blocks[4]
+        tag_index = next(index for index, row in enumerate(rows) if "\ue0b6 Arena " in row)
+        tag_row = rows[tag_index]
+        self.assertTrue(tag_row.startswith("   \ue0b6"))
+        self.assertIn((" Arena ", "1;38;2;255;255;255;48;2;56;82;113"), tag_row.spans)
+        tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
+        self.assertEqual(tag_start - first_project.title.end, 10)
+        self.assertEqual(first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT, 6)
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)
