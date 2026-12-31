@@ -17,7 +17,7 @@ import fit
 from archive import ArchiveCounter
 from badges import (BADGE_PADDING, StyledRow, badge_color, padded_background,
                     render_line, tag_cloud, transition)
-from tabler_icons import paint_email_icons
+from tabler_icons import paint_tabler_icons
 from terminal_cells import CellGeometry, read_keys, terminal_input
 from panel import (GRAPH, FetchError, clean, configured_account, day_bounds, draw,
                    read_json)
@@ -275,7 +275,7 @@ class BadgeBlock:
         return replace(self, position=self.position + offset)
 
     def render(self, image_id):
-        overlay = partial(paint_email_icons, cell_size=self.cell_size) if self.mail_icons else None
+        overlay = partial(paint_tabler_icons, cell_size=self.cell_size) if self.mail_icons else None
         return padded_background(self.rows, self.position, image_id,
                                  top_padding=self.top_padding, bottom_padding=self.bottom_padding,
                                  column=self.column,

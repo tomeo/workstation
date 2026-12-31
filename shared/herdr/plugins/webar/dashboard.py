@@ -8,7 +8,8 @@ import sys
 import time
 
 import boarding
-from cards import CARD_INSET, INNER_BACKGROUND, CardTitle, RoundedCard, card_section, card_stack, card_title
+from cards import (CARD_INSET, INNER_BACKGROUND, CardTitle, MetricStrip, RoundedCard,
+                   card_section, card_stack, card_title)
 import fit
 import inbox
 import panel
@@ -29,6 +30,7 @@ PROJECT_GROUP_STYLES = {
 PROJECT_COLORS = ("56;82;113", "44;91;88", "82;69;101")
 STAFF_COLORS = {direction: tuple(map(int, color.split(";")))
                 for direction, color in boarding.BACKGROUNDS.items()}
+STAFF_DAYS_COLOR = (60, 89, 111)
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -124,35 +126,34 @@ def project_groups(data, error, width, header_width):
         rows.append(tag_cloud(tags, width) or ["No projects"])
         name = panel.clean(category)
         label, color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, (22, 111, 115)))
-        titles.append(card_title(label, header_width, [(str(len(entries)), color)],
-                                vertical_padding=14) if label else None)
+        titles.append(card_title(label, header_width, [(str(len(entries)), color)]) if label else None)
     return rows, titles
 
 
-def staff_groups(data, error, width, header_width, today):
+def staff_groups(data, error, width, header_width, today, *, cell_size=None):
     if not data:
         return [boarding.lines_for(data, error, width, today)], []
     groups, titles = ([[f"! {error} · stale"]], [None]) if error else ([], [])
     for direction, when, name in data:
         label = "↗ On" if direction == "on" else "↘ Off"
         if when is None:
-            timing = "Date unknown"
+            details = [("Date unknown", STAFF_COLORS[direction])]
         else:
             days = (when - today).days
             date_label = f"{MONTHS[when.month - 1]} {when.day:02}"
             if when.year != today.year:
                 date_label += f" {when.year}"
             relative = f"{days}d" if days > 0 else ("Today" if days == 0 else f"{-days}d ago")
-            timing = f"{date_label} · {relative}"
-        title = card_title(label, header_width, [(timing, STAFF_COLORS[direction])],
-                           vertical_padding=2)
+            details = [(date_label, STAFF_COLORS[direction]), (relative, STAFF_DAYS_COLOR)]
+        title = card_title(label, header_width, details, icons=True, cell_size=cell_size)
         remaining = panel.clean(name) or "Name unknown"
         rows = []
         while remaining:
             line, remaining = fit.split_cells(remaining, max(2, width), at_word=True)
             rows.append(line)
         if len(title.parts) == 1:
-            rows.append(StyledRow([(trim(timing, width), MUTED_COLOR)]))
+            for detail, _ in details:
+                rows.append(StyledRow([(trim(detail, width), MUTED_COLOR)]))
         groups.append(rows)
         titles.append(title)
     return groups, titles
@@ -169,7 +170,7 @@ def pr_groups(source, width, header_width):
         titles.append(None)
     for pull in active:
         groups.append(pulls.card_description(pull, width))
-        titles.append(CardTitle(pulls.card_parts(pull, header_width), vertical_padding=4))
+        titles.append(CardTitle(pulls.card_parts(pull, header_width)))
     return groups, titles
 
 
@@ -181,8 +182,8 @@ def mail_metrics(summary, archived, width, cell_size, *, tags_follow):
              (f"✅{archived}", inbox.ARCHIVE_PINK)]
     colors = tuple((label, tuple(map(int, color.split(";")))) for label, color in parts)
     if sum(fit.cells(label) for label, _ in parts) + len(parts) - 1 <= width:
-        strip = CardTitle(colors, icons=True, cell_size=cell_size,
-                          vertical_padding=16 if tags_follow else 6)
+        strip = MetricStrip(colors, icons=True, cell_size=cell_size,
+                            vertical_padding=16 if tags_follow else 6)
         return card_section([], [], width, color=INNER_BACKGROUND, inner=True, title=strip)
     rows = inbox.summary_rows(summary, max(1, width - 2 * CARD_INSET), archived)
     rows, blocks = inbox.padded_layout(rows, cell_size=cell_size)
@@ -192,7 +193,7 @@ def mail_metrics(summary, archived, width, cell_size, *, tags_follow):
 def coms_section(summary, counts, error, archived, width, red_senders, cell_size):
     body_width = max(1, width - 2 * CARD_INSET)
     tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True)
-    title = card_title("Coms", width, vertical_padding=6)
+    title = card_title("Coms", width)
     if summary is None:
         return card_section(tags or ["… Loading"], [], width, title=title, body_bottom=8)
     stats, blocks = mail_metrics(summary, archived or "—", body_width, cell_size,
@@ -298,8 +299,9 @@ class Dashboard:
             outgoing = len(self.boarding.value) - incoming
             staff_status = [(f"↗ {incoming}", STAFF_COLORS["on"]), (f"↘ {outgoing}", STAFF_COLORS["off"])]
         staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error, nested_width,
-                                                max(4, width - 2 * CARD_INSET), now.date())
-        sections.append(card_stack(staff_rows, width, title=card_title("Staff", width, staff_status),
+                                                max(4, width - 2 * CARD_INSET), now.date(), cell_size=cell_size)
+        sections.append(card_stack(staff_rows, width, title=card_title("Staff", width, staff_status,
+                                                                       icons=bool(staff_status), cell_size=cell_size),
                                    item_titles=staff_titles))
         rows, graphics = prefix.copy(), []
         previous_title = False

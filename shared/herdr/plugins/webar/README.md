@@ -94,10 +94,10 @@ use a shared outer card per section and an inset card per PR, project group,
 or person. Each PR has a single-line Powerline header with the repository, number,
 and GitHub username, followed by up to two description lines. If the header
 is too narrow, the username is shortened first and the PR number is kept.
-Full-width Powerline titles show open PRs, total projects, and separate
-onboarding and offboarding counts. Each Staff card
-shows On or Off, the date and calendar days until the event in its header,
-or how many days ago it occurred. Set `"dashboard": false` and
+Full-width Powerline titles share one height and show open PRs, total
+projects, and separate onboarding and offboarding counts. Each Staff card
+shows a Tabler person icon, On or Off, the date, and a separate segment for
+calendar days until or since the event. Set `"dashboard": false` and
 invoke the `ensure` action to return to the individual panes.
 
 The panels stay in a right column, with E-mail above Meetings when configured. Each panel is only as

@@ -1,11 +1,12 @@
 """Reusable rounded surfaces behind content rendered on the terminal grid."""
 
 from dataclasses import dataclass, replace
+from typing import ClassVar
 
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, capsule, draw_rgba
 from panel import ColoredLine
-from tabler_icons import paint_email_icons
+from tabler_icons import paint_tabler_icons
 
 CARD_BACKGROUND = (70, 97, 106)  # Cool grey-blue for the workstation's Solarized theme.
 # Kitty draws negative layers below glyphs, and this range also sits behind
@@ -23,7 +24,7 @@ class CardTitle:
     parts: tuple
     icons: bool = False
     cell_size: tuple | None = None
-    vertical_padding: int = TITLE_PADDING
+    vertical_padding: ClassVar[int] = TITLE_PADDING
 
     @property
     def start(self):
@@ -69,8 +70,15 @@ class CardTitle:
                 pixels[offset:offset + 3] = current
 
 
-def card_title(title, width, parts=(), *, icons=False, cell_size=None, vertical_padding=TITLE_PADDING):
-    """Build a full-width header and keep a compact variant for crowded counters."""
+@dataclass(frozen=True)
+class MetricStrip(CardTitle):
+    """A standalone strip of counters sharing the segmented title renderer."""
+
+    vertical_padding: int = TITLE_PADDING
+
+
+def card_title(title, width, parts=(), *, icons=False, cell_size=None):
+    """Build a full-width header with optional colored segments."""
     label = "  " + title[:max(0, width - 2)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
     if parts and required <= width:
@@ -79,8 +87,8 @@ def card_title(title, width, parts=(), *, icons=False, cell_size=None, vertical_
             label += " "
         values = tuple((" " * (index < spare) + value, color)
                        for index, (value, color) in enumerate(parts))
-        return CardTitle(((label, TITLE_BACKGROUND), *values), icons, cell_size, vertical_padding)
-    return CardTitle(((label, TITLE_BACKGROUND),), vertical_padding=vertical_padding)
+        return CardTitle(((label, TITLE_BACKGROUND), *values), icons, cell_size)
+    return CardTitle(((label, TITLE_BACKGROUND),), icons, cell_size)
 
 
 @dataclass(frozen=True)
@@ -105,8 +113,8 @@ class TitleIcons:
     def render(self, image_id):
         pixel_width = self.width * CELL_WIDTH
         pixels = bytearray(pixel_width * CELL_HEIGHT * 4)
-        paint_email_icons(pixels, pixel_width, (self.title.row(colors=True),),
-                          CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
+        paint_tabler_icons(pixels, pixel_width, (self.title.row(colors=True),),
+                           CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
         return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column)
 
 

@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import dashboard
 import fit
-from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
-from cards import (CARD_BACKGROUND, TITLE_BACKGROUND,
+from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
+from cards import (CARD_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TitleIcons)
 
 
@@ -21,7 +21,11 @@ class DashboardTests(unittest.TestCase):
         ], None, 34, 36, date(2026, 12, 30))
         self.assertEqual(rows, [["Alex"], ["Sam"], ["Morgan"]])
         labels = [" ".join(title.row().split()) for title in titles]
-        self.assertEqual(labels, ["↗ On Jan 04 2027 · 5d", "↘ Off Dec 29 · 1d ago", "↗ On Date unknown"])
+        self.assertEqual(labels, ["↗ On Jan 04 2027 5d", "↘ Off Dec 29 1d ago", "↗ On Date unknown"])
+        for title in titles[:2]:
+            self.assertTrue(title.icons)
+            self.assertEqual(title.parts[-1][1], dashboard.STAFF_DAYS_COLOR)
+            self.assertNotEqual(title.parts[-2][1], title.parts[-1][1])
 
     def test_pr_card_has_a_single_header_above_its_description(self):
         view = dashboard.Dashboard()
@@ -76,8 +80,8 @@ class DashboardTests(unittest.TestCase):
             title_index = card.position - 1 + TITLE_ROW
             self.assertTrue(rows[title_index + 1].strip())
             self.assertEqual(card.top, card.title.start)
-            self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, 4)
-            self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, 4)
+            self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, TITLE_PADDING)
+            self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, TITLE_PADDING)
 
     def test_pr_description_has_at_most_two_rows(self):
         text = "a useful opening sentence followed by several more long descriptions"
@@ -126,7 +130,7 @@ class DashboardTests(unittest.TestCase):
         ], None, 20, 20, date(2026, 12, 30))
         self.assertEqual(titles[0].row().strip(), "↘ Off")
         self.assertEqual(" ".join(rows[0][:2]), "A Very Long Person Name")
-        self.assertIn("Jan 04 2027 · 5d", rows[0][-1])
+        self.assertEqual(rows[0][-2:], ["Jan 04 2027", "5d"])
 
     def test_arena_sign_in_banner_precedes_mail_and_hides_site_watch(self):
         view = dashboard.Dashboard()
@@ -276,7 +280,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual((visible.position, visible.first_row, visible.visible_rows), (1, 1, 1))
 
     def test_card_centers_native_content_with_or_without_a_title(self):
-        title = dashboard.card_title("Title", 20, vertical_padding=2)
+        title = dashboard.card_title("Title", 20)
         for content in (["One"], ["One", "Two"], ["", "One", "", ""]):
             for header in (None, title):
                 with self.subTest(content=content, header=header):
@@ -299,10 +303,20 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("PRs 2", headers)
         self.assertIn("Projects 2", headers)
         self.assertIn("Staff ↗ 1 ↘ 1", headers)
-        self.assertIn("↗ On Jan 04 2027 · 5d", headers)
-        self.assertIn("↘ Off Jan 08 2027 · 9d", headers)
+        self.assertIn("↗ On Jan 04 2027 5d", headers)
+        self.assertIn("↘ Off Jan 08 2027 9d", headers)
+        overlays = [block for block in blocks if isinstance(block, TitleIcons)]
+        self.assertEqual(len(overlays), 3)
+        for overlay in overlays:
+            image = overlay.render(32).split(";", 2)[2].split("\033\\", 1)[0]
+            pixels = zlib.decompress(base64.b64decode(image))
+            self.assertEqual(len(pixels), overlay.width * CELL_WIDTH * CELL_HEIGHT * 4)
+            self.assertIn(255, pixels[3::4])
+        blocks = [block for block in blocks if isinstance(block, RoundedCard)]
         self.assertEqual(len(blocks), 9)
-        for index, expected_gap, expected_inset in ((0, 14, 2), (3, 4, 2), (6, 20, 6)):
+        self.assertEqual({(block.title.start, block.title.end) for block in blocks},
+                         {(CELL_HEIGHT - TITLE_PADDING, 2 * CELL_HEIGHT + TITLE_PADDING)})
+        for index, expected_gap, expected_inset in ((0, 10, 2), (3, 10, 2), (6, 8, 1)):
             outside, first, second = blocks[index:index + 3]
             self.assertEqual(outside.column, 0)
             self.assertEqual((first.column, second.column), (1, 1))
@@ -321,7 +335,7 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(tag_row.startswith("   \ue0b6"))
         self.assertIn((" Arena ", "1;38;2;255;255;255;48;2;56;82;113"), tag_row.spans)
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
-        self.assertEqual(tag_start - first_project.title.end, 10)
+        self.assertEqual(tag_start - first_project.title.end, 16)
         self.assertEqual(first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT, 6)
         for row in rows:
             if hasattr(row, "spans"):

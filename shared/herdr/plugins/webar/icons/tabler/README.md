@@ -1,6 +1,6 @@
-# Tabler email icons
+# Tabler Webar icons
 
-The five outline SVG files come from [Tabler Icons](https://github.com/tabler/tabler-icons/tree/59afe5bd3e6b075454db1b1d65eea95f7418e043/icons/outline)
+The outline SVG files come from [Tabler Icons](https://github.com/tabler/tabler-icons/tree/59afe5bd3e6b075454db1b1d65eea95f7418e043/icons/outline)
 and are distributed under the included MIT license.
 
 The bundled masks in `tabler_icons.py` are 18 × 18 alpha bytes, compressed

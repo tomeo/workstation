@@ -42,16 +42,31 @@ _MASKS = {
         "kqA5n3MkOfE7WUxpoAa0qpgXbQ0xc9tIATS0VSAYpWHNCIASOlsD0QRpqR+agm3StBOjIp9PUS3+T8"
         "2/HMQ55yQjRdUd/liHj2R2FT+I0vE9S9dOQNjOr/DmsplinWSfdctbELBa0aewNQHlpa"
     ),
+    "user-plus": (
+        "eNpNkLFqAlEQRe+8t6vsE0JI0qy9nZWtHxBCIJZ+R8BmsXB1jWT/QEHSWMXK/EDiH/gBsQ8saQMSdW"
+        "/eSt7iLYZhZu7hMoCVqKIqQSlBK4pakLNBzDznoBxpdLgIwwUfbHuSwjIzgMmWUM70sYHvY/PubBoJ"
+        "20CbiXMJwu3vdLb/DEu0QuPtcFg1HOY/31kn0LfDSTxIH31HMSseyZxfwd1LxbMHSNm7NDUTVDFmAB"
+        "F4368FUnAfr5lG14Lqbo4LUwsw5/7In6ZdpxaTM6srPPNKF5G87lMymvSMRn9XOYWU8ik3TVv+AKl5"
+        "Rk0="
+    ),
+    "user-minus": (
+        "eNpNkDFuwkAQRf+sbZFdSwgplZFS0qWi9QFIA5RchAalwNjCEjlBItG5gopcIDmCDwAnsGiREHF2WA"
+        "Nr+MVoNDPvz2gAIxJVFIRahO5k0gU9FCLWmqd1ycGQsyDIeGDSiwTWhQJUsYaw0G8Oz0P+YzEHCYdA"
+        "yImlCMHu9Pn1tw1qa4HOd1luOtbmdh8ez3N6szSK0vjlShHUhv+ZWXMfT55nBrDgcUv5StaL3P2qsi"
+        "S8fczi+fszoXFcoql8iSWXmg+vpr0wNpqLNnwpZaMC3dE8idOxun/DJnQRzl1dQH8="
+    ),
 }
 
 _ALPHA = {name: zlib.decompress(base64.b64decode(mask)) for name, mask in _MASKS.items()}
 
-EMAIL_ICONS = {
+TABLER_ICONS = {
     "✉️": ("mail", FOREGROUND),
     "🚧": ("barrier-block", FOREGROUND),
     "⬇️": ("arrow-big-down", FOREGROUND),
     "⬆️": ("arrow-big-up", FOREGROUND),
     "✅": ("square-check", ARCHIVE_GREEN),
+    "↗": ("user-plus", FOREGROUND),
+    "↘": ("user-minus", FOREGROUND),
 }
 
 
@@ -83,13 +98,13 @@ def resize_mask(name, width, height):
     return bytes(pixels)
 
 
-def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height, *, cell_size=None,
-                      first_row=1):
-    """Cover fallback glyphs with SVG-derived icons, leaving their numbers as text."""
+def paint_tabler_icons(pixels, pixel_width, rows, cell_width, cell_height, *, cell_size=None,
+                       first_row=1):
+    """Cover fallback glyphs with SVG-derived icons, preserving adjacent text."""
     for index, row in enumerate(rows):
         column = 0
         for label, style in row.spans:
-            for glyph, (icon, foreground) in EMAIL_ICONS.items():
+            for glyph, (icon, foreground) in TABLER_ICONS.items():
                 before, found, _ = label.partition(glyph)
                 if not found:
                     continue
