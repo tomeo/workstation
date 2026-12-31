@@ -16,7 +16,6 @@ INNER_BACKGROUND = (52, 73, 82)
 TITLE_BACKGROUND = (37, 61, 70)
 TITLE_PADDING = 8
 TITLE_ROW = 1
-TITLE_CARD_EDGE = CELL_HEIGHT - TITLE_PADDING
 
 
 @dataclass(frozen=True)
@@ -177,14 +176,13 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
-    bottom = int(bool(rows[-1])) if rows else int(bool(title))
     if title:
         body = [""] * TITLE_ROW + [title.row()]
         if rows and rows[0] and not inner:
             body.append("")
     else:
         body = [""] if rows and rows[0] else []
-    top = len(body)
+    content_offset = len(body)
     for row in rows:
         if not row:
             body.append("")
@@ -200,16 +198,29 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
         else:
             color_code = "33" if row.startswith("!") else None
             body.append(StyledRow([(" " * CARD_INSET, None), (row, color_code)]))
-    body.extend([""] * bottom)
-    if inner:
-        surface = RoundedCard(1, width, len(body), color, top=title.start if title else 15,
-                              bottom=CELL_HEIGHT if title else 15, radius=10, title=title)
-    else:
-        nested = any(isinstance(block, RoundedCard) for block in blocks)
-        edge = TITLE_CARD_EDGE if title else 4
-        surface = RoundedCard(1, width, len(body), color, top=edge, bottom=edge,
-                              layer=BEHIND_CELL_BACKGROUNDS - int(nested), title=title)
-    children = [replace(block.shifted(top), column=block.column + CARD_INSET) for block in blocks]
+    if body[-1]:
+        body.append("")
+    occupied = [index for index, row in enumerate(body) if row]
+    if not occupied:
+        return body, blocks
+
+    # Center the native rows (including the title) within the painted surface.
+    # Existing blank rows can also be shared with adjoining cards or graphics.
+    padding = title.vertical_padding if title else CELL_HEIGHT - (15 if inner else 4)
+    children = [replace(block.shifted(content_offset), column=block.column + CARD_INSET)
+                for block in blocks]
+    top = occupied[0] * CELL_HEIGHT - padding
+    bottom = (occupied[-1] + 1) * CELL_HEIGHT + padding
+    nested = [block for block in children if isinstance(block, RoundedCard)]
+    # Keep an inset around child surfaces that extend beyond the text padding.
+    for block in nested:
+        start = (block.position - 1) * CELL_HEIGHT
+        top = min(top, start + block.top - CARD_INSET)
+        bottom = max(bottom, start + block.height * CELL_HEIGHT - block.bottom + CARD_INSET)
+    surface = RoundedCard(1, width, len(body), color, top=max(0, top),
+                          bottom=max(0, len(body) * CELL_HEIGHT - bottom),
+                          radius=10 if inner else 14,
+                          layer=BEHIND_CELL_BACKGROUNDS - int(bool(nested)), title=title)
     if title and title.icons:
         children.append(TitleIcons(1 + TITLE_ROW, width, title))
     return body, [surface, *children]
@@ -233,7 +244,4 @@ def card_stack(groups, width, *, title=None, item_titles=None):
         offset = len(rows) - int(shared_gap)
         rows.extend(body[int(shared_gap):])
         blocks.extend(block.shifted(offset) for block in surfaces)
-    if title and blocks:
-        # The final inner card shares the outer card's last grid row.
-        blocks[-1] = replace(blocks[-1], bottom=TITLE_CARD_EDGE + TITLE_PADDING)
     return card_section(rows, blocks, width, title=title)

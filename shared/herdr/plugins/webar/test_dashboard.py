@@ -263,6 +263,17 @@ class DashboardTests(unittest.TestCase):
         visible = surface.visible(1, 1)
         self.assertEqual((visible.position, visible.first_row, visible.visible_rows), (1, 1, 1))
 
+    def test_card_centers_native_content_with_or_without_a_title(self):
+        title = dashboard.card_title("Title", 20, vertical_padding=2)
+        for content in (["One"], ["One", "Two"], ["", "One", "", ""]):
+            for header in (None, title):
+                with self.subTest(content=content, header=header):
+                    rows, (surface,) = dashboard.card_section(content, [], 20, inner=True, title=header)
+                    occupied = [index for index, row in enumerate(rows) if row]
+                    above = occupied[0] * CELL_HEIGHT - surface.top
+                    below = (surface.height - occupied[-1] - 1) * CELL_HEIGHT - surface.bottom
+                    self.assertEqual(above, below)
+
     def test_nested_sections_keep_groups_inside_their_outer_surfaces(self):
         view = dashboard.Dashboard()
         view.pulls.value = [
@@ -290,7 +301,8 @@ class DashboardTests(unittest.TestCase):
             self.assertLessEqual(second.position + second.height, outside.position + outside.height)
             outer_bottom = (outside.position + outside.height) * CELL_HEIGHT - outside.bottom
             last_inner_bottom = (second.position + second.height) * CELL_HEIGHT - second.bottom
-            self.assertEqual(outer_bottom - last_inner_bottom, 8)
+            self.assertEqual(outer_bottom - last_inner_bottom,
+                             outside.title.vertical_padding - second.title.vertical_padding)
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)
