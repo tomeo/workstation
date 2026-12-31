@@ -8,7 +8,7 @@ import sys
 import time
 
 import boarding
-from cards import (CARD_INSET, INNER_BACKGROUND, CardTitle, MetricStrip, RoundedCard,
+from cards import (CARD_INSET, INNER_BACKGROUND, TITLE_PADDING, CardTitle, MetricStrip, RoundedCard,
                    card_section, card_stack, card_title)
 import fit
 import inbox
@@ -130,7 +130,7 @@ def project_groups(data, error, width, header_width):
     return rows, titles
 
 
-def staff_groups(data, error, width, header_width, today, *, cell_size=None):
+def staff_groups(data, error, width, header_width, today):
     if not data:
         return [boarding.lines_for(data, error, width, today)], []
     groups, titles = ([[f"! {error} · stale"]], [None]) if error else ([], [])
@@ -145,7 +145,7 @@ def staff_groups(data, error, width, header_width, today, *, cell_size=None):
                 date_label += f" {when.year}"
             relative = f"{days}d" if days > 0 else ("Today" if days == 0 else f"{-days}d ago")
             details = [(date_label, STAFF_COLORS[direction]), (relative, STAFF_DAYS_COLOR)]
-        title = card_title(label, header_width, details, icons=True, cell_size=cell_size)
+        title = card_title(label, header_width, details)
         remaining = panel.clean(name) or "Name unknown"
         rows = []
         while remaining:
@@ -281,28 +281,30 @@ class Dashboard:
                                          width, red_senders, cell_size))
         sections.append((meeting_lines(self.meetings, now, width), []))
         nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
+        item_inset = CARD_INSET + int(width >= 12)
+        item_width = nested_width - 2 * (item_inset - CARD_INSET)
+        header_width = max(4, width - 2 * CARD_INSET)
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), (36, 98, 133))] if self.pulls.value is not None else []
-        pr_rows, pr_titles = pr_groups(self.pulls, nested_width, max(4, width - 2 * CARD_INSET))
+        pr_rows, pr_titles = pr_groups(self.pulls, item_width, header_width)
         sections.append(card_stack(pr_rows, width, title=card_title("PRs", width, pr_status),
-                                   item_titles=pr_titles, item_body_bottom=6))
+                                   item_titles=pr_titles, item_inset=item_inset,
+                                   item_body_gap=True, item_body_bottom=TITLE_PADDING - 1))
         project_status = [(str(project_total(self.projects.value)), (66, 107, 95))] if self.projects.value is not None else []
-        project_inset = CARD_INSET + int(width >= 12)
-        project_width = nested_width - 2 * (project_inset - CARD_INSET)
-        project_rows, project_titles = project_groups(self.projects.value, self.projects.error, project_width,
-                                                      max(4, width - 2 * CARD_INSET))
+        project_rows, project_titles = project_groups(self.projects.value, self.projects.error,
+                                                      item_width, header_width)
         sections.append(card_stack(project_rows, width, title=card_title("Projects", width, project_status),
-                                   item_titles=project_titles, item_inset=project_inset,
+                                   item_titles=project_titles, item_inset=item_inset,
                                    item_body_gap=True, item_body_bottom=6))
         staff_status = []
         if self.boarding.value is not None:
             incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)
             outgoing = len(self.boarding.value) - incoming
             staff_status = [(f"↗ {incoming}", STAFF_COLORS["on"]), (f"↘ {outgoing}", STAFF_COLORS["off"])]
-        staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error, nested_width,
-                                                max(4, width - 2 * CARD_INSET), now.date(), cell_size=cell_size)
-        sections.append(card_stack(staff_rows, width, title=card_title("Staff", width, staff_status,
-                                                                       icons=bool(staff_status), cell_size=cell_size),
-                                   item_titles=staff_titles))
+        staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error,
+                                                item_width, header_width, now.date())
+        sections.append(card_stack(staff_rows, width, title=card_title("Staff", width, staff_status),
+                                   item_titles=staff_titles, item_inset=item_inset,
+                                   item_body_gap=True, item_body_bottom=TITLE_PADDING - 1))
         rows, graphics = prefix.copy(), []
         previous_title = False
         for section, blocks in sections:

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import dashboard
 import fit
-from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
+from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
 from cards import (CARD_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TitleIcons)
 
@@ -23,7 +23,7 @@ class DashboardTests(unittest.TestCase):
         labels = [" ".join(title.row().split()) for title in titles]
         self.assertEqual(labels, ["↗ On Jan 04 2027 5d", "↘ Off Dec 29 1d ago", "↗ On Date unknown"])
         for title in titles[:2]:
-            self.assertTrue(title.icons)
+            self.assertFalse(title.icons)
             self.assertEqual(title.parts[-1][1], dashboard.STAFF_DAYS_COLOR)
             self.assertNotEqual(title.parts[-2][1], title.parts[-1][1])
 
@@ -41,7 +41,7 @@ class DashboardTests(unittest.TestCase):
         self.assertLessEqual(fit.cells(header.title.row()), header.width)
         self.assertNotIn("#", header.title.row())
         self.assertNotIn("@", header.title.row())
-        description = header.position + TITLE_ROW
+        description = header.position + TITLE_ROW + 1
         self.assertIn("Review the changes and check", rows[description])
         self.assertIn("all records before merging", rows[description + 1])
         self.assertNotIn("🔀", "\n".join(rows))
@@ -69,7 +69,7 @@ class DashboardTests(unittest.TestCase):
             parts = dashboard.pulls.card_parts({"repo": original, "number": 48, "author": "example"}, 32)
             self.assertEqual(parts[0][0].strip(), expected)
 
-    def test_pr_title_is_vertically_centered_without_a_blank_description_row(self):
+    def test_pr_title_is_vertically_centered_and_leaves_space_before_the_description(self):
         view = dashboard.Dashboard()
         view.pulls.value = [
             {"repo": "wesports-data", "number": 1, "title": "A long description with two lines"},
@@ -78,7 +78,9 @@ class DashboardTests(unittest.TestCase):
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
         for card in (block for block in blocks if isinstance(block, RoundedCard) and block.column and block.title):
             title_index = card.position - 1 + TITLE_ROW
-            self.assertTrue(rows[title_index + 1].strip())
+            self.assertEqual(rows[title_index + 1], "")
+            self.assertTrue(rows[title_index + 2].startswith("   "))
+            self.assertTrue(rows[title_index + 2].strip())
             self.assertEqual(card.top, card.title.start)
             self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, TITLE_PADDING)
             self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, TITLE_PADDING)
@@ -305,18 +307,12 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Staff ↗ 1 ↘ 1", headers)
         self.assertIn("↗ On Jan 04 2027 5d", headers)
         self.assertIn("↘ Off Jan 08 2027 9d", headers)
-        overlays = [block for block in blocks if isinstance(block, TitleIcons)]
-        self.assertEqual(len(overlays), 3)
-        for overlay in overlays:
-            image = overlay.render(32).split(";", 2)[2].split("\033\\", 1)[0]
-            pixels = zlib.decompress(base64.b64decode(image))
-            self.assertEqual(len(pixels), overlay.width * CELL_WIDTH * CELL_HEIGHT * 4)
-            self.assertIn(255, pixels[3::4])
+        self.assertFalse(any(isinstance(block, TitleIcons) for block in blocks))
         blocks = [block for block in blocks if isinstance(block, RoundedCard)]
         self.assertEqual(len(blocks), 9)
         self.assertEqual({(block.title.start, block.title.end) for block in blocks},
                          {(CELL_HEIGHT - TITLE_PADDING, 2 * CELL_HEIGHT + TITLE_PADDING)})
-        for index, expected_gap, expected_inset in ((0, 10, 2), (3, 10, 2), (6, 8, 1)):
+        for index, expected_gap, expected_inset in ((0, 9, 1), (3, 10, 2), (6, 9, 1)):
             outside, first, second = blocks[index:index + 3]
             self.assertEqual(outside.column, 0)
             self.assertEqual((first.column, second.column), (1, 1))
@@ -329,6 +325,10 @@ class DashboardTests(unittest.TestCase):
             last_inner_bottom = (second.position + second.height) * CELL_HEIGHT - second.bottom
             self.assertEqual(outer_bottom - last_inner_bottom, expected_inset)
             self.assertEqual(first.bottom + second.top - CELL_HEIGHT, expected_gap)
+        first_staff = blocks[7]
+        staff_title = first_staff.position - 1 + TITLE_ROW
+        self.assertEqual(rows[staff_title + 1], "")
+        self.assertEqual(rows[staff_title + 2], "   Alex")
         first_project = blocks[4]
         tag_index = next(index for index, row in enumerate(rows) if "\ue0b6 Arena " in row)
         tag_row = rows[tag_index]

@@ -96,7 +96,7 @@ and GitHub username, followed by up to two description lines. If the header
 is too narrow, the username is shortened first and the PR number is kept.
 Full-width Powerline titles share one height and show open PRs, total
 projects, and separate onboarding and offboarding counts. Each Staff card
-shows a Tabler person icon, On or Off, the date, and a separate segment for
+shows an arrow, On or Off, the date, and a separate segment for
 calendar days until or since the event. Set `"dashboard": false` and
 invoke the `ensure` action to return to the individual panes.
 

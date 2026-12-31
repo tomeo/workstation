@@ -6,7 +6,7 @@ from typing import ClassVar
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, capsule, draw_rgba
 from panel import ColoredLine
-from tabler_icons import paint_tabler_icons
+from tabler_icons import paint_email_icons
 
 CARD_BACKGROUND = (70, 97, 106)  # Cool grey-blue for the workstation's Solarized theme.
 # Kitty draws negative layers below glyphs, and this range also sits behind
@@ -113,8 +113,8 @@ class TitleIcons:
     def render(self, image_id):
         pixel_width = self.width * CELL_WIDTH
         pixels = bytearray(pixel_width * CELL_HEIGHT * 4)
-        paint_tabler_icons(pixels, pixel_width, (self.title.row(colors=True),),
-                           CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
+        paint_email_icons(pixels, pixel_width, (self.title.row(colors=True),),
+                          CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
         return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column)
 
 
