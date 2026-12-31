@@ -1,6 +1,7 @@
 """Render the seven webar sections in a single scrollable terminal pane."""
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import datetime, timezone
 import os
 import re
@@ -8,7 +9,7 @@ import sys
 import time
 
 import boarding
-from cards import CARD_INSET, CardTitle, RoundedCard, card_section, card_stack, card_title
+from cards import CARD_INSET, TITLE_PADDING, CardTitle, RoundedCard, card_section, card_stack, card_title
 import fit
 import inbox
 import panel
@@ -18,7 +19,7 @@ import pulse
 import site_watch
 from archive import ArchiveCounter
 from terminal_cells import CellGeometry, read_keys, terminal_input
-from badges import (ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, capsule, render_line,
+from badges import (CELL_HEIGHT, ISSUE_RED, OK_GREEN, PROJECT_BLUE, StyledRow, capsule, render_line,
                     tag_cloud)
 
 PROJECT_GROUP_STYLES = {
@@ -268,7 +269,12 @@ class Dashboard:
             if summary is None and not mail:
                 mail = ["… Loading"]
             mail, blocks = inbox.padded_layout(mail, cell_size=cell_size)
-            sections.append(card_section(mail, blocks, width, title=title))
+            # The extra header padding uses the spare space above the tag rows
+            # while leaving the same clearance after the tags and between cards.
+            center_tags = title.icons and bool(mail)
+            if center_tags:
+                title = replace(title, vertical_padding=CELL_HEIGHT - TITLE_PADDING)
+            sections.append(card_section(mail, blocks, width, title=title, center_body=center_tags))
         sections.append((meeting_lines(self.meetings, now, width), []))
         nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), (36, 98, 133))] if self.pulls.value is not None else []

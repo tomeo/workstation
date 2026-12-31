@@ -232,6 +232,24 @@ class DashboardTests(unittest.TestCase):
         self.assertLessEqual(fit.cells(mail.row()), 32)
         self.assertEqual(mail.row().count("✅"), 1)
 
+    def test_mail_sender_cloud_is_centered_below_the_title(self):
+        for count in (1, 9):
+            with self.subTest(senders=count):
+                view = dashboard.Dashboard()
+                senders = {f"{letter} Example": 1 for letter in "ABCDEFGHI"[:count]}
+                view.email.value = ((3, 0, 1, 0), senders)
+                rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
+                mail = blocks[0]
+                tags = [index for index, row in enumerate(rows[:mail.height]) if "\ue0b6" in row]
+                self.assertEqual(len(tags) > 1, count > 1)
+                above = tags[0] * CELL_HEIGHT - mail.title.end
+                below = (mail.height - tags[-1] - 1) * CELL_HEIGHT - mail.bottom
+                self.assertEqual(above, 8)
+                self.assertEqual(above, below)
+                next_card = next(block for block in blocks[1:] if isinstance(block, RoundedCard))
+                gap = (next_card.position - mail.position - mail.height) * CELL_HEIGHT
+                self.assertEqual(gap + mail.bottom + next_card.top, 8)
+
     def test_card_title_fills_rounded_header_in_two_colors(self):
         title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])
         block = dashboard.card_section(["Example"], [], 20, title=title)[1][0]
