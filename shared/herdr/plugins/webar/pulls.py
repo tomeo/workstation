@@ -17,6 +17,7 @@ import textwrap
 import time
 
 import fit
+from cards import ATTENTION_BACKGROUND, COUNT_BACKGROUND, TITLE_BACKGROUND
 from badges import StyledRow, badge_cells, badge_color, badge_strip, capsule, powerline, render_line
 from panel import clean, draw
 
@@ -149,21 +150,23 @@ def card_parts(pull, width):
     number = pull.get("number")
     number_label = str(number) if isinstance(number, int) else "—"
     username = clean(pull.get("author") or "?")
-    repo_rgb = tuple(map(int, (OPEN_BLUE if pull.get("needs_review") else REVIEW_BLUE).split(";")))
+    username = AUTHOR_SHORT.get(username.lower(), username)
+    repo_rgb = (54, 85, 102)
     if width < 5:
         return ((label_with_ellipsis(repo_name, width), repo_rgb),)
 
     padding = " " if width >= fit.cells(number_label) + 9 else ""
-    space = width - 2 - 3 * len(padding)  # Two Powerline dividers and the leading spaces.
+    repo_padding = "  " if width >= 10 else padding
+    space = width - 2 - len(repo_padding) - 2 * len(padding)
     number_label = label_with_ellipsis(number_label, space - 2)
     available = space - fit.cells(number_label)
     minimum_username = min(4, fit.cells(username), available - 1)
     repo_name = label_with_ellipsis(repo_name, available - minimum_username)
     username = label_with_ellipsis(username, available - fit.cells(repo_name))
     return (
-        (padding + repo_name, repo_rgb),
-        (padding + number_label, (54, 93, 119)),
-        (padding + username, (48, 82, 108)),
+        (repo_padding + repo_name, repo_rgb),
+        (padding + number_label, ATTENTION_BACKGROUND if pull.get("needs_review") else COUNT_BACKGROUND),
+        (padding + username, TITLE_BACKGROUND),
     )
 
 

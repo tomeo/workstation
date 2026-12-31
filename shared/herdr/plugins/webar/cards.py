@@ -16,6 +16,8 @@ BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
 INNER_BACKGROUND = (52, 73, 82)
 TITLE_BACKGROUND = (37, 61, 70)
+COUNT_BACKGROUND = (59, 88, 103)
+ATTENTION_BACKGROUND = (109, 83, 54)
 TITLE_PADDING = 8
 CONTENT_PADDING = 6
 TITLE_ROW = 1
@@ -26,6 +28,7 @@ class CardTitle:
     parts: tuple
     icons: bool = False
     cell_size: tuple | None = None
+    right_start: int | None = None
     vertical_padding: ClassVar[int] = TITLE_PADDING
 
     @property
@@ -41,7 +44,9 @@ class CardTitle:
         for part, (label, color) in enumerate(self.parts):
             if part:
                 spans.append((" ", None))
-            style = "1;38;2;244;248;250" if part == 0 else "38;2;236;245;247"
+            emphasized = part == 0 or (self.right_start is not None and part >= self.right_start)
+            foreground = "38;2;255;224;168" if color == ATTENTION_BACKGROUND else "38;2;236;245;247"
+            style = "1;" + foreground if emphasized else foreground
             if colors:
                 style += ";48;2;" + ";".join(map(str, color))
             spans.append((label, style))
@@ -52,7 +57,7 @@ class CardTitle:
         boundary = 0
         for part, (label, color) in enumerate(self.parts):
             if part:
-                bands.append((boundary, bytes(color)))
+                bands.append((boundary, bytes(color), part == self.right_start))
                 boundary += CELL_WIDTH
             boundary += fit.cells(label) * CELL_WIDTH
         first_pixel = first_row * CELL_HEIGHT
@@ -61,8 +66,8 @@ class CardTitle:
         for y in range(max(first_pixel, self.start), last_pixel):
             current, start = bytes(self.parts[0][1]), 0
             tip = round(CELL_WIDTH * (1 - abs((y - self.start + 0.5) / half - 1)))
-            for boundary, next_color in bands:
-                end = boundary + tip
+            for boundary, next_color, reverse in bands:
+                end = boundary + (CELL_WIDTH - tip if reverse else tip)
                 for x in range(start, end):
                     offset = ((y - first_pixel) * width + x) * 4
                     pixels[offset:offset + 3] = current
@@ -79,18 +84,31 @@ class MetricStrip(CardTitle):
     vertical_padding: int = TITLE_PADDING
 
 
-def card_title(title, width, parts=(), *, icons=False, cell_size=None):
+def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
+               background=TITLE_BACKGROUND):
     """Build a full-width header with optional colored segments."""
     label = "  " + title[:max(0, width - 2)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
     if parts and required <= width:
         spare = width - required
+        if right:
+            left = len(parts) - right
+            values = [value for value, _ in parts]
+            if spare:
+                values[-1] += " "
+                spare -= 1
+            if left:
+                values[left - 1] += " " * spare
+            else:
+                label += " " * spare
+            segments = tuple((value, color) for value, (_, color) in zip(values, parts))
+            return CardTitle(((label, background), *segments), icons, cell_size, left + 1)
         if spare > len(parts):
             label += " "
         values = tuple((" " * (index < spare) + value, color)
                        for index, (value, color) in enumerate(parts))
-        return CardTitle(((label, TITLE_BACKGROUND), *values), icons, cell_size)
-    return CardTitle(((label, TITLE_BACKGROUND),), icons, cell_size)
+        return CardTitle(((label, background), *values), icons, cell_size)
+    return CardTitle(((label, background),), icons, cell_size)
 
 
 @dataclass(frozen=True)

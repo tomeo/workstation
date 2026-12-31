@@ -9,8 +9,8 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
-from cards import (CARD_BACKGROUND, CONTENT_PADDING, TITLE_BACKGROUND, TITLE_PADDING,
-                   TITLE_ROW, RoundedCard, TitleIcons)
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CONTENT_PADDING, COUNT_BACKGROUND,
+                   TITLE_BACKGROUND, TITLE_PADDING, TITLE_ROW, RoundedCard, TitleIcons)
 
 
 class DashboardTests(unittest.TestCase):
@@ -18,13 +18,17 @@ class DashboardTests(unittest.TestCase):
         rows, titles = dashboard.staff_groups([
             ("on", date(2027, 1, 4), "Alex"), ("off", date(2026, 12, 29), "Sam"),
             ("on", None, "Morgan"),
+            ("off", date(2026, 12, 30), "Drew"),
         ], None, 34, 36, date(2026, 12, 30))
-        self.assertEqual(rows, [["Alex"], ["Sam"], ["Morgan"]])
+        self.assertEqual(rows, [["Alex"], ["Sam"], ["Morgan"], ["Drew"]])
         labels = [" ".join(title.row().split()) for title in titles]
-        self.assertEqual(labels, ["↗ On Jan 04 2027 5d", "↘ Off Dec 29 1d ago", "↗ On Date unknown"])
+        self.assertEqual(labels, ["↗ On Jan 04 2027 5d", "↘ Off Dec 29 1d ago", "↗ On Date unknown", "↘ Off Dec 30 Today"])
+        self.assertEqual(titles[-1].parts[-1][1], ATTENTION_BACKGROUND)
         for title in titles[:2]:
             self.assertFalse(title.icons)
-            self.assertEqual(title.parts[-1][1], dashboard.STAFF_DAYS_COLOR)
+            self.assertEqual(title.parts[-1][1], COUNT_BACKGROUND)
+            self.assertEqual(title.right_start, 2)
+            self.assertEqual(fit.cells(title.row()), 36)
             self.assertNotEqual(title.parts[-2][1], title.parts[-1][1])
 
     def test_pr_card_has_a_single_header_above_its_description(self):
@@ -36,6 +40,7 @@ class DashboardTests(unittest.TestCase):
         header = next(block for block in blocks if isinstance(block, RoundedCard) and block.column == 1)
         repo, number, username = [label.strip() for label, _ in header.title.parts]
         self.assertEqual((repo, number), ("workstation", "5"))
+        self.assertEqual(header.title.parts[1][1], ATTENTION_BACKGROUND)
         self.assertTrue(username.startswith("example-long-"))
         self.assertTrue(username.endswith("…"))
         self.assertLessEqual(fit.cells(header.title.row()), header.width)
@@ -56,8 +61,8 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(repo.startswith("ws-"))
         self.assertTrue(repo.endswith("…"))
         self.assertEqual(number, "127")
-        self.assertTrue(username.startswith("vik"))
-        self.assertTrue(username.endswith("…"))
+        self.assertEqual(username, "vs")
+        self.assertEqual(parts[1][1], COUNT_BACKGROUND)
         self.assertLessEqual(sum(fit.cells(part) for part, _ in parts) + 2, 30)
         self.assertEqual([part.strip() for part, _ in dashboard.pulls.card_parts(
             {"repo": "libellus", "number": 48, "author": "example"}, 32)],
@@ -204,7 +209,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(surface.position, 2)
         self.assertIsInstance(totals, TitleIcons)
         self.assertEqual(mail.column, 1)
-        self.assertEqual(metrics.column, 2)
+        self.assertEqual(metrics.column, 3)
         self.assertEqual(totals.column, metrics.column)
         self.assertEqual(title_icons.column, mail.column)
         self.assertLess(surface.layer, mail.layer)
@@ -212,7 +217,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Arena sign-in needed", rows[0])
         self.assertTrue(any("3 FP" in line for line in rows[1:surface.height + 1]))
         self.assertTrue(all("PRs" not in line for line in rows[1:surface.height + 1]))
-        self.assertTrue(totals.render(32).startswith(f"\033[{metrics.position + TITLE_ROW};4H"))
+        self.assertTrue(totals.render(32).startswith(f"\033[{metrics.position + TITLE_ROW};5H"))
 
     def test_coms_metrics_contain_all_five_counts_and_fall_back_for_wide_numbers(self):
         view = dashboard.Dashboard()
@@ -224,6 +229,9 @@ class DashboardTests(unittest.TestCase):
         mail, stats = blocks[1:3]
         mail_title = rows[mail.position - 1 + TITLE_ROW]
         self.assertEqual(" ".join(mail_title.split()), "Mail ✉️42")
+        self.assertEqual(fit.cells(mail.title.row()), mail.width)
+        self.assertEqual(mail.title.parts[-1][1], dashboard.MAIL_INBOX_BACKGROUND)
+        self.assertEqual({color for _, color in stats.title.parts}, {dashboard.MAIL_METRICS_BACKGROUND})
         for label in ("🚧3", "⬇️11", "⬆️5", "✅8"):
             self.assertIn(label, rows[stats.position - 1 + TITLE_ROW])
         self.assertEqual(sum("✉️42" in row for row in rows), 1)
@@ -348,7 +356,7 @@ class DashboardTests(unittest.TestCase):
         tag_index = next(index for index, row in enumerate(rows) if "\ue0b6 Arena " in row)
         tag_row = rows[tag_index]
         self.assertTrue(tag_row.startswith("   \ue0b6"))
-        self.assertIn((" Arena ", "1;38;2;255;255;255;48;2;56;82;113"), tag_row.spans)
+        self.assertIn((" Arena ", "1;38;2;255;255;255;48;2;56;86;101"), tag_row.spans)
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
         self.assertEqual(tag_start - first_project.title.end, 16)
         self.assertEqual(first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT, 6)

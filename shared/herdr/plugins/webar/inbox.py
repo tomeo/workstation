@@ -199,11 +199,11 @@ def summary_rows(summary, width, archive_label=""):
             for left, right in (cells[:2], cells[2:])]
 
 
-def sender_badges(counts, red_senders):
+def sender_badges(counts, red_senders, *, red=SENDER_RED, gray=SENDER_GRAY):
     for name, count in sorted((counts or {}).items(), key=lambda entry: -entry[1]):
         if count > 0:
             initials = "".join(part[0].upper() for part in name.split())
-            yield f" {count} {initials} ", SENDER_RED if name in red_senders else SENDER_GRAY
+            yield f" {count} {initials} ", red if name in red_senders else gray
 
 
 def sender_rows(counts, width, red_senders):
@@ -231,9 +231,10 @@ def sender_rows(counts, width, red_senders):
 
 
 def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(), archive_label="",
-              *, use_tag_cloud=False):
+              *, use_tag_cloud=False, sender_colors=(SENDER_RED, SENDER_GRAY)):
     if use_tag_cloud:
-        senders = tag_cloud(sender_badges(counts, red_senders), width)
+        red, gray = sender_colors
+        senders = tag_cloud(sender_badges(counts, red_senders, red=red, gray=gray), width)
     else:
         primary, secondary = {}, {}
         for name, count in (counts or {}).items():
