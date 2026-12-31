@@ -9,7 +9,7 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
-from cards import (CARD_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
+from cards import (CARD_BACKGROUND, CONTENT_PADDING, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TitleIcons)
 
 
@@ -231,24 +231,26 @@ class DashboardTests(unittest.TestCase):
         for value in ("12345", "2345", "1111", "5123", "6789"):
             self.assertIn(value, "\n".join(narrow[1:]))
 
-    def test_mail_sender_cloud_is_centered_below_the_title(self):
+    def test_coms_pads_the_metrics_and_sender_cloud(self):
         for count in (1, 9):
             with self.subTest(senders=count):
                 view = dashboard.Dashboard()
                 senders = {f"{letter} Example": 1 for letter in "ABCDEFGHI"[:count]}
                 view.email.value = ((3, 0, 1, 0), senders)
                 rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
-                mail, stats = blocks[:2]
+                mail, stats, _, cloud = blocks[:4]
                 tags = [index for index, row in enumerate(rows[:mail.height]) if "\ue0b6" in row]
                 self.assertEqual(len(tags) > 1, count > 1)
-                stats_end = (stats.position - 1 + stats.height) * CELL_HEIGHT - stats.bottom
-                above = tags[0] * CELL_HEIGHT - stats_end
-                below = (mail.height - tags[-1] - 1) * CELL_HEIGHT - mail.bottom
-                self.assertEqual(above, 8)
-                self.assertEqual(above, below)
+                stats_start = (stats.position - 1) * CELL_HEIGHT + stats.top
+                self.assertGreaterEqual(stats_start - mail.title.end, CONTENT_PADDING)
+                cloud_start = (cloud.position - 1) * CELL_HEIGHT + cloud.top
+                cloud_end = (cloud.position - 1 + cloud.height) * CELL_HEIGHT - cloud.bottom
+                self.assertEqual(tags[0] * CELL_HEIGHT - cloud_start, CONTENT_PADDING)
+                self.assertEqual(cloud_end - (tags[-1] + 1) * CELL_HEIGHT, CONTENT_PADDING)
+                self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - cloud_end, CONTENT_PADDING)
                 next_card = next(block for block in blocks[1:] if isinstance(block, RoundedCard) and block.column == 0)
                 gap = (next_card.position - mail.position - mail.height) * CELL_HEIGHT
-                self.assertEqual(gap + mail.bottom + next_card.top, 8)
+                self.assertEqual(gap + mail.bottom + next_card.top, 4)
 
     def test_card_title_fills_rounded_header_in_two_colors(self):
         title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])
@@ -275,22 +277,25 @@ class DashboardTests(unittest.TestCase):
         payload = full.split(";", 2)[2].split("\033\\", 1)[0]
         rgba = zlib.decompress(base64.b64decode(payload))
         stride = 20 * 16 * 4
-        self.assertEqual(rgba[4 * stride + 3], 0)
-        self.assertEqual(rgba[4 * stride + stride // 2 + 3], 255)
-        self.assertEqual(rgba[24 * stride:24 * stride + 4], bytes((70, 97, 106, 255)))
+        self.assertEqual(rgba[surface.top * stride + 3], 0)
+        self.assertEqual(rgba[surface.top * stride + stride // 2 + 3], 255)
+        middle = (CELL_HEIGHT + CELL_HEIGHT // 2) * stride
+        self.assertEqual(rgba[middle:middle + 4], bytes((70, 97, 106, 255)))
         visible = surface.visible(1, 1)
         self.assertEqual((visible.position, visible.first_row, visible.visible_rows), (1, 1, 1))
 
-    def test_card_centers_native_content_with_or_without_a_title(self):
+    def test_card_pads_native_content_with_or_without_a_title(self):
         title = dashboard.card_title("Title", 20)
         for content in (["One"], ["One", "Two"], ["", "One", "", ""]):
             for header in (None, title):
                 with self.subTest(content=content, header=header):
                     rows, (surface,) = dashboard.card_section(content, [], 20, inner=True, title=header)
-                    occupied = [index for index, row in enumerate(rows) if row]
-                    above = occupied[0] * CELL_HEIGHT - surface.top
+                    first_body_row = TITLE_ROW + 1 if header else 0
+                    occupied = [index for index, row in enumerate(rows) if row and index >= first_body_row]
+                    above = occupied[0] * CELL_HEIGHT - (header.end if header else surface.top)
                     below = (surface.height - occupied[-1] - 1) * CELL_HEIGHT - surface.bottom
-                    self.assertEqual(above, below)
+                    self.assertGreaterEqual(above, CONTENT_PADDING)
+                    self.assertEqual(below, CONTENT_PADDING)
 
     def test_nested_sections_keep_groups_inside_their_outer_surfaces(self):
         view = dashboard.Dashboard()
@@ -312,7 +317,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(len(blocks), 9)
         self.assertEqual({(block.title.start, block.title.end) for block in blocks},
                          {(CELL_HEIGHT - TITLE_PADDING, 2 * CELL_HEIGHT + TITLE_PADDING)})
-        for index, expected_gap, expected_inset in ((0, 9, 1), (3, 10, 2), (6, 9, 1)):
+        for index in (0, 3, 6):
             outside, first, second = blocks[index:index + 3]
             self.assertEqual(outside.column, 0)
             self.assertEqual((first.column, second.column), (1, 1))
@@ -323,8 +328,10 @@ class DashboardTests(unittest.TestCase):
             self.assertLessEqual(second.position + second.height, outside.position + outside.height)
             outer_bottom = (outside.position + outside.height) * CELL_HEIGHT - outside.bottom
             last_inner_bottom = (second.position + second.height) * CELL_HEIGHT - second.bottom
-            self.assertEqual(outer_bottom - last_inner_bottom, expected_inset)
-            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, expected_gap)
+            self.assertEqual(outer_bottom - last_inner_bottom, CONTENT_PADDING)
+            self.assertGreaterEqual((first.position - outside.position) * CELL_HEIGHT + first.top
+                                    - outside.title.end, CONTENT_PADDING)
+            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 10)
         first_staff = blocks[7]
         staff_title = first_staff.position - 1 + TITLE_ROW
         self.assertEqual(rows[staff_title + 1], "")
@@ -347,7 +354,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(len(outer), 4)
         gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
                 for left, right in zip(outer, outer[1:])]
-        self.assertEqual(gaps, [8, 8, 8])
+        self.assertEqual(gaps, [4, 4, 4])
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]

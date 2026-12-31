@@ -1,6 +1,7 @@
 """Reusable rounded surfaces behind content rendered on the terminal grid."""
 
 from dataclasses import dataclass, replace
+from math import ceil
 from typing import ClassVar
 
 import fit
@@ -16,6 +17,7 @@ CARD_INSET = 1
 INNER_BACKGROUND = (52, 73, 82)
 TITLE_BACKGROUND = (37, 61, 70)
 TITLE_PADDING = 8
+CONTENT_PADDING = 6
 TITLE_ROW = 1
 
 
@@ -181,14 +183,27 @@ class RoundedCard:
 
 
 def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None,
-                 inset=CARD_INSET, body_gap=False, body_bottom=None):
+                 inset=CARD_INSET):
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
+    occupied = [index for index, row in enumerate(rows) if row]
+    if not occupied and not title:
+        return rows, blocks
+
+    content_top = occupied[0] * CELL_HEIGHT if occupied else 0
+    content_bottom = (occupied[-1] + 1) * CELL_HEIGHT if occupied else 0
+    nested = [block for block in blocks if isinstance(block, RoundedCard)]
+    for block in nested:
+        start = (block.position - 1) * CELL_HEIGHT
+        content_top = min(content_top, start + block.top)
+        content_bottom = max(content_bottom, start + block.height * CELL_HEIGHT - block.bottom)
+
     if title:
         body = [""] * TITLE_ROW + [title.row()]
-        if rows and rows[0] and (not inner or body_gap):
-            body.append("")
+        if content_bottom:
+            gap = title.end + CONTENT_PADDING - (len(body) * CELL_HEIGHT + content_top)
+            body.extend([""] * max(0, ceil(gap / CELL_HEIGHT)))
     else:
         body = [""] if rows and rows[0] else []
     content_offset = len(body)
@@ -207,27 +222,15 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
         else:
             color_code = "33" if row.startswith("!") else None
             body.append(StyledRow([(" " * inset, None), (row, color_code)]))
-    if body[-1]:
-        body.append("")
-    occupied = [index for index, row in enumerate(body) if row]
-    if not occupied:
-        return body, blocks
-
-    # Center the native rows (including the title) within the painted surface.
-    # Existing blank rows can also be shared with adjoining cards or graphics.
-    padding = title.vertical_padding if title else CELL_HEIGHT - (15 if inner else 4)
     children = [replace(block.shifted(content_offset), column=block.column + inset)
                 for block in blocks]
-    top = occupied[0] * CELL_HEIGHT - padding
-    bottom = (occupied[-1] + 1) * CELL_HEIGHT + (padding if body_bottom is None else body_bottom)
-    nested = [block for block in children if isinstance(block, RoundedCard)]
-    # Keep an inset around child surfaces that extend beyond the text padding.
-    for block in nested:
-        start = (block.position - 1) * CELL_HEIGHT
-        top = min(top, start + block.top - CARD_INSET)
-        bottom = max(bottom, start + block.height * CELL_HEIGHT - block.bottom + CARD_INSET)
-    surface = RoundedCard(1, width, len(body), color, top=max(0, top),
-                          bottom=max(0, len(body) * CELL_HEIGHT - bottom),
+    top = title.start if title else content_offset * CELL_HEIGHT + content_top - CONTENT_PADDING
+    bottom = (content_offset * CELL_HEIGHT + content_bottom + CONTENT_PADDING
+              if content_bottom else title.end)
+    # Reserve whole terminal rows for fractional padding; neighboring cards can share the blank row.
+    body.extend([""] * max(0, ceil(bottom / CELL_HEIGHT) - len(body)))
+    surface = RoundedCard(1, width, len(body), color, top=top,
+                          bottom=len(body) * CELL_HEIGHT - bottom,
                           radius=10 if inner else 14,
                           layer=BEHIND_CELL_BACKGROUNDS - int(bool(nested)), title=title)
     if title and title.icons:
@@ -235,8 +238,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     return body, [surface, *children]
 
 
-def card_stack(groups, width, *, title=None, item_titles=None, item_inset=CARD_INSET,
-               item_body_gap=False, item_body_bottom=None):
+def card_stack(groups, width, *, title=None, item_titles=None, item_inset=CARD_INSET):
     """Compose a common surface and one smaller rounded card per group."""
     rows, blocks = [], []
     for index, group in enumerate(groups):
@@ -250,10 +252,14 @@ def card_stack(groups, width, *, title=None, item_titles=None, item_inset=CARD_I
             continue
         body, surfaces = card_section(group, [], width - 2 * CARD_INSET,
                                       color=INNER_BACKGROUND, inner=True, title=item_title,
-                                      inset=item_inset, body_gap=item_body_gap,
-                                      body_bottom=item_body_bottom)
-        shared_gap = bool(rows and not rows[-1] and not body[0])
-        offset = len(rows) - int(shared_gap)
-        rows.extend(body[int(shared_gap):])
-        blocks.extend(block.shifted(offset) for block in surfaces)
+                                      inset=item_inset)
+        append_card(rows, blocks, body, surfaces)
     return card_section(rows, blocks, width, title=title)
+
+
+def append_card(rows, blocks, body, surfaces):
+    """Stack a rendered card, sharing the empty terminal row at the seam."""
+    shared_gap = int(bool(rows and body and not rows[-1] and not body[0]))
+    offset = len(rows) - shared_gap
+    rows.extend(body[shared_gap:])
+    blocks.extend(block.shifted(offset) for block in surfaces)

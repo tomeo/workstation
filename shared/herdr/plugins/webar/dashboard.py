@@ -8,8 +8,8 @@ import sys
 import time
 
 import boarding
-from cards import (CARD_INSET, INNER_BACKGROUND, TITLE_PADDING, CardTitle, MetricStrip, RoundedCard,
-                   card_section, card_stack, card_title)
+from cards import (CARD_INSET, CONTENT_PADDING, INNER_BACKGROUND, CardTitle, MetricStrip,
+                   RoundedCard, append_card, card_section, card_stack, card_title)
 import fit
 import inbox
 import panel
@@ -174,7 +174,7 @@ def pr_groups(source, width, header_width):
     return groups, titles
 
 
-def mail_metrics(summary, archived, width, cell_size, *, tags_follow):
+def mail_metrics(summary, archived, width, cell_size):
     opened, progress, received, sent = summary
     parts = [(f" ✉️{opened}", inbox.SUMMARY_PINK),
              (f"🚧{progress if progress is not None else '—'}", inbox.SUMMARY_DARK_PINK),
@@ -182,8 +182,7 @@ def mail_metrics(summary, archived, width, cell_size, *, tags_follow):
              (f"✅{archived}", inbox.ARCHIVE_PINK)]
     colors = tuple((label, tuple(map(int, color.split(";")))) for label, color in parts)
     if sum(fit.cells(label) for label, _ in parts) + len(parts) - 1 <= width:
-        strip = MetricStrip(colors, icons=True, cell_size=cell_size,
-                            vertical_padding=16 if tags_follow else 6)
+        strip = MetricStrip(colors, icons=True, cell_size=cell_size, vertical_padding=CONTENT_PADDING)
         return card_section([], [], width, color=INNER_BACKGROUND, inner=True, title=strip)
     rows = inbox.summary_rows(summary, max(1, width - 2 * CARD_INSET), archived)
     rows, blocks = inbox.padded_layout(rows, cell_size=cell_size)
@@ -192,13 +191,16 @@ def mail_metrics(summary, archived, width, cell_size, *, tags_follow):
 
 def coms_section(summary, counts, error, archived, width, red_senders, cell_size):
     body_width = max(1, width - 2 * CARD_INSET)
-    tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True)
+    tags = inbox.lines_for(None, counts, error, max(1, body_width - 2 * CARD_INSET),
+                           red_senders, use_tag_cloud=True)
     title = card_title("Coms", width)
     if summary is None:
-        return card_section(tags or ["… Loading"], [], width, title=title, body_bottom=8)
-    stats, blocks = mail_metrics(summary, archived or "—", body_width, cell_size,
-                                 tags_follow=bool(tags))
-    return card_section(stats + tags, blocks, width, title=title, body_bottom=8)
+        return card_section(tags or ["… Loading"], [], width, title=title)
+    stats, blocks = mail_metrics(summary, archived or "—", body_width, cell_size)
+    if tags:
+        tag_rows, tag_surfaces = card_section(tags, [], body_width, inner=True)
+        append_card(stats, blocks, tag_rows, tag_surfaces)
+    return card_section(stats, blocks, width, title=title)
 
 
 def project_total(data):
@@ -287,14 +289,12 @@ class Dashboard:
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), (36, 98, 133))] if self.pulls.value is not None else []
         pr_rows, pr_titles = pr_groups(self.pulls, item_width, header_width)
         sections.append(card_stack(pr_rows, width, title=card_title("PRs", width, pr_status),
-                                   item_titles=pr_titles, item_inset=item_inset,
-                                   item_body_gap=True, item_body_bottom=TITLE_PADDING - 1))
+                                   item_titles=pr_titles, item_inset=item_inset))
         project_status = [(str(project_total(self.projects.value)), (66, 107, 95))] if self.projects.value is not None else []
         project_rows, project_titles = project_groups(self.projects.value, self.projects.error,
                                                       item_width, header_width)
         sections.append(card_stack(project_rows, width, title=card_title("Projects", width, project_status),
-                                   item_titles=project_titles, item_inset=item_inset,
-                                   item_body_gap=True, item_body_bottom=6))
+                                   item_titles=project_titles, item_inset=item_inset))
         staff_status = []
         if self.boarding.value is not None:
             incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)
@@ -303,8 +303,7 @@ class Dashboard:
         staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error,
                                                 item_width, header_width, now.date())
         sections.append(card_stack(staff_rows, width, title=card_title("Staff", width, staff_status),
-                                   item_titles=staff_titles, item_inset=item_inset,
-                                   item_body_gap=True, item_body_bottom=TITLE_PADDING - 1))
+                                   item_titles=staff_titles, item_inset=item_inset))
         rows, graphics = prefix.copy(), []
         previous_title = False
         for section, blocks in sections:
