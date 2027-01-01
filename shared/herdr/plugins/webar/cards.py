@@ -140,8 +140,9 @@ class TitleIcons:
     def render(self, image_id):
         pixel_width = self.width * CELL_WIDTH
         pixels = bytearray(pixel_width * CELL_HEIGHT * 4)
+        icon_area = min(CELL_HEIGHT, self.title.end - self.title.row_index * CELL_HEIGHT)
         paint_email_icons(pixels, pixel_width, (self.title.row(colors=True),),
-                          CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
+                          CELL_WIDTH, icon_area, cell_size=self.title.cell_size, first_row=0)
         return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column)
 
 
@@ -214,11 +215,16 @@ class TitleStrip(CardTitle):
     row_index: ClassVar[int] = 0
     vertical_padding: ClassVar[int] = 0
 
+    @property
+    def end(self):
+        return CELL_HEIGHT - 4
+
     def layout(self, width):
         rows = [self.row()]
         if width < 4:
             return rows, []
-        surface = RoundedCard(1, width, 1, self.parts[0][1], top=0, bottom=0, radius=8, title=self)
+        surface = RoundedCard(1, width, 1, self.parts[0][1], top=0,
+                              bottom=CELL_HEIGHT - self.end, radius=8, title=self)
         blocks = [surface]
         if self.icons:
             blocks.append(TitleIcons(1, width, self))

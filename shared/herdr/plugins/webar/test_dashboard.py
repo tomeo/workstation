@@ -31,6 +31,8 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(title.right_start, 2)
             self.assertEqual(fit.cells(title.row()), 36)
             self.assertNotEqual(title.parts[-2][1], title.parts[-1][1])
+            self.assertEqual(title.parts[-2][1], dashboard.STAFF_DATE_BACKGROUND)
+            self.assertNotEqual(title.parts[-2][1], INNER_BACKGROUND)
 
     def test_pr_card_has_a_single_header_above_its_description(self):
         view = dashboard.Dashboard()
@@ -122,11 +124,12 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual([" ".join(title.row().split()) for title in titles], ["WSG 3", "Vartex 2"])
         flat = [row for group in rows for row in group]
-        self.assertEqual(len(flat), 3)
+        self.assertEqual(len(flat), 4)
         self.assertIn(" Data \ue0b4 \ue0b6 Arena ", flat[0])
-        self.assertIn(" Libellus \ue0b4 \ue0b6 Pulse ", flat[2])
+        self.assertEqual(flat[1], "")
+        self.assertIn(" Libellus \ue0b4 \ue0b6 Pulse ", flat[3])
         self.assertNotIn(POWERLINE_TRIANGLE, "".join(flat))
-        self.assertTrue(all(badge_cells(row.spans) <= 34 for row in flat))
+        self.assertTrue(all(badge_cells(row.spans) <= 34 for row in flat if row))
 
     def test_empty_configured_project_category_keeps_its_zero_count(self):
         rows, titles = dashboard.project_groups(([(1, "Unassigned")], [
@@ -233,6 +236,8 @@ class DashboardTests(unittest.TestCase):
         offset = (CELL_HEIGHT // 2 * today.width * CELL_WIDTH + CELL_WIDTH * 2) * 4
         self.assertEqual(pixels[offset:offset + 4], bytes((*TITLE_BACKGROUND, 255)))
         self.assertEqual(len(pixels), today.width * CELL_WIDTH * CELL_HEIGHT * 4)
+        self.assertEqual(today.bottom, 4)
+        self.assertFalse(any(pixels[today.title.end * today.width * CELL_WIDTH * 4 + 3::4]))
 
     def test_mail_separates_folder_counts_from_today_and_preserves_narrow_values(self):
         view = dashboard.Dashboard()

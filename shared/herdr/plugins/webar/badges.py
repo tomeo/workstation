@@ -73,7 +73,7 @@ def badge_cells(spans):
     return sum(1 if text in glyphs else fit.cells(text) for text, _ in spans)
 
 
-def tag_cloud(items, width, *, foreground="255;255;255"):
+def tag_cloud(items, width, *, foreground="255;255;255", row_gap=False):
     """Pack separate rounded tags into whole rows without splitting a tag."""
     rows, spans, used = [], [], 0
     for label, color in items:
@@ -92,6 +92,8 @@ def tag_cloud(items, width, *, foreground="255;255;255"):
         cells = badge_cells(tag)
         if spans and used + 1 + cells > width:
             rows.append(StyledRow(spans))
+            if row_gap:
+                rows.append("")
             spans, used = [], 0
         if spans:
             spans.append((" ", None))

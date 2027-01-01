@@ -27,7 +27,7 @@ PROJECT_WSG = ("WSG", (48, 84, 115), "48;84;115")
 PROJECT_VARTEX = ("Vartex", (87, 67, 103), "87;67;103")
 PROJECT_GROUP_STYLES = {"wsg": PROJECT_WSG, "vtx": PROJECT_VARTEX, "vartex": PROJECT_VARTEX}
 STAFF_COLORS = {"on": (42, 84, 102), "off": (87, 67, 103)}
-STAFF_DATE_BACKGROUND = (41, 62, 73)
+STAFF_DATE_BACKGROUND = (75, 100, 116)
 MAIL_INBOX_BACKGROUND = (141, 48, 87)
 MAIL_METRICS_BACKGROUND = (48, 69, 82)
 MAIL_SENDER_COLORS = ("236;153;157", "180;194;201")
@@ -125,7 +125,7 @@ def project_groups(data, error, width, header_width):
         name = panel.clean(category)
         label, color, tag_color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, COUNT_BACKGROUND, "57;82;99"))
         tags = ((panel.clean(project), tag_color) for project, _ in entries)
-        rows.append(tag_cloud(tags, width) or ["No projects"])
+        rows.append(tag_cloud(tags, width, row_gap=True) or ["No projects"])
         titles.append(card_title(label, header_width, [(str(len(entries)), color)], right=1) if label else None)
     return rows, titles
 
