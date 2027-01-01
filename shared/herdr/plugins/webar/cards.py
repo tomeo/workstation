@@ -94,9 +94,9 @@ def pad_powerline(parts, width):
 
 
 def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
-               background=TITLE_BACKGROUND):
+               background=TITLE_BACKGROUND, inset=2):
     """Build a full-width header with optional colored segments."""
-    label = "  " + title[:max(0, width - 2)]
+    label = " " * inset + title[:max(0, width - inset)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
     if parts and required <= width:
         (label, _), *segments = pad_powerline(((label, background), *parts), width)

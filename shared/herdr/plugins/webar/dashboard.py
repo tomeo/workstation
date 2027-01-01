@@ -1,7 +1,6 @@
 """Render the seven webar sections in a single scrollable terminal pane."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 from datetime import datetime, timezone
 import os
 import re
@@ -9,9 +8,9 @@ import sys
 import time
 
 import boarding
-from cards import (ATTENTION_BACKGROUND, CARD_INSET, CARD_TEXT, CONTENT_PADDING, COUNT_BACKGROUND,
-                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, card_section,
-                   card_stack, card_title)
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CARD_TEXT, CONTENT_PADDING,
+                   COUNT_BACKGROUND, OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, TitleIcons,
+                   card_section, card_stack, card_title)
 import fit
 import inbox
 import panel
@@ -33,7 +32,6 @@ MAIL_INBOX_BACKGROUND = (141, 48, 87)
 MAIL_METRICS_BACKGROUND = (48, 69, 82)
 MAIL_SENDER_COLORS = ("236;153;157", "180;194;201")
 MAIL_SENDER_FOREGROUND = "24;35;44"
-TODAY_TAG_GAP = 8
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -180,18 +178,15 @@ def pr_groups(source, width, header_width):
     return groups, titles
 
 
-def today_section(received, sent, archived, width, cell_size, *, followed_by_tags=False):
+def today_rows(received, sent, archived, width, cell_size):
     labels = (f"⬇️{received}", f"⬆️{sent}", f"✅{archived}")
-    parts = [(label, MAIL_METRICS_BACKGROUND) for label in labels]
-    title = card_title("Today", width, parts, right=3, icons=True, cell_size=cell_size)
-    rows = [] if len(title.parts) > 1 else tag_cloud(
-        ((label, "48;69;82") for label in labels), max(1, width - 2 * CARD_INSET))
-    body, blocks = card_section(rows, [], width, color=INNER_BACKGROUND, inner=True, title=title)
-    if followed_by_tags and blocks:
-        # The following tags start on the next terminal row, so use more of the shared padding row.
-        surface = blocks[0]
-        blocks[0] = replace(surface, bottom=min(surface.bottom, TODAY_TAG_GAP))
-    return body, blocks
+    parts = [(label, CARD_BACKGROUND) for label in labels]
+    row = card_title("Today", width, parts, right=3, cell_size=cell_size,
+                     background=CARD_BACKGROUND, inset=0)
+    if len(row.parts) == 1:
+        heading = StyledRow([("Today", "1;" + CARD_TEXT)])
+        return [heading, *tag_cloud(((label, "48;69;82") for label in labels), width)], []
+    return [row.row()], [TitleIcons(1, width, row)]
 
 
 def mail_section(summary, counts, error, archived, width, red_senders, cell_size):
@@ -206,8 +201,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         waiting = waiting if waiting is not None else "—"
         parts = [(f"✉️{opened}", MAIL_INBOX_BACKGROUND),
                  (f"🚧{progress}", COUNT_BACKGROUND), (f"⏳{waiting}", MAIL_METRICS_BACKGROUND)]
-        stats, blocks = today_section(received, sent, archived or "—", body_width, cell_size,
-                                      followed_by_tags=bool(tags))
+        stats, blocks = today_rows(received, sent, archived or "—", body_width, cell_size)
     mail = card_title("Mail", width, parts, icons=bool(parts), cell_size=cell_size, right=len(parts),
                       background=OUTER_TITLE_BACKGROUND)
     if parts and len(mail.parts) == 1:
@@ -216,9 +210,8 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         blocks = [block.shifted(len(overflow)) for block in blocks]
     if summary is None and not tags:
         tags = ["… Loading"]
-    # Keep the same section gap whether the last item is a native tag row or a child card.
-    footer = CONTENT_PADDING * (2 if tags else 1)
-    return card_section(stats + tags, blocks, width, title=mail, bottom_padding=footer)
+    # Match the section gap around Mail's inline content to the neighboring card stacks.
+    return card_section(stats + tags, blocks, width, title=mail, bottom_padding=2 * CONTENT_PADDING)
 
 
 def project_total(data):

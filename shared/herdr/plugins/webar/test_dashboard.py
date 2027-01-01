@@ -210,15 +210,13 @@ class DashboardTests(unittest.TestCase):
         view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
         settings = {"inbox_red_senders": ["First Person"]}
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, settings, True)
-        mail, today, totals, title_icons = blocks[:4]
+        mail, today, title_icons = blocks[:3]
         self.assertEqual(mail.position, 2)
         self.assertEqual(mail.column, 0)
         self.assertEqual(today.column, 1)
         self.assertEqual(today.width, mail.width - 2)
-        self.assertIsInstance(totals, TitleIcons)
-        self.assertEqual(totals.column, today.column)
+        self.assertIsInstance(today, TitleIcons)
         self.assertEqual(title_icons.column, mail.column)
-        self.assertLess(mail.layer, today.layer)
         self.assertIn("Arena sign-in needed", rows[0])
         tag_row = next(line for line in rows[1:mail.height + 1] if "3 FP*" in line)
         self.assertIn((" 3 FP* ", "1;38;2;24;35;44;48;2;236;153;157"), tag_row.spans)
@@ -226,9 +224,9 @@ class DashboardTests(unittest.TestCase):
         mail_surfaces = [block for block in blocks if isinstance(block, RoundedCard)
                          and mail.position <= block.position < mail.position + mail.height
                          and (block is mail or block.column > mail.column)]
-        self.assertEqual(mail_surfaces, [mail, today])
+        self.assertEqual(mail_surfaces, [mail])
         self.assertTrue(all("PRs" not in line for line in rows[1:mail.height + 1]))
-        self.assertTrue(totals.render(32).startswith(f"\033[{today.position + TITLE_ROW};3H"))
+        self.assertTrue(today.render(32).startswith(f"\033[{today.position};3H"))
 
     def test_mail_separates_folder_counts_from_today_and_preserves_narrow_values(self):
         view = dashboard.Dashboard()
@@ -243,7 +241,7 @@ class DashboardTests(unittest.TestCase):
         for (left, _), (right, _) in zip(mail.title.parts, mail.title.parts[1:]):
             self.assertTrue(left.endswith(" "))
             self.assertTrue(right.startswith(" "))
-        self.assertEqual(" ".join(rows[today.position - 1 + TITLE_ROW].split()), "Today ⬇️11 ⬆️5 ✅8")
+        self.assertEqual(" ".join(rows[today.position - 1].split()), "Today ⬇️11 ⬆️5 ✅8")
         icon_layer = next(block for block in blocks if isinstance(block, TitleIcons) and block.column == 0)
         self.assertEqual(icon_layer.title.cell_size, (16, 34))
         self.assertTrue(icon_layer.render(31))
@@ -269,10 +267,9 @@ class DashboardTests(unittest.TestCase):
                 tags = [index for index, row in enumerate(rows[:mail.height]) if "\ue0b6" in row]
                 self.assertEqual(len(tags) > 1, count > 1)
                 self.assertIn("⏳—", rows[TITLE_ROW])
-                today_start = (today.position - 1) * CELL_HEIGHT + today.top
+                today_start = (today.position - 1) * CELL_HEIGHT
                 self.assertGreaterEqual(today_start - mail.title.end, CONTENT_PADDING)
-                today_end = (today.position - 1 + today.height) * CELL_HEIGHT - today.bottom
-                self.assertEqual(tags[0] * CELL_HEIGHT - today_end, 8)
+                self.assertEqual(tags[0], today.position)
                 self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - (tags[-1] + 1) * CELL_HEIGHT,
                                  2 * CONTENT_PADDING)
 
