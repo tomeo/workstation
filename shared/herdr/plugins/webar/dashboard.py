@@ -181,7 +181,7 @@ def pr_groups(source, width, header_width):
 def today_rows(received, sent, archived, width, cell_size):
     labels = (f"⬇️{received}", f"⬆️{sent}", f"✅{archived}")
     parts = [(label, MAIL_METRICS_BACKGROUND) for label in labels]
-    row = card_title("Today", width, parts, right=3)
+    row = card_title("Today", width, parts, right=3, inset=2 * CARD_INSET)
     inline = len(row.parts) > 1
     strip = TitleStrip(row.parts, icons=inline, cell_size=cell_size, right_start=row.right_start)
     rows, blocks = strip.layout(width)
@@ -194,7 +194,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
     body_width = max(1, width - 2 * CARD_INSET)
     tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True,
                            sender_colors=MAIL_SENDER_COLORS, sender_foreground=MAIL_SENDER_FOREGROUND,
-                           priority_mark="*", padded_tags=True)
+                           priority_mark="*", roomy_tags=True)
     parts, stats, blocks = [], [], []
     if summary is not None:
         opened, progress, received, sent, waiting = summary
@@ -211,6 +211,9 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         blocks = [block.shifted(len(overflow)) for block in blocks]
     if summary is None and not tags:
         tags = ["… Loading"]
+    if stats and tags and not stats[-1] and not tags[0]:
+        # The two graphic edges use opposite sides of this blank terminal row.
+        tags = tags[1:]
     return card_section(stats + tags, blocks, width, title=mail)
 
 

@@ -13,6 +13,7 @@ WARNING_AMBER = "143;83;22"
 ISSUE_RED = "180;30;36"
 MUTED_PURPLE = "88;60;96"
 PROJECT_BLUE = "53;68;103"
+ROOMY_TAG_PADDING = 6
 
 
 class StyledRow(str):
@@ -27,9 +28,10 @@ class StyledRow(str):
 class TagRow(StyledRow):
     """Native tag labels with their backgrounds painted separately."""
 
-    def __new__(cls, spans, fills):
+    def __new__(cls, spans, fills, extension=0):
         row = super().__new__(cls, spans)
         row.fills = tuple(fills)
+        row.extension = extension
         return row
 
 
@@ -82,16 +84,19 @@ def badge_cells(spans):
     return sum(1 if text in glyphs else fit.cells(text) for text, _ in spans)
 
 
-def tag_cloud(items, width, *, foreground="255;255;255", padded=False):
+def tag_cloud(items, width, *, foreground="255;255;255", padded=False, roomy=False):
     """Pack separate rounded tags into whole rows without splitting a tag."""
     rows, spans, fills, used = [], [], [], 0
-    padded = padded and width >= 3
+    padded = (padded or roomy) and width >= 3
+    extension = ROOMY_TAG_PADDING if roomy and padded else 0
     for label, color in items:
         label = label.strip()
         if not label:
             continue
         if width < 3:
             tag = [(fit.split_cells(label, width)[0], badge_color(color, foreground))]
+        elif roomy and fit.cells(label) + 6 <= width:
+            tag = capsule(f"  {label}  ", color, foreground=foreground)
         elif fit.cells(label) + 4 <= width:
             tag = capsule(f" {label} ", color, foreground=foreground)
         elif fit.cells(label) + 2 <= width:
@@ -101,7 +106,7 @@ def tag_cloud(items, width, *, foreground="255;255;255", padded=False):
             tag = capsule(shown + "…", color, foreground=foreground)
         cells = badge_cells(tag)
         if spans and used + 1 + cells > width:
-            rows.append(TagRow(spans, fills) if padded else StyledRow(spans))
+            rows.append(TagRow(spans, fills, extension) if padded else StyledRow(spans))
             spans, fills, used = [], [], 0
         if spans:
             spans.append((" ", None))
@@ -113,7 +118,9 @@ def tag_cloud(items, width, *, foreground="255;255;255", padded=False):
             spans.extend(tag)
         used += cells
     if spans:
-        rows.append(TagRow(spans, fills) if padded else StyledRow(spans))
+        rows.append(TagRow(spans, fills, extension) if padded else StyledRow(spans))
+    if extension and rows:
+        return ["", *(row for tag in rows for row in (tag, ""))]
     return rows
 
 

@@ -9,7 +9,7 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
-from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND, ELEMENT_GAP,
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND,
                    INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip)
 
@@ -226,34 +226,29 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(today.column, 1)
         self.assertEqual(today.width, mail.width - 2)
         self.assertIsInstance(today.title, TitleStrip)
-        self.assertEqual(today.height, 1)
+        self.assertEqual(today.height, 3)
         self.assertEqual(title_icons.column, mail.column)
         self.assertIn("Arena sign-in needed", rows[0])
         tag_row = next(line for line in rows[1:mail.height + 1] if "3 FP*" in line)
-        self.assertIn((" 3 FP* ", "1;38;2;24;35;44"), tag_row.spans)
-        self.assertTrue(tag_row.startswith("   3 FP*"))
+        self.assertIn(("  3 FP*  ", "1;38;2;24;35;44"), tag_row.spans)
+        self.assertTrue(tag_row.startswith("    3 FP*"))
         self.assertIsInstance(tag_background, TagBackground)
         self.assertEqual(tag_background.fills[0][2], (236, 153, 157))
-        self.assertEqual(tag_background.position, today.position + 1)
-        self.assertEqual(today.bottom + tag_background.vertical_inset, ELEMENT_GAP)
+        self.assertEqual(tag_background.position, today.position + today.height - 1)
+        self.assertEqual(today.bottom + tag_background.vertical_inset - CELL_HEIGHT, 14)
         self.assertGreater(tag_background.layer, mail.layer)
         mail_surfaces = [block for block in blocks if isinstance(block, RoundedCard)
                          and mail.position <= block.position < mail.position + mail.height
                          and (block is mail or block.column > mail.column)]
         self.assertEqual(mail_surfaces, [mail, today])
         self.assertTrue(all("PRs" not in line for line in rows[1:mail.height + 1]))
-        self.assertTrue(today_icons.render(32).startswith(f"\033[{today.position};3H"))
+        self.assertTrue(today_icons.render(32).startswith(f"\033[{today.position + TITLE_ROW};3H"))
         payload = today.render(31).split(";", 2)[2].split("\033\\", 1)[0]
         pixels = zlib.decompress(base64.b64decode(payload))
-        offset = (CELL_HEIGHT // 2 * today.width * CELL_WIDTH + CELL_WIDTH * 2) * 4
+        offset = ((CELL_HEIGHT + CELL_HEIGHT // 2) * today.width * CELL_WIDTH + CELL_WIDTH * 2) * 4
         self.assertEqual(pixels[offset:offset + 4], bytes((*TITLE_BACKGROUND, 255)))
-        self.assertEqual(len(pixels), today.width * CELL_WIDTH * CELL_HEIGHT * 4)
+        self.assertEqual(len(pixels), today.width * CELL_WIDTH * CELL_HEIGHT * today.height * 4)
         self.assertEqual(today.top, today.bottom)
-        stride = today.width * CELL_WIDTH * 4
-        icon_payload = today_icons.render(32).split(";", 2)[2].split("\033\\", 1)[0]
-        icon_pixels = zlib.decompress(base64.b64decode(icon_payload))
-        self.assertFalse(any(icon_pixels[3:today.top * stride:4]))
-        self.assertFalse(any(icon_pixels[-today.bottom * stride + 3::4]))
         tag_payload = tag_background.render(33).split(";", 2)[2].split("\033\\", 1)[0]
         caps = zlib.decompress(base64.b64decode(tag_payload))
         stride = tag_background.width * CELL_WIDTH * 4
@@ -261,6 +256,9 @@ class DashboardTests(unittest.TestCase):
         self.assertFalse(any(caps[3:inset:4]))
         self.assertFalse(any(caps[-inset + 3::4]))
         self.assertIn(255, caps[inset + 3:-inset:4])
+        visible = tag_background.visible(tag_background.position, 1)
+        clipped = visible.render(34).split(";", 2)[2].split("\033\\", 1)[0]
+        self.assertEqual(zlib.decompress(base64.b64decode(clipped)), caps[stride * CELL_HEIGHT:2 * stride * CELL_HEIGHT])
 
     def test_mail_separates_folder_counts_from_today_and_preserves_narrow_values(self):
         view = dashboard.Dashboard()
@@ -275,7 +273,7 @@ class DashboardTests(unittest.TestCase):
         for (left, _), (right, _) in zip(mail.title.parts, mail.title.parts[1:]):
             self.assertTrue(left.endswith(" "))
             self.assertTrue(right.startswith(" "))
-        self.assertEqual(" ".join(rows[today.position - 1].split()), "Today ⬇️11 ⬆️5 ✅8")
+        self.assertEqual(" ".join(rows[today.position - 1 + TITLE_ROW].split()), "Today ⬇️11 ⬆️5 ✅8")
         icon_layer = next(block for block in blocks if isinstance(block, TitleIcons) and block.column == 0)
         self.assertEqual(icon_layer.title.cell_size, (16, 34))
         self.assertTrue(icon_layer.render(31))
@@ -298,15 +296,18 @@ class DashboardTests(unittest.TestCase):
                 view.email.value = ((3, 0, 1, 0, None), senders)
                 rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
                 mail, today = blocks[:2]
-                tags = [block.position - 1 for block in blocks if isinstance(block, TagBackground)
+                tags = [block for block in blocks if isinstance(block, TagBackground)
                         and block.position <= mail.height]
                 self.assertEqual(len(tags) > 1, count > 1)
                 self.assertIn("⏳—", rows[TITLE_ROW])
-                today_start = (today.position - 1) * CELL_HEIGHT
+                today_start = (today.position - 1) * CELL_HEIGHT + today.top
                 self.assertGreaterEqual(today_start - mail.title.end, CONTENT_PADDING)
-                self.assertEqual(tags[0], today.position)
-                self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - (tags[-1] + 1) * CELL_HEIGHT,
-                                 today_start - mail.title.end)
+                for first, second in zip(tags, tags[1:]):
+                    delta = second.position - first.position - first.height
+                    self.assertEqual(delta * CELL_HEIGHT + first.vertical_inset + second.vertical_inset, 12)
+                last = tags[-1]
+                tag_end = (last.position - 1 + last.height) * CELL_HEIGHT - last.vertical_inset
+                self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - tag_end, today_start - mail.title.end)
 
     def test_card_title_fills_rounded_header_in_two_colors(self):
         title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])
@@ -413,7 +414,7 @@ class DashboardTests(unittest.TestCase):
             self.assertTrue(all(block.title.parts[0][1] == OUTER_TITLE_BACKGROUND for block in outer))
             gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
                     for left, right in zip(outer, outer[1:])]
-            self.assertEqual(gaps, [4, 16, 16])
+            self.assertEqual(gaps, [2 if counts else 4, 16, 16])
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]

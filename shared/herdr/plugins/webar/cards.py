@@ -97,9 +97,9 @@ def pad_powerline(parts, width):
 
 
 def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
-               background=TITLE_BACKGROUND):
+               background=TITLE_BACKGROUND, inset=CARD_INSET):
     """Build a full-width header with optional colored segments."""
-    label = " " * CARD_INSET + title[:max(0, width - CARD_INSET)]
+    label = " " * inset + title[:max(0, width - inset)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
     if parts and required <= width:
         (label, _), *segments = pad_powerline(((label, background), *parts), width)
@@ -107,9 +107,9 @@ def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
         if right:
             left = len(segments) - right
             values = [value for value, _ in segments]
-            if spare:
-                values[-1] += " "
-                spare -= 1
+            right_inset = min(inset, spare)
+            values[-1] += " " * right_inset
+            spare -= right_inset
             if left:
                 values[left - 1] += " " * spare
             else:
@@ -226,8 +226,18 @@ class TagBackground:
     width: int
     fills: tuple
     column: int = 0
+    extension: int = 0
+    first_row: int = 0
+    visible_rows: int = 0
     layer: ClassVar[int] = BEHIND_CELL_BACKGROUNDS
-    vertical_inset: ClassVar[int] = ELEMENT_GAP // 2
+
+    @property
+    def height(self):
+        return 3 if self.extension else 1
+
+    @property
+    def vertical_inset(self):
+        return CELL_HEIGHT - self.extension if self.extension else ELEMENT_GAP // 2
 
     @property
     def frame_key(self):
@@ -237,40 +247,43 @@ class TagBackground:
         return replace(self, position=self.position + offset)
 
     def visible(self, offset, height):
-        if offset < self.position <= offset + height:
-            return self.shifted(-offset)
+        start = max(self.position, offset + 1)
+        end = min(self.position + self.height, offset + height + 1)
+        if start < end:
+            return replace(self, position=start - offset, first_row=start - self.position,
+                           visible_rows=end - start)
         return None
 
     def render(self, image_id):
         stride = self.width * CELL_WIDTH * 4
-        pixels = bytearray(stride * CELL_HEIGHT)
+        rows = self.visible_rows or self.height
+        pixels = bytearray(stride * rows * CELL_HEIGHT)
         for column, width, color in self.fills:
-            tag = RoundedCard(1, width, 1, color, top=self.vertical_inset,
-                              bottom=self.vertical_inset, radius=9).rgba()
+            tag = RoundedCard(1, width, self.height, color, top=self.vertical_inset,
+                              bottom=self.vertical_inset, radius=9 + self.extension, first_row=self.first_row,
+                              visible_rows=rows).rgba()
             row_bytes = width * CELL_WIDTH * 4
-            for row in range(CELL_HEIGHT):
+            for row in range(rows * CELL_HEIGHT):
                 start = row * stride + column * CELL_WIDTH * 4
                 pixels[start:start + row_bytes] = tag[row * row_bytes:(row + 1) * row_bytes]
-        return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column, layer=self.layer)
+        return draw_rgba(pixels, self.width, rows, self.position, image_id, column=self.column, layer=self.layer)
 
 
 @dataclass(frozen=True)
 class TitleStrip(CardTitle):
     """Use the title renderer on a single row without allocating card body space."""
 
-    row_index: ClassVar[int] = 0
-    # Adjacent strips and tags each leave half of the gap within their own row.
-    vertical_padding: ClassVar[int] = -(ELEMENT_GAP // 2)
+    vertical_padding: ClassVar[int] = 4
 
     def layout(self, width):
-        rows = [self.row()]
+        rows = ["", self.row(), ""]
         if width < 4:
             return rows, []
-        surface = RoundedCard(1, width, 1, self.parts[0][1], top=self.start,
-                              bottom=CELL_HEIGHT - self.end, radius=8, title=self)
+        surface = RoundedCard(1, width, len(rows), self.parts[0][1], top=self.start,
+                              bottom=len(rows) * CELL_HEIGHT - self.end, radius=8, title=self)
         blocks = [surface]
         if self.icons:
-            blocks.append(TitleIcons(1, width, self))
+            blocks.append(TitleIcons(1 + self.row_index, width, self))
         return rows, blocks
 
 
@@ -284,6 +297,10 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
 
     content_top = occupied[0] * CELL_HEIGHT if occupied else 0
     content_bottom = (occupied[-1] + 1) * CELL_HEIGHT if occupied else 0
+    for index in occupied:
+        if isinstance(rows[index], TagRow) and rows[index].extension:
+            content_top = min(content_top, index * CELL_HEIGHT - rows[index].extension)
+            content_bottom = max(content_bottom, (index + 1) * CELL_HEIGHT + rows[index].extension)
     nested = [block for block in blocks if isinstance(block, RoundedCard)]
     for block in nested:
         start = (block.position - 1) * CELL_HEIGHT
@@ -302,7 +319,9 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     for row in rows:
         if isinstance(row, TagRow):
             tag_width = max(column + cells for column, cells, _ in row.fills)
-            tag_backgrounds.append(TagBackground(len(body) + 1, tag_width, row.fills, column=CARD_INSET))
+            position = len(body) + 1 - bool(row.extension)
+            tag_backgrounds.append(TagBackground(position, tag_width, row.fills, column=CARD_INSET,
+                                                  extension=row.extension))
         if not row:
             body.append("")
         elif isinstance(row, StyledRow):
