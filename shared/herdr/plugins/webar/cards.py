@@ -32,15 +32,16 @@ class CardTitle:
     icons: bool = False
     cell_size: tuple | None = None
     right_start: int | None = None
+    row_index: ClassVar[int] = TITLE_ROW
     vertical_padding: ClassVar[int] = TITLE_PADDING
 
     @property
     def start(self):
-        return TITLE_ROW * CELL_HEIGHT - self.vertical_padding
+        return self.row_index * CELL_HEIGHT - self.vertical_padding
 
     @property
     def end(self):
-        return (TITLE_ROW + 1) * CELL_HEIGHT + self.vertical_padding
+        return (self.row_index + 1) * CELL_HEIGHT + self.vertical_padding
 
     def row(self, *, colors=False):
         spans = []
@@ -94,9 +95,9 @@ def pad_powerline(parts, width):
 
 
 def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
-               background=TITLE_BACKGROUND, inset=2):
+               background=TITLE_BACKGROUND):
     """Build a full-width header with optional colored segments."""
-    label = " " * inset + title[:max(0, width - inset)]
+    label = "  " + title[:max(0, width - 2)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
     if parts and required <= width:
         (label, _), *segments = pad_powerline(((label, background), *parts), width)
@@ -204,6 +205,24 @@ class RoundedCard:
             self.title.paint(pixels, width, self.first_row)
         return draw_rgba(pixels, self.width, rows, self.position, image_id,
                          column=self.column, layer=self.layer)
+
+
+@dataclass(frozen=True)
+class TitleStrip(CardTitle):
+    """Use the title renderer on a single row without allocating card body space."""
+
+    row_index: ClassVar[int] = 0
+    vertical_padding: ClassVar[int] = 0
+
+    def layout(self, width):
+        rows = [self.row()]
+        if width < 4:
+            return rows, []
+        surface = RoundedCard(1, width, 1, self.parts[0][1], top=0, bottom=0, radius=8, title=self)
+        blocks = [surface]
+        if self.icons:
+            blocks.append(TitleIcons(1, width, self))
+        return rows, blocks
 
 
 def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None,

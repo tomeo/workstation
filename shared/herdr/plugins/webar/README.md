@@ -89,7 +89,7 @@ scrollable webar pane. Use the mouse wheel or focus the pane and use the arrow
 keys, Page Up/Down, or Home/End. The sections size to their content and the
 existing column width setting still applies. The consolidated PR list omits
 the summary counters. In the dashboard, Mail shows Inbox, In Progress, and
-Waiting in its title bar. The Today row inside Mail shows received, sent,
+Waiting in its title bar. The Today title strip inside Mail shows received, sent,
 and archived counts above the sender tags. An asterisk marks configured
 priority senders. PRs, Projects, and Staff
 use a shared outer card per section and an inset card per PR, project group,

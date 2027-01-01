@@ -8,8 +8,8 @@ import sys
 import time
 
 import boarding
-from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CARD_TEXT, CONTENT_PADDING,
-                   COUNT_BACKGROUND, OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, TitleIcons,
+from cards import (ATTENTION_BACKGROUND, CARD_INSET, CARD_TEXT, CONTENT_PADDING, COUNT_BACKGROUND,
+                   OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, TitleStrip,
                    card_section, card_stack, card_title)
 import fit
 import inbox
@@ -180,13 +180,14 @@ def pr_groups(source, width, header_width):
 
 def today_rows(received, sent, archived, width, cell_size):
     labels = (f"⬇️{received}", f"⬆️{sent}", f"✅{archived}")
-    parts = [(label, CARD_BACKGROUND) for label in labels]
-    row = card_title("Today", width, parts, right=3, cell_size=cell_size,
-                     background=CARD_BACKGROUND, inset=0)
-    if len(row.parts) == 1:
-        heading = StyledRow([("Today", "1;" + CARD_TEXT)])
-        return [heading, *tag_cloud(((label, "48;69;82") for label in labels), width)], []
-    return [row.row()], [TitleIcons(1, width, row)]
+    parts = [(label, MAIL_METRICS_BACKGROUND) for label in labels]
+    row = card_title("Today", width, parts, right=3)
+    inline = len(row.parts) > 1
+    strip = TitleStrip(row.parts, icons=inline, cell_size=cell_size, right_start=row.right_start)
+    rows, blocks = strip.layout(width)
+    if not inline:
+        rows.extend(tag_cloud(((label, "48;69;82") for label in labels), width))
+    return rows, blocks
 
 
 def mail_section(summary, counts, error, archived, width, red_senders, cell_size):

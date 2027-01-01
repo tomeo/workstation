@@ -8,10 +8,10 @@ from unittest.mock import patch
 
 import dashboard
 import fit
-from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
+from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
 from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CONTENT_PADDING, COUNT_BACKGROUND,
                    INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
-                   TITLE_ROW, RoundedCard, TitleIcons)
+                   TITLE_ROW, RoundedCard, TitleIcons, TitleStrip)
 
 
 class DashboardTests(unittest.TestCase):
@@ -210,12 +210,13 @@ class DashboardTests(unittest.TestCase):
         view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
         settings = {"inbox_red_senders": ["First Person"]}
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, settings, True)
-        mail, today, title_icons = blocks[:3]
+        mail, today, today_icons, title_icons = blocks[:4]
         self.assertEqual(mail.position, 2)
         self.assertEqual(mail.column, 0)
         self.assertEqual(today.column, 1)
         self.assertEqual(today.width, mail.width - 2)
-        self.assertIsInstance(today, TitleIcons)
+        self.assertIsInstance(today.title, TitleStrip)
+        self.assertEqual(today.height, 1)
         self.assertEqual(title_icons.column, mail.column)
         self.assertIn("Arena sign-in needed", rows[0])
         tag_row = next(line for line in rows[1:mail.height + 1] if "3 FP*" in line)
@@ -224,9 +225,14 @@ class DashboardTests(unittest.TestCase):
         mail_surfaces = [block for block in blocks if isinstance(block, RoundedCard)
                          and mail.position <= block.position < mail.position + mail.height
                          and (block is mail or block.column > mail.column)]
-        self.assertEqual(mail_surfaces, [mail])
+        self.assertEqual(mail_surfaces, [mail, today])
         self.assertTrue(all("PRs" not in line for line in rows[1:mail.height + 1]))
-        self.assertTrue(today.render(32).startswith(f"\033[{today.position};3H"))
+        self.assertTrue(today_icons.render(32).startswith(f"\033[{today.position};3H"))
+        payload = today.render(31).split(";", 2)[2].split("\033\\", 1)[0]
+        pixels = zlib.decompress(base64.b64decode(payload))
+        offset = (CELL_HEIGHT // 2 * today.width * CELL_WIDTH + CELL_WIDTH * 2) * 4
+        self.assertEqual(pixels[offset:offset + 4], bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(len(pixels), today.width * CELL_WIDTH * CELL_HEIGHT * 4)
 
     def test_mail_separates_folder_counts_from_today_and_preserves_narrow_values(self):
         view = dashboard.Dashboard()
