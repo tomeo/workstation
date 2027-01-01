@@ -271,6 +271,8 @@ class DashboardTests(unittest.TestCase):
                 self.assertIn("⏳—", rows[TITLE_ROW])
                 today_start = (today.position - 1) * CELL_HEIGHT + today.top
                 self.assertGreaterEqual(today_start - mail.title.end, CONTENT_PADDING)
+                today_end = (today.position - 1 + today.height) * CELL_HEIGHT - today.bottom
+                self.assertEqual(tags[0] * CELL_HEIGHT - today_end, 8)
                 self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - (tags[-1] + 1) * CELL_HEIGHT,
                                  2 * CONTENT_PADDING)
 
