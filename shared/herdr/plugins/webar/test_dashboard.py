@@ -9,7 +9,7 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
-from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND,
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND, ELEMENT_GAP,
                    INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip)
 
@@ -235,6 +235,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIsInstance(tag_background, TagBackground)
         self.assertEqual(tag_background.fills[0][2], (236, 153, 157))
         self.assertEqual(tag_background.position, today.position + 1)
+        self.assertEqual(today.bottom + tag_background.vertical_inset, ELEMENT_GAP)
         self.assertGreater(tag_background.layer, mail.layer)
         mail_surfaces = [block for block in blocks if isinstance(block, RoundedCard)
                          and mail.position <= block.position < mail.position + mail.height
@@ -247,13 +248,19 @@ class DashboardTests(unittest.TestCase):
         offset = (CELL_HEIGHT // 2 * today.width * CELL_WIDTH + CELL_WIDTH * 2) * 4
         self.assertEqual(pixels[offset:offset + 4], bytes((*TITLE_BACKGROUND, 255)))
         self.assertEqual(len(pixels), today.width * CELL_WIDTH * CELL_HEIGHT * 4)
-        self.assertEqual(today.bottom, 0)
+        self.assertEqual(today.top, today.bottom)
+        stride = today.width * CELL_WIDTH * 4
+        icon_payload = today_icons.render(32).split(";", 2)[2].split("\033\\", 1)[0]
+        icon_pixels = zlib.decompress(base64.b64decode(icon_payload))
+        self.assertFalse(any(icon_pixels[3:today.top * stride:4]))
+        self.assertFalse(any(icon_pixels[-today.bottom * stride + 3::4]))
         tag_payload = tag_background.render(33).split(";", 2)[2].split("\033\\", 1)[0]
         caps = zlib.decompress(base64.b64decode(tag_payload))
         stride = tag_background.width * CELL_WIDTH * 4
-        self.assertFalse(any(caps[3:3 * stride:4]))
-        self.assertFalse(any(caps[-3 * stride + 3::4]))
-        self.assertIn(255, caps[3 * stride + 3:-3 * stride:4])
+        inset = tag_background.vertical_inset * stride
+        self.assertFalse(any(caps[3:inset:4]))
+        self.assertFalse(any(caps[-inset + 3::4]))
+        self.assertIn(255, caps[inset + 3:-inset:4])
 
     def test_mail_separates_folder_counts_from_today_and_preserves_narrow_values(self):
         view = dashboard.Dashboard()

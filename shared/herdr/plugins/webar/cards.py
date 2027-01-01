@@ -24,6 +24,7 @@ CARD_WARNING_TEXT = "38;2;255;224;168"
 TITLE_PADDING = 8
 TITLE_EDGE_INSET = 4
 CONTENT_PADDING = 12
+ELEMENT_GAP = 6
 TITLE_ROW = 1
 
 
@@ -143,6 +144,12 @@ class TitleIcons:
         pixels = bytearray(pixel_width * CELL_HEIGHT * 4)
         paint_email_icons(pixels, pixel_width, (self.title.row(colors=True),),
                           CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
+        row_start = self.title.row_index * CELL_HEIGHT
+        stride = pixel_width * 4
+        top = stride * max(0, self.title.start - row_start)
+        bottom = stride * min(CELL_HEIGHT, self.title.end - row_start)
+        pixels[:top] = bytes(top)
+        pixels[bottom:] = bytes(len(pixels) - bottom)
         return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column)
 
 
@@ -220,6 +227,7 @@ class TagBackground:
     fills: tuple
     column: int = 0
     layer: ClassVar[int] = BEHIND_CELL_BACKGROUNDS
+    vertical_inset: ClassVar[int] = ELEMENT_GAP // 2
 
     @property
     def frame_key(self):
@@ -237,7 +245,8 @@ class TagBackground:
         stride = self.width * CELL_WIDTH * 4
         pixels = bytearray(stride * CELL_HEIGHT)
         for column, width, color in self.fills:
-            tag = RoundedCard(1, width, 1, color, top=3, bottom=3, radius=9).rgba()
+            tag = RoundedCard(1, width, 1, color, top=self.vertical_inset,
+                              bottom=self.vertical_inset, radius=9).rgba()
             row_bytes = width * CELL_WIDTH * 4
             for row in range(CELL_HEIGHT):
                 start = row * stride + column * CELL_WIDTH * 4
@@ -250,13 +259,14 @@ class TitleStrip(CardTitle):
     """Use the title renderer on a single row without allocating card body space."""
 
     row_index: ClassVar[int] = 0
-    vertical_padding: ClassVar[int] = 0
+    # Adjacent strips and tags each leave half of the gap within their own row.
+    vertical_padding: ClassVar[int] = -(ELEMENT_GAP // 2)
 
     def layout(self, width):
         rows = [self.row()]
         if width < 4:
             return rows, []
-        surface = RoundedCard(1, width, 1, self.parts[0][1], top=0,
+        surface = RoundedCard(1, width, 1, self.parts[0][1], top=self.start,
                               bottom=CELL_HEIGHT - self.end, radius=8, title=self)
         blocks = [surface]
         if self.icons:
