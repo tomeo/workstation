@@ -207,7 +207,7 @@ class RoundedCard:
 
 
 def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None,
-                 inset=CARD_INSET):
+                 inset=CARD_INSET, bottom_padding=CONTENT_PADDING):
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
@@ -249,7 +249,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     children = [replace(block.shifted(content_offset), column=block.column + inset)
                 for block in blocks]
     top = title.start if title else content_offset * CELL_HEIGHT + content_top - CONTENT_PADDING
-    bottom = (content_offset * CELL_HEIGHT + content_bottom + CONTENT_PADDING
+    bottom = (content_offset * CELL_HEIGHT + content_bottom + bottom_padding
               if content_bottom else title.end)
     # Reserve whole terminal rows for fractional padding; neighboring cards can share the blank row.
     body.extend([""] * max(0, ceil(bottom / CELL_HEIGHT) - len(body)))

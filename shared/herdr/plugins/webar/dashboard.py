@@ -8,8 +8,8 @@ import sys
 import time
 
 import boarding
-from cards import (ATTENTION_BACKGROUND, CARD_INSET, CARD_TEXT, COUNT_BACKGROUND, INNER_BACKGROUND,
-                   OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, append_card, card_section,
+from cards import (ATTENTION_BACKGROUND, CARD_INSET, CARD_TEXT, CONTENT_PADDING, COUNT_BACKGROUND,
+                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, card_section,
                    card_stack, card_title)
 import fit
 import inbox
@@ -32,7 +32,6 @@ MAIL_INBOX_BACKGROUND = (141, 48, 87)
 MAIL_METRICS_BACKGROUND = (48, 69, 82)
 MAIL_SENDER_COLORS = ("236;153;157", "180;194;201")
 MAIL_SENDER_FOREGROUND = "24;35;44"
-MAIL_CLOUD_BACKGROUND = (27, 42, 52)
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -189,10 +188,8 @@ def today_section(received, sent, archived, width, cell_size):
 
 
 def mail_section(summary, counts, error, archived, width, red_senders, cell_size):
-    inset = CARD_INSET + int(width >= 12)
-    body_width = max(1, width - 2 * inset)
-    tag_width = max(1, body_width - 2 * CARD_INSET)
-    tags = inbox.lines_for(None, counts, error, tag_width, red_senders, use_tag_cloud=True,
+    body_width = max(1, width - 2 * CARD_INSET)
+    tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True,
                            sender_colors=MAIL_SENDER_COLORS, sender_foreground=MAIL_SENDER_FOREGROUND,
                            priority_mark="*")
     parts, stats, blocks = [], [], []
@@ -209,11 +206,11 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         overflow = tag_cloud(((label, ";".join(map(str, color))) for label, color in parts), body_width)
         stats = overflow + stats
         blocks = [block.shifted(len(overflow)) for block in blocks]
-    if tags or summary is None:
-        cloud, cloud_surfaces = card_section(tags or ["… Loading"], [], body_width,
-                                             color=MAIL_CLOUD_BACKGROUND, inner=True)
-        append_card(stats, blocks, cloud, cloud_surfaces)
-    return card_section(stats, blocks, width, title=mail, inset=inset)
+    if summary is None and not tags:
+        tags = ["… Loading"]
+    # Keep the same section gap whether the last item is a native tag row or a child card.
+    footer = CONTENT_PADDING * (2 if tags else 1)
+    return card_section(stats + tags, blocks, width, title=mail, bottom_padding=footer)
 
 
 def project_total(data):

@@ -210,10 +210,11 @@ class DashboardTests(unittest.TestCase):
         view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
         settings = {"inbox_red_senders": ["First Person"]}
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, settings, True)
-        mail, today, totals, _, title_icons = blocks[:5]
+        mail, today, totals, title_icons = blocks[:4]
         self.assertEqual(mail.position, 2)
         self.assertEqual(mail.column, 0)
-        self.assertEqual(today.column, 2)
+        self.assertEqual(today.column, 1)
+        self.assertEqual(today.width, mail.width - 2)
         self.assertIsInstance(totals, TitleIcons)
         self.assertEqual(totals.column, today.column)
         self.assertEqual(title_icons.column, mail.column)
@@ -221,9 +222,13 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Arena sign-in needed", rows[0])
         tag_row = next(line for line in rows[1:mail.height + 1] if "3 FP*" in line)
         self.assertIn((" 3 FP* ", "1;38;2;24;35;44;48;2;236;153;157"), tag_row.spans)
-        self.assertEqual(blocks[3].color, dashboard.MAIL_CLOUD_BACKGROUND)
+        self.assertTrue(tag_row.startswith(" \ue0b6"))
+        mail_surfaces = [block for block in blocks if isinstance(block, RoundedCard)
+                         and mail.position <= block.position < mail.position + mail.height
+                         and (block is mail or block.column > mail.column)]
+        self.assertEqual(mail_surfaces, [mail, today])
         self.assertTrue(all("PRs" not in line for line in rows[1:mail.height + 1]))
-        self.assertTrue(totals.render(32).startswith(f"\033[{today.position + TITLE_ROW};4H"))
+        self.assertTrue(totals.render(32).startswith(f"\033[{today.position + TITLE_ROW};3H"))
 
     def test_mail_separates_folder_counts_from_today_and_preserves_narrow_values(self):
         view = dashboard.Dashboard()
