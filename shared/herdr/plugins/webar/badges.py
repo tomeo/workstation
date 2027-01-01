@@ -24,6 +24,15 @@ class StyledRow(str):
         return row
 
 
+class TagRow(StyledRow):
+    """Native tag labels with their backgrounds painted separately."""
+
+    def __new__(cls, spans, fills):
+        row = super().__new__(cls, spans)
+        row.fills = tuple(fills)
+        return row
+
+
 def render_line(line, index, width):
     if isinstance(line, StyledRow):
         return "".join(f"\033[{color}m{label}\033[0m" if color else label
@@ -73,9 +82,10 @@ def badge_cells(spans):
     return sum(1 if text in glyphs else fit.cells(text) for text, _ in spans)
 
 
-def tag_cloud(items, width, *, foreground="255;255;255", row_gap=False):
+def tag_cloud(items, width, *, foreground="255;255;255", padded=False):
     """Pack separate rounded tags into whole rows without splitting a tag."""
-    rows, spans, used = [], [], 0
+    rows, spans, fills, used = [], [], [], 0
+    padded = padded and width >= 3
     for label, color in items:
         label = label.strip()
         if not label:
@@ -91,17 +101,19 @@ def tag_cloud(items, width, *, foreground="255;255;255", row_gap=False):
             tag = capsule(shown + "…", color, foreground=foreground)
         cells = badge_cells(tag)
         if spans and used + 1 + cells > width:
-            rows.append(StyledRow(spans))
-            if row_gap:
-                rows.append("")
-            spans, used = [], 0
+            rows.append(TagRow(spans, fills) if padded else StyledRow(spans))
+            spans, fills, used = [], [], 0
         if spans:
             spans.append((" ", None))
             used += 1
-        spans.extend(tag)
+        if padded:
+            fills.append((used, cells, tuple(map(int, color.split(";")))))
+            spans.extend(((" ", None), (tag[1][0], f"1;38;2;{foreground}"), (" ", None)))
+        else:
+            spans.extend(tag)
         used += cells
     if spans:
-        rows.append(StyledRow(spans))
+        rows.append(TagRow(spans, fills) if padded else StyledRow(spans))
     return rows
 
 

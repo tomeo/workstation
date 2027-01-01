@@ -125,7 +125,7 @@ def project_groups(data, error, width, header_width):
         name = panel.clean(category)
         label, color, tag_color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, COUNT_BACKGROUND, "57;82;99"))
         tags = ((panel.clean(project), tag_color) for project, _ in entries)
-        rows.append(tag_cloud(tags, width, row_gap=True) or ["No projects"])
+        rows.append(tag_cloud(tags, width, padded=True) or ["No projects"])
         titles.append(card_title(label, header_width, [(str(len(entries)), color)], right=1) if label else None)
     return rows, titles
 
@@ -194,7 +194,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
     body_width = max(1, width - 2 * CARD_INSET)
     tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True,
                            sender_colors=MAIL_SENDER_COLORS, sender_foreground=MAIL_SENDER_FOREGROUND,
-                           priority_mark="*")
+                           priority_mark="*", padded_tags=True)
     parts, stats, blocks = [], [], []
     if summary is not None:
         opened, progress, received, sent, waiting = summary

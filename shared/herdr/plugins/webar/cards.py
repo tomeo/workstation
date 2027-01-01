@@ -5,7 +5,7 @@ from math import ceil
 from typing import ClassVar
 
 import fit
-from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, capsule, draw_rgba
+from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, TagRow, capsule, draw_rgba
 from panel import ColoredLine
 from tabler_icons import paint_email_icons
 
@@ -140,9 +140,8 @@ class TitleIcons:
     def render(self, image_id):
         pixel_width = self.width * CELL_WIDTH
         pixels = bytearray(pixel_width * CELL_HEIGHT * 4)
-        icon_area = min(CELL_HEIGHT, self.title.end - self.title.row_index * CELL_HEIGHT)
         paint_email_icons(pixels, pixel_width, (self.title.row(colors=True),),
-                          CELL_WIDTH, icon_area, cell_size=self.title.cell_size, first_row=0)
+                          CELL_WIDTH, CELL_HEIGHT, cell_size=self.title.cell_size, first_row=0)
         return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column)
 
 
@@ -176,7 +175,7 @@ class RoundedCard:
                            visible_rows=end - start)
         return None
 
-    def render(self, image_id):
+    def rgba(self):
         width = self.width * CELL_WIDTH
         height = self.height * CELL_HEIGHT
         top, bottom = self.top, height - self.bottom
@@ -204,8 +203,45 @@ class RoundedCard:
                 pixels.extend(edge[x * 4:(x + 1) * 4])
         if self.title and self.first_row * CELL_HEIGHT < self.title.end:
             self.title.paint(pixels, width, self.first_row)
-        return draw_rgba(pixels, self.width, rows, self.position, image_id,
+        return pixels
+
+    def render(self, image_id):
+        return draw_rgba(self.rgba(), self.width, self.visible_rows or self.height, self.position, image_id,
                          column=self.column, layer=self.layer)
+
+
+@dataclass(frozen=True)
+class TagBackground:
+    """Paint an entire row of inset capsules behind the native text."""
+
+    position: int
+    width: int
+    fills: tuple
+    column: int = 0
+    layer: ClassVar[int] = BEHIND_CELL_BACKGROUNDS
+
+    @property
+    def frame_key(self):
+        return self
+
+    def shifted(self, offset):
+        return replace(self, position=self.position + offset)
+
+    def visible(self, offset, height):
+        if offset < self.position <= offset + height:
+            return self.shifted(-offset)
+        return None
+
+    def render(self, image_id):
+        stride = self.width * CELL_WIDTH * 4
+        pixels = bytearray(stride * CELL_HEIGHT)
+        for column, width, color in self.fills:
+            tag = RoundedCard(1, width, 1, color, top=3, bottom=3, radius=9).rgba()
+            row_bytes = width * CELL_WIDTH * 4
+            for row in range(CELL_HEIGHT):
+                start = row * stride + column * CELL_WIDTH * 4
+                pixels[start:start + row_bytes] = tag[row * row_bytes:(row + 1) * row_bytes]
+        return draw_rgba(pixels, self.width, 1, self.position, image_id, column=self.column, layer=self.layer)
 
 
 @dataclass(frozen=True)
@@ -214,10 +250,6 @@ class TitleStrip(CardTitle):
 
     row_index: ClassVar[int] = 0
     vertical_padding: ClassVar[int] = 0
-
-    @property
-    def end(self):
-        return CELL_HEIGHT - 4
 
     def layout(self, width):
         rows = [self.row()]
@@ -256,7 +288,11 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     else:
         body = [""] if rows and rows[0] else []
     content_offset = len(body)
+    tag_backgrounds = []
     for row in rows:
+        if isinstance(row, TagRow):
+            tag_width = max(column + cells for column, cells, _ in row.fills)
+            tag_backgrounds.append(TagBackground(len(body) + 1, tag_width, row.fills, column=inset))
         if not row:
             body.append("")
         elif isinstance(row, StyledRow):
@@ -273,12 +309,14 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
             body.append(StyledRow([(" " * inset, None), (row, color_code)]))
     children = [replace(block.shifted(content_offset), column=block.column + inset)
                 for block in blocks]
+    children.extend(tag_backgrounds)
     top = title.start if title else content_offset * CELL_HEIGHT + content_top - CONTENT_PADDING
     bottom = (content_offset * CELL_HEIGHT + content_bottom + bottom_padding
               if content_bottom else title.end)
     # Reserve whole terminal rows for fractional padding; neighboring cards can share the blank row.
     body.extend([""] * max(0, ceil(bottom / CELL_HEIGHT) - len(body)))
-    layer = min((block.layer - 1 for block in nested), default=BEHIND_CELL_BACKGROUNDS)
+    surfaces = [*nested, *tag_backgrounds]
+    layer = min((block.layer - 1 for block in surfaces), default=BEHIND_CELL_BACKGROUNDS)
     surface = RoundedCard(1, width, len(body), color, top=top,
                           bottom=len(body) * CELL_HEIGHT - bottom,
                           radius=10 if inner else 14,
