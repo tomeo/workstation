@@ -17,7 +17,7 @@ import textwrap
 import time
 
 import fit
-from cards import ATTENTION_BACKGROUND, COUNT_BACKGROUND, TITLE_BACKGROUND, pad_powerline
+from cards import ATTENTION_BACKGROUND, CARD_INSET, COUNT_BACKGROUND, TITLE_BACKGROUND, pad_powerline
 from badges import StyledRow, badge_cells, badge_color, badge_strip, capsule, powerline, render_line
 from panel import clean, draw
 
@@ -155,7 +155,7 @@ def card_parts(pull, width):
     if width < 5:
         return ((label_with_ellipsis(repo_name, width), repo_rgb),)
 
-    repo_padding = "  " if width >= 10 else ""
+    repo_padding = " " * CARD_INSET if width >= 10 else ""
     space = width - 2 - len(repo_padding)
     review = pull.get("needs_review")
     clearance = min(4, max(0, space - fit.cells(number_label) - 5 - bool(review)))

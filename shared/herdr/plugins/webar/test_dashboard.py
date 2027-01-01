@@ -9,7 +9,7 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
-from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CONTENT_PADDING, COUNT_BACKGROUND,
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND,
                    INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip)
 
@@ -90,9 +90,16 @@ class DashboardTests(unittest.TestCase):
         for card in (block for block in blocks if isinstance(block, RoundedCard) and block.column and block.title):
             title_index = card.position - 1 + TITLE_ROW
             self.assertEqual(rows[title_index + 1], "")
-            self.assertTrue(rows[title_index + 2].startswith("   "))
-            self.assertTrue(rows[title_index + 2].strip())
-            self.assertEqual(card.top, card.title.start)
+            end = card.position - 1 + card.height
+            content = [index for index in range(title_index + 2, end) if rows[index]]
+            self.assertTrue(content)
+            for index in content:
+                self.assertEqual(len(rows[index]) - len(rows[index].lstrip()), card.column + CARD_INSET)
+                self.assertLessEqual(fit.cells(rows[index]), card.column + card.width - CARD_INSET)
+            top = (content[0] - card.position + 1) * CELL_HEIGHT - card.title.end
+            bottom = (end - content[-1] - 1) * CELL_HEIGHT - card.bottom
+            self.assertEqual(top, CARD_INSET * CELL_WIDTH)
+            self.assertEqual(bottom, top)
             self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, TITLE_PADDING)
             self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, TITLE_PADDING)
 
@@ -292,7 +299,7 @@ class DashboardTests(unittest.TestCase):
                 self.assertGreaterEqual(today_start - mail.title.end, CONTENT_PADDING)
                 self.assertEqual(tags[0], today.position)
                 self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - (tags[-1] + 1) * CELL_HEIGHT,
-                                 2 * CONTENT_PADDING)
+                                 today_start - mail.title.end)
 
     def test_card_title_fills_rounded_header_in_two_colors(self):
         title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])
@@ -303,10 +310,10 @@ class DashboardTests(unittest.TestCase):
             start = y * stride + x * 4
             return pixels[start:start + 4]
 
-        self.assertEqual(pixel(24, title.start - 1)[3], 0)
-        self.assertEqual(pixel(0, title.start)[3], 0)
-        self.assertEqual(pixel(24, title.start), bytes((*TITLE_BACKGROUND, 255)))
-        self.assertEqual(pixel(20 * 16 - 24, title.start), bytes((36, 98, 133, 255)))
+        self.assertEqual(pixel(24, block.top - 1)[3], 0)
+        self.assertEqual(pixel(0, block.top)[3], 0)
+        self.assertEqual(pixel(24, block.top), bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(pixel(20 * 16 - 24, block.top), bytes((36, 98, 133, 255)))
         self.assertEqual(pixel(24, title.end - 1), bytes((*TITLE_BACKGROUND, 255)))
         self.assertEqual(pixel(24, title.end), bytes((*CARD_BACKGROUND, 255)))
         self.assertEqual(TITLE_ROW * CELL_HEIGHT - title.start,
@@ -337,7 +344,7 @@ class DashboardTests(unittest.TestCase):
                     above = occupied[0] * CELL_HEIGHT - (header.end if header else surface.top)
                     below = (surface.height - occupied[-1] - 1) * CELL_HEIGHT - surface.bottom
                     self.assertGreaterEqual(above, CONTENT_PADDING)
-                    self.assertEqual(below, CONTENT_PADDING)
+                    self.assertEqual(below, above)
 
     def test_nested_sections_keep_groups_inside_their_outer_surfaces(self):
         view = dashboard.Dashboard()
@@ -370,22 +377,23 @@ class DashboardTests(unittest.TestCase):
             self.assertLessEqual(second.position + second.height, outside.position + outside.height)
             outer_bottom = (outside.position + outside.height) * CELL_HEIGHT - outside.bottom
             last_inner_bottom = (second.position + second.height) * CELL_HEIGHT - second.bottom
-            self.assertEqual(outer_bottom - last_inner_bottom, CONTENT_PADDING)
-            self.assertGreaterEqual((first.position - outside.position) * CELL_HEIGHT + first.top
-                                    - outside.title.end, CONTENT_PADDING)
-            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 12)
+            above = (first.position - outside.position) * CELL_HEIGHT + first.top - outside.title.end
+            self.assertGreaterEqual(above, CONTENT_PADDING)
+            self.assertEqual(outer_bottom - last_inner_bottom, above)
+            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 4)
         first_staff = blocks[7]
         staff_title = first_staff.position - 1 + TITLE_ROW
         self.assertEqual(rows[staff_title + 1], "")
-        self.assertEqual(rows[staff_title + 2], "   Alex")
+        self.assertEqual(rows[staff_title + 2], "  Alex")
         first_project = blocks[4]
         tag_index = next(index for index, row in enumerate(rows) if row.strip() == "Arena")
         tag_row = rows[tag_index]
-        self.assertTrue(tag_row.startswith("     Arena"))
+        self.assertTrue(tag_row.startswith("    Arena"))
         self.assertIn((" Arena ", "1;38;2;255;255;255"), tag_row.spans)
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
         self.assertEqual(tag_start - first_project.title.end, CELL_HEIGHT - TITLE_PADDING)
-        self.assertEqual(first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT, 6)
+        self.assertEqual(first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT,
+                         tag_start - first_project.title.end)
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)
@@ -398,7 +406,7 @@ class DashboardTests(unittest.TestCase):
             self.assertTrue(all(block.title.parts[0][1] == OUTER_TITLE_BACKGROUND for block in outer))
             gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
                     for left, right in zip(outer, outer[1:])]
-            self.assertEqual(gaps, [6, 6, 6])
+            self.assertEqual(gaps, [4, 16, 16])
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]

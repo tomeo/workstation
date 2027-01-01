@@ -21,8 +21,9 @@ COUNT_BACKGROUND = (57, 82, 99)
 ATTENTION_BACKGROUND = (105, 76, 38)
 CARD_TEXT = "38;2;236;245;247"
 CARD_WARNING_TEXT = "38;2;255;224;168"
-TITLE_PADDING = 6
-CONTENT_PADDING = 6
+TITLE_PADDING = 8
+TITLE_EDGE_INSET = 4
+CONTENT_PADDING = 12
 TITLE_ROW = 1
 
 
@@ -97,7 +98,7 @@ def pad_powerline(parts, width):
 def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
                background=TITLE_BACKGROUND):
     """Build a full-width header with optional colored segments."""
-    label = "  " + title[:max(0, width - 2)]
+    label = " " * CARD_INSET + title[:max(0, width - CARD_INSET)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
     if parts and required <= width:
         (label, _), *segments = pad_powerline(((label, background), *parts), width)
@@ -263,8 +264,7 @@ class TitleStrip(CardTitle):
         return rows, blocks
 
 
-def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None,
-                 inset=CARD_INSET, bottom_padding=CONTENT_PADDING):
+def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, title=None):
     """Wrap native text and optional child graphics in a rounded card."""
     if width < 4 or (not rows and not title):
         return rows, blocks
@@ -292,13 +292,13 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     for row in rows:
         if isinstance(row, TagRow):
             tag_width = max(column + cells for column, cells, _ in row.fills)
-            tag_backgrounds.append(TagBackground(len(body) + 1, tag_width, row.fills, column=inset))
+            tag_backgrounds.append(TagBackground(len(body) + 1, tag_width, row.fills, column=CARD_INSET))
         if not row:
             body.append("")
         elif isinstance(row, StyledRow):
-            body.append(StyledRow([(" " * inset, None), *row.spans]))
+            body.append(StyledRow([(" " * CARD_INSET, None), *row.spans]))
         elif isinstance(row, ColoredLine):
-            indent = [(" " * inset, None)]
+            indent = [(" " * CARD_INSET, None)]
             if row.badge and ";48;2;" in row.badge_color:
                 badge = capsule(row.badge, row.badge_color.rsplit(";48;2;", 1)[1])
                 body.append(StyledRow(indent + badge + [(row[len(row.badge):], row.color)]))
@@ -306,12 +306,15 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
                 body.append(StyledRow(indent + [(row, row.color)]))
         else:
             color_code = CARD_WARNING_TEXT if row.startswith("!") else CARD_TEXT
-            body.append(StyledRow([(" " * inset, None), (row, color_code)]))
-    children = [replace(block.shifted(content_offset), column=block.column + inset)
+            body.append(StyledRow([(" " * CARD_INSET, None), (row, color_code)]))
+    children = [replace(block.shifted(content_offset), column=block.column + CARD_INSET)
                 for block in blocks]
     children.extend(tag_backgrounds)
-    top = title.start if title else content_offset * CELL_HEIGHT + content_top - CONTENT_PADDING
-    bottom = (content_offset * CELL_HEIGHT + content_bottom + bottom_padding
+    content_start = content_offset * CELL_HEIGHT + content_top
+    top = title.start + TITLE_EDGE_INSET if title else content_start - CONTENT_PADDING
+    # Match the bottom inset to the space above the body after terminal-row alignment.
+    padding = content_start - title.end if title and content_bottom else CONTENT_PADDING
+    bottom = (content_offset * CELL_HEIGHT + content_bottom + padding
               if content_bottom else title.end)
     # Reserve whole terminal rows for fractional padding; neighboring cards can share the blank row.
     body.extend([""] * max(0, ceil(bottom / CELL_HEIGHT) - len(body)))
@@ -326,7 +329,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     return body, [surface, *children]
 
 
-def card_stack(groups, width, *, title=None, item_titles=None, item_inset=CARD_INSET):
+def card_stack(groups, width, *, title=None, item_titles=None):
     """Compose a common surface and one smaller rounded card per group."""
     rows, blocks = [], []
     for index, group in enumerate(groups):
@@ -339,15 +342,20 @@ def card_stack(groups, width, *, title=None, item_titles=None, item_inset=CARD_I
             rows.extend(group)
             continue
         body, surfaces = card_section(group, [], width - 2 * CARD_INSET,
-                                      color=INNER_BACKGROUND, inner=True, title=item_title,
-                                      inset=item_inset)
+                                      color=INNER_BACKGROUND, inner=True, title=item_title)
         append_card(rows, blocks, body, surfaces)
     return card_section(rows, blocks, width, title=title)
 
 
 def append_card(rows, blocks, body, surfaces):
     """Stack a rendered card, sharing the empty terminal row at the seam."""
-    shared_gap = int(bool(rows and body and not rows[-1] and not body[0]))
+    shared_gap = 0
+    if rows and body and not rows[-1] and not body[0] and surfaces:
+        previous = next((block for block in reversed(blocks) if isinstance(block, RoundedCard)
+                         and block.column == 0 and block.position + block.height - 1 == len(rows)), None)
+        first = surfaces[0]
+        if previous and isinstance(first, RoundedCard) and previous.bottom + first.top >= CELL_HEIGHT:
+            shared_gap = 1
     offset = len(rows) - shared_gap
     rows.extend(body[shared_gap:])
     blocks.extend(block.shifted(offset) for block in surfaces)

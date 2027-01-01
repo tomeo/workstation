@@ -8,9 +8,9 @@ import sys
 import time
 
 import boarding
-from cards import (ATTENTION_BACKGROUND, CARD_INSET, CARD_TEXT, CONTENT_PADDING, COUNT_BACKGROUND,
+from cards import (ATTENTION_BACKGROUND, CARD_INSET, CARD_TEXT, COUNT_BACKGROUND,
                    OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, TitleStrip,
-                   card_section, card_stack, card_title)
+                   append_card, card_section, card_stack, card_title)
 import fit
 import inbox
 import panel
@@ -211,8 +211,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         blocks = [block.shifted(len(overflow)) for block in blocks]
     if summary is None and not tags:
         tags = ["… Loading"]
-    # Match the section gap around Mail's inline content to the neighboring card stacks.
-    return card_section(stats + tags, blocks, width, title=mail, bottom_padding=2 * CONTENT_PADDING)
+    return card_section(stats + tags, blocks, width, title=mail)
 
 
 def project_total(data):
@@ -294,21 +293,19 @@ class Dashboard:
             sections.append(mail_section(summary, counts, self.email.error, archived,
                                          width, red_senders, cell_size))
         sections.append((meeting_lines(self.meetings, now, width), []))
-        nested_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
-        item_inset = CARD_INSET + int(width >= 12)
-        item_width = nested_width - 2 * (item_inset - CARD_INSET)
+        item_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
         header_width = max(4, width - 2 * CARD_INSET)
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), COUNT_BACKGROUND)] if self.pulls.value is not None else []
         pr_rows, pr_titles = pr_groups(self.pulls, item_width, header_width)
         pr_title = card_title("PRs", width, pr_status, right=1, background=OUTER_TITLE_BACKGROUND)
         sections.append(card_stack(pr_rows, width, title=pr_title,
-                                   item_titles=pr_titles, item_inset=item_inset))
+                                   item_titles=pr_titles))
         project_status = [(str(project_total(self.projects.value)), COUNT_BACKGROUND)] if self.projects.value is not None else []
         project_rows, project_titles = project_groups(self.projects.value, self.projects.error,
                                                       item_width, header_width)
         project_title = card_title("Projects", width, project_status, right=1, background=OUTER_TITLE_BACKGROUND)
         sections.append(card_stack(project_rows, width, title=project_title,
-                                   item_titles=project_titles, item_inset=item_inset))
+                                   item_titles=project_titles))
         staff_status = []
         if self.boarding.value is not None:
             incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)
@@ -318,7 +315,7 @@ class Dashboard:
                                                 item_width, header_width, now.date())
         staff_title = card_title("Staff", width, staff_status, right=2, background=OUTER_TITLE_BACKGROUND)
         sections.append(card_stack(staff_rows, width, title=staff_title,
-                                   item_titles=staff_titles, item_inset=item_inset))
+                                   item_titles=staff_titles))
         rows, graphics = prefix.copy(), []
         previous_title = False
         for section, blocks in sections:
@@ -328,10 +325,11 @@ class Dashboard:
             has_title = bool(has_card and blocks[0].title)
             if rows and rows[-1] and section[0] and not has_card:
                 rows.append("")
-            # The first and last partial rows of adjacent cards share a cell.
-            shared_edge = previous_title and has_title and not rows[-1] and not section[0]
-            graphics.extend(block.shifted(len(rows) - int(shared_edge)) for block in blocks)
-            rows.extend(section[int(shared_edge):])
+            if previous_title and has_title:
+                append_card(rows, graphics, section, blocks)
+            else:
+                graphics.extend(block.shifted(len(rows)) for block in blocks)
+                rows.extend(section)
             previous_title = has_title
         return rows, graphics
 
