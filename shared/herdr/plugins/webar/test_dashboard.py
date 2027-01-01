@@ -10,7 +10,7 @@ import dashboard
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
 from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND,
-                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
+                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TAG_VERTICAL_PADDING, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip)
 
 
@@ -130,10 +130,11 @@ class DashboardTests(unittest.TestCase):
         ]), None, 34, 36)
         self.assertEqual(len(rows), 2)
         self.assertEqual([" ".join(title.row().split()) for title in titles], ["WSG 3", "Vartex 2"])
-        flat = [row for group in rows for row in group]
+        flat = [row for group in rows for row in group if row]
+        self.assertEqual([len(group) for group in rows], [5, 3])
         self.assertEqual(len(flat), 3)
         self.assertEqual(flat[0].split(), ["Data", "Arena"])
-        self.assertTrue(flat[1].startswith("  Long reporting"))
+        self.assertTrue(flat[1].startswith("   Long reporting"))
         self.assertEqual(flat[2].split(), ["Libellus", "Pulse"])
         self.assertNotIn(POWERLINE_TRIANGLE, "".join(flat))
         self.assertTrue(all(badge_cells(row.spans) <= 34 for row in flat if row))
@@ -370,6 +371,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("↗ On Jan 04 2027 5d", headers)
         self.assertIn("↘ Off Jan 08 2027 9d", headers)
         self.assertFalse(any(isinstance(block, TitleIcons) for block in blocks))
+        tag_backgrounds = [block for block in blocks if isinstance(block, TagBackground)]
         blocks = [block for block in blocks if isinstance(block, RoundedCard)]
         self.assertEqual(len(blocks), 9)
         self.assertEqual({(block.title.start, block.title.end) for block in blocks},
@@ -396,12 +398,15 @@ class DashboardTests(unittest.TestCase):
         first_project = blocks[4]
         tag_index = next(index for index, row in enumerate(rows) if row.strip() == "Arena")
         tag_row = rows[tag_index]
-        self.assertTrue(tag_row.startswith("    Arena"))
-        self.assertIn((" Arena ", "1;38;2;255;255;255"), tag_row.spans)
+        self.assertTrue(tag_row.startswith("     Arena"))
+        self.assertIn(("  Arena  ", "1;38;2;255;255;255"), tag_row.spans)
+        tag_background = next(block for block in tag_backgrounds if block.position == tag_index)
+        self.assertEqual(tag_background.height * CELL_HEIGHT - 2 * tag_background.vertical_inset,
+                         CELL_HEIGHT + 2 * TAG_VERTICAL_PADDING)
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
-        self.assertEqual(tag_start - first_project.title.end, CELL_HEIGHT - TITLE_PADDING)
-        self.assertEqual(first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT,
-                         tag_start - first_project.title.end)
+        above = tag_start - TAG_VERTICAL_PADDING - first_project.title.end
+        below = first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT - TAG_VERTICAL_PADDING
+        self.assertEqual(above, below)
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)

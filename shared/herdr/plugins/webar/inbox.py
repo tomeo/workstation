@@ -237,11 +237,11 @@ def sender_rows(counts, width, red_senders):
 
 def lines_for(summary, counts, error, width, red_senders=(), secondary_senders=(), archive_label="",
               *, use_tag_cloud=False, sender_colors=(SENDER_RED, SENDER_GRAY),
-              sender_foreground="255;255;255", priority_mark="", roomy_tags=False):
+              sender_foreground="255;255;255", priority_mark="", padded_tags=False):
     if use_tag_cloud:
         red, gray = sender_colors
         badges = sender_badges(counts, red_senders, red=red, gray=gray, priority_mark=priority_mark)
-        senders = tag_cloud(badges, width, foreground=sender_foreground, roomy=roomy_tags)
+        senders = tag_cloud(badges, width, foreground=sender_foreground, padded=padded_tags)
     else:
         primary, secondary = {}, {}
         for name, count in (counts or {}).items():

@@ -24,7 +24,8 @@ CARD_WARNING_TEXT = "38;2;255;224;168"
 TITLE_PADDING = 8
 TITLE_EDGE_INSET = 4
 CONTENT_PADDING = 12
-ELEMENT_GAP = 6
+PADDING_TOLERANCE = 2
+TAG_VERTICAL_PADDING = 6
 TITLE_ROW = 1
 
 
@@ -226,18 +227,12 @@ class TagBackground:
     width: int
     fills: tuple
     column: int = 0
-    extension: int = 0
     first_row: int = 0
     visible_rows: int = 0
     layer: ClassVar[int] = BEHIND_CELL_BACKGROUNDS
 
-    @property
-    def height(self):
-        return 3 if self.extension else 1
-
-    @property
-    def vertical_inset(self):
-        return CELL_HEIGHT - self.extension if self.extension else ELEMENT_GAP // 2
+    height: ClassVar[int] = 3
+    vertical_inset: ClassVar[int] = CELL_HEIGHT - TAG_VERTICAL_PADDING
 
     @property
     def frame_key(self):
@@ -260,7 +255,7 @@ class TagBackground:
         pixels = bytearray(stride * rows * CELL_HEIGHT)
         for column, width, color in self.fills:
             tag = RoundedCard(1, width, self.height, color, top=self.vertical_inset,
-                              bottom=self.vertical_inset, radius=9 + self.extension, first_row=self.first_row,
+                              bottom=self.vertical_inset, radius=15, first_row=self.first_row,
                               visible_rows=rows).rgba()
             row_bytes = width * CELL_WIDTH * 4
             for row in range(rows * CELL_HEIGHT):
@@ -298,9 +293,9 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     content_top = occupied[0] * CELL_HEIGHT if occupied else 0
     content_bottom = (occupied[-1] + 1) * CELL_HEIGHT if occupied else 0
     for index in occupied:
-        if isinstance(rows[index], TagRow) and rows[index].extension:
-            content_top = min(content_top, index * CELL_HEIGHT - rows[index].extension)
-            content_bottom = max(content_bottom, (index + 1) * CELL_HEIGHT + rows[index].extension)
+        if isinstance(rows[index], TagRow):
+            content_top = min(content_top, index * CELL_HEIGHT - TAG_VERTICAL_PADDING)
+            content_bottom = max(content_bottom, (index + 1) * CELL_HEIGHT + TAG_VERTICAL_PADDING)
     nested = [block for block in blocks if isinstance(block, RoundedCard)]
     for block in nested:
         start = (block.position - 1) * CELL_HEIGHT
@@ -310,7 +305,8 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     if title:
         body = [""] * TITLE_ROW + [title.row()]
         if content_bottom:
-            gap = title.end + CONTENT_PADDING - (len(body) * CELL_HEIGHT + content_top)
+            # A small rounding difference should not cost a whole terminal row.
+            gap = title.end + CONTENT_PADDING - PADDING_TOLERANCE - (len(body) * CELL_HEIGHT + content_top)
             body.extend([""] * max(0, ceil(gap / CELL_HEIGHT)))
     else:
         body = [""] if rows and rows[0] else []
@@ -319,9 +315,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     for row in rows:
         if isinstance(row, TagRow):
             tag_width = max(column + cells for column, cells, _ in row.fills)
-            position = len(body) + 1 - bool(row.extension)
-            tag_backgrounds.append(TagBackground(position, tag_width, row.fills, column=CARD_INSET,
-                                                  extension=row.extension))
+            tag_backgrounds.append(TagBackground(len(body), tag_width, row.fills, column=CARD_INSET))
         if not row:
             body.append("")
         elif isinstance(row, StyledRow):

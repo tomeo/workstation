@@ -194,7 +194,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
     body_width = max(1, width - 2 * CARD_INSET)
     tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True,
                            sender_colors=MAIL_SENDER_COLORS, sender_foreground=MAIL_SENDER_FOREGROUND,
-                           priority_mark="*", roomy_tags=True)
+                           priority_mark="*", padded_tags=True)
     parts, stats, blocks = [], [], []
     if summary is not None:
         opened, progress, received, sent, waiting = summary
