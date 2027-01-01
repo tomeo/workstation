@@ -8,9 +8,9 @@ import sys
 import time
 
 import boarding
-from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CARD_TEXT, COUNT_BACKGROUND,
-                   INNER_BACKGROUND, CardTitle, RoundedCard, append_card, card_section, card_stack,
-                   card_title)
+from cards import (ATTENTION_BACKGROUND, CARD_INSET, CARD_TEXT, COUNT_BACKGROUND, INNER_BACKGROUND,
+                   OUTER_TITLE_BACKGROUND, CardTitle, RoundedCard, append_card, card_section,
+                   card_stack, card_title)
 import fit
 import inbox
 import panel
@@ -30,7 +30,9 @@ STAFF_COLORS = {"on": (42, 84, 102), "off": (87, 67, 103)}
 STAFF_DATE_BACKGROUND = (41, 62, 73)
 MAIL_INBOX_BACKGROUND = (141, 48, 87)
 MAIL_METRICS_BACKGROUND = (48, 69, 82)
-MAIL_SENDER_COLORS = ("148;50;59", "78;84;92")
+MAIL_SENDER_COLORS = ("236;153;157", "180;194;201")
+MAIL_SENDER_FOREGROUND = "24;35;44"
+MAIL_CLOUD_BACKGROUND = (27, 42, 52)
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -170,7 +172,7 @@ def pr_groups(source, width, header_width):
         titles.append(None)
     for pull in active:
         parts = pulls.card_parts(pull, header_width)
-        needs_marker = pull.get("needs_review") and (len(parts) < 2 or not parts[1][0].endswith("!"))
+        needs_marker = pull.get("needs_review") and (len(parts) < 2 or not parts[1][0].rstrip().endswith("!"))
         prefix = "! " if needs_marker and width >= 6 else ""
         groups.append(pulls.card_description(pull, width, prefix=prefix))
         titles.append(CardTitle(parts))
@@ -189,8 +191,10 @@ def today_section(received, sent, archived, width, cell_size):
 def mail_section(summary, counts, error, archived, width, red_senders, cell_size):
     inset = CARD_INSET + int(width >= 12)
     body_width = max(1, width - 2 * inset)
-    tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True,
-                           sender_colors=MAIL_SENDER_COLORS, priority_mark="*")
+    tag_width = max(1, body_width - 2 * CARD_INSET)
+    tags = inbox.lines_for(None, counts, error, tag_width, red_senders, use_tag_cloud=True,
+                           sender_colors=MAIL_SENDER_COLORS, sender_foreground=MAIL_SENDER_FOREGROUND,
+                           priority_mark="*")
     parts, stats, blocks = [], [], []
     if summary is not None:
         opened, progress, received, sent, waiting = summary
@@ -199,15 +203,15 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         parts = [(f"✉️{opened}", MAIL_INBOX_BACKGROUND),
                  (f"🚧{progress}", COUNT_BACKGROUND), (f"⏳{waiting}", MAIL_METRICS_BACKGROUND)]
         stats, blocks = today_section(received, sent, archived or "—", body_width, cell_size)
-    mail = card_title("Mail", width, parts, icons=bool(parts), cell_size=cell_size, right=len(parts))
+    mail = card_title("Mail", width, parts, icons=bool(parts), cell_size=cell_size, right=len(parts),
+                      background=OUTER_TITLE_BACKGROUND)
     if parts and len(mail.parts) == 1:
         overflow = tag_cloud(((label, ";".join(map(str, color))) for label, color in parts), body_width)
         stats = overflow + stats
         blocks = [block.shifted(len(overflow)) for block in blocks]
     if tags or summary is None:
-        # The cloud shares the Mail surface but keeps the same interior padding as other groups.
         cloud, cloud_surfaces = card_section(tags or ["… Loading"], [], body_width,
-                                             color=CARD_BACKGROUND, inner=True, inset=0)
+                                             color=MAIL_CLOUD_BACKGROUND, inner=True)
         append_card(stats, blocks, cloud, cloud_surfaces)
     return card_section(stats, blocks, width, title=mail, inset=inset)
 
@@ -297,12 +301,14 @@ class Dashboard:
         header_width = max(4, width - 2 * CARD_INSET)
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), COUNT_BACKGROUND)] if self.pulls.value is not None else []
         pr_rows, pr_titles = pr_groups(self.pulls, item_width, header_width)
-        sections.append(card_stack(pr_rows, width, title=card_title("PRs", width, pr_status, right=1),
+        pr_title = card_title("PRs", width, pr_status, right=1, background=OUTER_TITLE_BACKGROUND)
+        sections.append(card_stack(pr_rows, width, title=pr_title,
                                    item_titles=pr_titles, item_inset=item_inset))
         project_status = [(str(project_total(self.projects.value)), COUNT_BACKGROUND)] if self.projects.value is not None else []
         project_rows, project_titles = project_groups(self.projects.value, self.projects.error,
                                                       item_width, header_width)
-        sections.append(card_stack(project_rows, width, title=card_title("Projects", width, project_status, right=1),
+        project_title = card_title("Projects", width, project_status, right=1, background=OUTER_TITLE_BACKGROUND)
+        sections.append(card_stack(project_rows, width, title=project_title,
                                    item_titles=project_titles, item_inset=item_inset))
         staff_status = []
         if self.boarding.value is not None:
@@ -311,7 +317,8 @@ class Dashboard:
             staff_status = [(f"↗ {incoming}", STAFF_COLORS["on"]), (f"↘ {outgoing}", STAFF_COLORS["off"])]
         staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error,
                                                 item_width, header_width, now.date())
-        sections.append(card_stack(staff_rows, width, title=card_title("Staff", width, staff_status, right=2),
+        staff_title = card_title("Staff", width, staff_status, right=2, background=OUTER_TITLE_BACKGROUND)
+        sections.append(card_stack(staff_rows, width, title=staff_title,
                                    item_titles=staff_titles, item_inset=item_inset))
         rows, graphics = prefix.copy(), []
         previous_title = False

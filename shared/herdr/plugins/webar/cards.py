@@ -16,6 +16,7 @@ BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
 INNER_BACKGROUND = (44, 62, 72)
 TITLE_BACKGROUND = (29, 47, 57)
+OUTER_TITLE_BACKGROUND = (77, 103, 119)
 COUNT_BACKGROUND = (57, 82, 99)
 ATTENTION_BACKGROUND = (105, 76, 38)
 CARD_TEXT = "38;2;236;245;247"
@@ -79,16 +80,30 @@ class CardTitle:
                 pixels[offset:offset + 3] = current
 
 
+def pad_powerline(parts, width):
+    """Add one cell on both sides of painted dividers when the labels fit."""
+    spare = width - sum(fit.cells(label) for label, _ in parts) - len(parts) + 1
+    padded = list(parts)
+    for index, ((_, left_color), (right, right_color)) in enumerate(zip(parts, parts[1:])):
+        if left_color != right_color and spare >= 2:
+            padded_left, _ = padded[index]
+            padded[index] = (padded_left + " ", left_color)
+            padded[index + 1] = (" " + right, right_color)
+            spare -= 2
+    return tuple(padded)
+
+
 def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
                background=TITLE_BACKGROUND):
     """Build a full-width header with optional colored segments."""
     label = "  " + title[:max(0, width - 2)]
     required = fit.cells(label) + sum(1 + fit.cells(value) for value, _ in parts)
     if parts and required <= width:
-        spare = width - required
+        (label, _), *segments = pad_powerline(((label, background), *parts), width)
+        spare = width - fit.cells(label) - sum(1 + fit.cells(value) for value, _ in segments)
         if right:
-            left = len(parts) - right
-            values = [value for value, _ in parts]
+            left = len(segments) - right
+            values = [value for value, _ in segments]
             if spare:
                 values[-1] += " "
                 spare -= 1
@@ -96,13 +111,9 @@ def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
                 values[left - 1] += " " * spare
             else:
                 label += " " * spare
-            segments = tuple((value, color) for value, (_, color) in zip(values, parts))
-            return CardTitle(((label, background), *segments), icons, cell_size, left + 1)
-        if spare > len(parts):
-            label += " "
-        values = tuple((" " * (index < spare) + value, color)
-                       for index, (value, color) in enumerate(parts))
-        return CardTitle(((label, background), *values), icons, cell_size)
+            padded_segments = tuple((value, color) for value, (_, color) in zip(values, segments))
+            return CardTitle(((label, background), *padded_segments), icons, cell_size, left + 1)
+        return CardTitle(((label, background), *segments), icons, cell_size)
     return CardTitle(((label, background),), icons, cell_size)
 
 

@@ -10,8 +10,8 @@ import dashboard
 import fit
 from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
 from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CONTENT_PADDING, COUNT_BACKGROUND,
-                   INNER_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING, TITLE_ROW, RoundedCard,
-                   TitleIcons)
+                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING,
+                   TITLE_ROW, RoundedCard, TitleIcons)
 
 
 class DashboardTests(unittest.TestCase):
@@ -42,11 +42,14 @@ class DashboardTests(unittest.TestCase):
         repo, number, username = [label.strip() for label, _ in header.title.parts]
         self.assertEqual((repo, number), ("workstation", "5!"))
         self.assertEqual(header.title.parts[1][1], ATTENTION_BACKGROUND)
-        self.assertTrue(username.startswith("example-long"))
+        self.assertTrue(username.startswith("example-"))
         self.assertTrue(username.endswith("…"))
         self.assertLessEqual(fit.cells(header.title.row()), header.width)
         self.assertNotIn("#", header.title.row())
         self.assertNotIn("@", header.title.row())
+        for (left, _), (right, _) in zip(header.title.parts, header.title.parts[1:]):
+            self.assertTrue(left.endswith(" "))
+            self.assertTrue(right.startswith(" "))
         description = header.position + TITLE_ROW + 1
         self.assertIn("Review the changes and check", rows[description])
         self.assertIn("all records before merging", rows[description + 1])
@@ -217,7 +220,8 @@ class DashboardTests(unittest.TestCase):
         self.assertLess(mail.layer, today.layer)
         self.assertIn("Arena sign-in needed", rows[0])
         tag_row = next(line for line in rows[1:mail.height + 1] if "3 FP*" in line)
-        self.assertIn((" 3 FP* ", "1;38;2;255;255;255;48;2;148;50;59"), tag_row.spans)
+        self.assertIn((" 3 FP* ", "1;38;2;24;35;44;48;2;236;153;157"), tag_row.spans)
+        self.assertEqual(blocks[3].color, dashboard.MAIL_CLOUD_BACKGROUND)
         self.assertTrue(all("PRs" not in line for line in rows[1:mail.height + 1]))
         self.assertTrue(totals.render(32).startswith(f"\033[{today.position + TITLE_ROW};4H"))
 
@@ -231,6 +235,9 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(" ".join(rows[TITLE_ROW].split()), "Mail ✉️42 🚧3 ⏳7")
         self.assertEqual(fit.cells(mail.title.row()), mail.width)
         self.assertEqual(mail.title.parts[1][1], dashboard.MAIL_INBOX_BACKGROUND)
+        for (left, _), (right, _) in zip(mail.title.parts, mail.title.parts[1:]):
+            self.assertTrue(left.endswith(" "))
+            self.assertTrue(right.startswith(" "))
         self.assertEqual(" ".join(rows[today.position - 1 + TITLE_ROW].split()), "Today ⬇️11 ⬆️5 ✅8")
         icon_layer = next(block for block in blocks if isinstance(block, TitleIcons) and block.column == 0)
         self.assertEqual(icon_layer.title.cell_size, (16, 34))
@@ -363,6 +370,7 @@ class DashboardTests(unittest.TestCase):
             _, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, True)
             outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
             self.assertEqual(len(outer), 4)
+            self.assertTrue(all(block.title.parts[0][1] == OUTER_TITLE_BACKGROUND for block in outer))
             gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
                     for left, right in zip(outer, outer[1:])]
             self.assertEqual(gaps, [6, 6, 6])

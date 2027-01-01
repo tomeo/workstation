@@ -31,13 +31,13 @@ def render_line(line, index, width):
     return styled_line(line, index, width)
 
 
-def badge_color(background):
-    return f"1;38;2;255;255;255;48;2;{background}"
+def badge_color(background, foreground="255;255;255"):
+    return f"1;38;2;{foreground};48;2;{background}"
 
 
-def capsule(label, background):
+def capsule(label, background, *, foreground="255;255;255"):
     cap_color = f"38;2;{background}"
-    return [("\ue0b6", cap_color), (label, badge_color(background)), ("\ue0b4", cap_color)]
+    return [("\ue0b6", cap_color), (label, badge_color(background, foreground)), ("\ue0b4", cap_color)]
 
 
 def badge_strip(items):
@@ -73,7 +73,7 @@ def badge_cells(spans):
     return sum(1 if text in glyphs else fit.cells(text) for text, _ in spans)
 
 
-def tag_cloud(items, width):
+def tag_cloud(items, width, *, foreground="255;255;255"):
     """Pack separate rounded tags into whole rows without splitting a tag."""
     rows, spans, used = [], [], 0
     for label, color in items:
@@ -81,14 +81,14 @@ def tag_cloud(items, width):
         if not label:
             continue
         if width < 3:
-            tag = [(fit.split_cells(label, width)[0], badge_color(color))]
+            tag = [(fit.split_cells(label, width)[0], badge_color(color, foreground))]
         elif fit.cells(label) + 4 <= width:
-            tag = capsule(f" {label} ", color)
+            tag = capsule(f" {label} ", color, foreground=foreground)
         elif fit.cells(label) + 2 <= width:
-            tag = capsule(label, color)
+            tag = capsule(label, color, foreground=foreground)
         else:
             shown = fit.split_cells(label, width - 3)[0]
-            tag = capsule(shown + "…", color)
+            tag = capsule(shown + "…", color, foreground=foreground)
         cells = badge_cells(tag)
         if spans and used + 1 + cells > width:
             rows.append(StyledRow(spans))
