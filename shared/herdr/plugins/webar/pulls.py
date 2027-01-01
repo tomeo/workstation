@@ -158,20 +158,22 @@ def card_parts(pull, width):
     padding = " " if width >= fit.cells(number_label) + 9 else ""
     repo_padding = "  " if width >= 10 else padding
     space = width - 2 - len(repo_padding) - 2 * len(padding)
-    number_label = label_with_ellipsis(number_label, space - 2)
+    review = pull.get("needs_review")
+    marker = "!" if review and fit.cells(number_label) + 1 <= space - 2 else ""
+    number_label = label_with_ellipsis(number_label, space - 2) + marker
     available = space - fit.cells(number_label)
     minimum_username = min(4, fit.cells(username), available - 1)
     repo_name = label_with_ellipsis(repo_name, available - minimum_username)
     username = label_with_ellipsis(username, available - fit.cells(repo_name))
     return (
         (repo_padding + repo_name, repo_rgb),
-        (padding + number_label, ATTENTION_BACKGROUND if pull.get("needs_review") else COUNT_BACKGROUND),
+        (padding + number_label, ATTENTION_BACKGROUND if review else COUNT_BACKGROUND),
         (padding + username, TITLE_BACKGROUND),
     )
 
 
-def card_description(pull, width):
-    text = title(pull.get("title"))
+def card_description(pull, width, *, prefix=""):
+    text = prefix + title(pull.get("title"))
     first, rest = fit.split_cells(text, width, at_word=True)
     if not rest:
         return [first]

@@ -8,9 +8,9 @@ import sys
 import time
 
 import boarding
-from cards import (ATTENTION_BACKGROUND, CARD_INSET, COUNT_BACKGROUND,
-                   INNER_BACKGROUND, CardTitle, RoundedCard, card_section,
-                   card_stack, card_title)
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CARD_TEXT, COUNT_BACKGROUND,
+                   INNER_BACKGROUND, CardTitle, RoundedCard, append_card, card_section, card_stack,
+                   card_title)
 import fit
 import inbox
 import panel
@@ -23,13 +23,14 @@ from terminal_cells import CellGeometry, read_keys, terminal_input
 from badges import (ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
                     tag_cloud)
 
-PROJECT_WSG = ("WSG", (59, 96, 121), "56;86;101")
-PROJECT_VARTEX = ("Vartex", (103, 82, 118), "87;74;101")
+PROJECT_WSG = ("WSG", (48, 84, 115), "48;84;115")
+PROJECT_VARTEX = ("Vartex", (87, 67, 103), "87;67;103")
 PROJECT_GROUP_STYLES = {"wsg": PROJECT_WSG, "vtx": PROJECT_VARTEX, "vartex": PROJECT_VARTEX}
-STAFF_COLORS = {"on": (54, 97, 91), "off": (92, 77, 109)}
-STAFF_DATE_BACKGROUND = (44, 68, 79)
-MAIL_INBOX_BACKGROUND = (163, 52, 99)
-MAIL_METRICS_BACKGROUND = (41, 62, 71)
+STAFF_COLORS = {"on": (42, 84, 102), "off": (87, 67, 103)}
+STAFF_DATE_BACKGROUND = (41, 62, 73)
+MAIL_INBOX_BACKGROUND = (141, 48, 87)
+MAIL_METRICS_BACKGROUND = (48, 69, 82)
+MAIL_SENDER_COLORS = ("148;50;59", "78;84;92")
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -121,7 +122,7 @@ def project_groups(data, error, width, header_width):
     rows, titles = ([notices], [None]) if notices else ([], [])
     for category, entries in groups:
         name = panel.clean(category)
-        label, color, tag_color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, COUNT_BACKGROUND, "59;88;103"))
+        label, color, tag_color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, COUNT_BACKGROUND, "57;82;99"))
         tags = ((panel.clean(project), tag_color) for project, _ in entries)
         rows.append(tag_cloud(tags, width) or ["No projects"])
         titles.append(card_title(label, header_width, [(str(len(entries)), color)], right=1) if label else None)
@@ -149,7 +150,7 @@ def staff_groups(data, error, width, header_width, today):
         rows = []
         while remaining:
             line, remaining = fit.split_cells(remaining, max(2, width), at_word=True)
-            rows.append(StyledRow([(line, "1;38;2;244;248;250")]))
+            rows.append(StyledRow([(line, "1;" + CARD_TEXT)]))
         if len(title.parts) == 1:
             for detail, _ in details:
                 rows.append(StyledRow([(trim(detail, width), MUTED_COLOR)]))
@@ -168,8 +169,11 @@ def pr_groups(source, width, header_width):
         groups.append(pulls.lines_for(None, source.error, width, show_counts=False))
         titles.append(None)
     for pull in active:
-        groups.append(pulls.card_description(pull, width))
-        titles.append(CardTitle(pulls.card_parts(pull, header_width)))
+        parts = pulls.card_parts(pull, header_width)
+        needs_marker = pull.get("needs_review") and (len(parts) < 2 or not parts[1][0].endswith("!"))
+        prefix = "! " if needs_marker and width >= 6 else ""
+        groups.append(pulls.card_description(pull, width, prefix=prefix))
+        titles.append(CardTitle(parts))
     return groups, titles
 
 
@@ -178,7 +182,7 @@ def today_section(received, sent, archived, width, cell_size):
     parts = [(label, MAIL_METRICS_BACKGROUND) for label in labels]
     title = card_title("Today", width, parts, right=3, icons=True, cell_size=cell_size)
     rows = [] if len(title.parts) > 1 else tag_cloud(
-        ((label, "41;62;71") for label in labels), max(1, width - 2 * CARD_INSET))
+        ((label, "48;69;82") for label in labels), max(1, width - 2 * CARD_INSET))
     return card_section(rows, [], width, color=INNER_BACKGROUND, inner=True, title=title)
 
 
@@ -186,7 +190,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
     inset = CARD_INSET + int(width >= 12)
     body_width = max(1, width - 2 * inset)
     tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True,
-                           sender_colors=("132;61;75", "82;101;112"))
+                           sender_colors=MAIL_SENDER_COLORS, priority_mark="*")
     parts, stats, blocks = [], [], []
     if summary is not None:
         opened, progress, received, sent, waiting = summary
@@ -200,7 +204,12 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         overflow = tag_cloud(((label, ";".join(map(str, color))) for label, color in parts), body_width)
         stats = overflow + stats
         blocks = [block.shifted(len(overflow)) for block in blocks]
-    return card_section(stats + tags or ["… Loading"], blocks, width, title=mail, inset=inset)
+    if tags or summary is None:
+        # The cloud shares the Mail surface but keeps the same interior padding as other groups.
+        cloud, cloud_surfaces = card_section(tags or ["… Loading"], [], body_width,
+                                             color=CARD_BACKGROUND, inner=True, inset=0)
+        append_card(stats, blocks, cloud, cloud_surfaces)
+    return card_section(stats, blocks, width, title=mail, inset=inset)
 
 
 def project_total(data):

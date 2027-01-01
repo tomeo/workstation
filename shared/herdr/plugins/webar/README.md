@@ -90,14 +90,16 @@ keys, Page Up/Down, or Home/End. The sections size to their content and the
 existing column width setting still applies. The consolidated PR list omits
 the summary counters. In the dashboard, Mail shows Inbox, In Progress, and
 Waiting in its title bar. The Today card inside Mail shows received, sent,
-and archived counts above the sender tags. PRs, Projects, and Staff
+and archived counts above the sender tags. An asterisk marks configured
+priority senders. PRs, Projects, and Staff
 use a shared outer card per section and an inset card per PR, project group,
 or person. Each PR has a single-line Powerline header with the repository, number,
 and GitHub username, followed by up to two description lines. If the header
 is too narrow, the username is shortened first and the PR number is kept.
 Full-width Powerline titles share one height and right-align open PRs, total
-projects, and separate onboarding and offboarding counts. Amber marks a PR
-that requests your review or a Staff event happening today. Each Staff card
+projects, and separate onboarding and offboarding counts. An exclamation
+mark identifies PRs that request your review. Amber reinforces that marker
+and the Today label for Staff events. Each Staff card
 shows an arrow, On or Off, the date, and a right-aligned segment for calendar
 days until or since the event. Project tags share their group's blue or plum
 palette. Set `"dashboard": false` and

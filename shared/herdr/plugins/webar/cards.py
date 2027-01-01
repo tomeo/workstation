@@ -9,16 +9,18 @@ from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, capsule, draw_rgba
 from panel import ColoredLine
 from tabler_icons import paint_email_icons
 
-CARD_BACKGROUND = (70, 97, 106)  # Cool grey-blue for the workstation's Solarized theme.
+CARD_BACKGROUND = (61, 83, 94)
 # Kitty draws negative layers below glyphs, and this range also sits behind
 # ANSI cell backgrounds so that colored badge segments stay in front.
 BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
-INNER_BACKGROUND = (52, 73, 82)
-TITLE_BACKGROUND = (37, 61, 70)
-COUNT_BACKGROUND = (59, 88, 103)
-ATTENTION_BACKGROUND = (109, 83, 54)
-TITLE_PADDING = 8
+INNER_BACKGROUND = (44, 62, 72)
+TITLE_BACKGROUND = (29, 47, 57)
+COUNT_BACKGROUND = (57, 82, 99)
+ATTENTION_BACKGROUND = (105, 76, 38)
+CARD_TEXT = "38;2;236;245;247"
+CARD_WARNING_TEXT = "38;2;255;224;168"
+TITLE_PADDING = 6
 CONTENT_PADDING = 6
 TITLE_ROW = 1
 
@@ -45,7 +47,7 @@ class CardTitle:
             if part:
                 spans.append((" ", None))
             emphasized = part == 0 or (self.right_start is not None and part >= self.right_start)
-            foreground = "38;2;255;224;168" if color == ATTENTION_BACKGROUND else "38;2;236;245;247"
+            foreground = CARD_WARNING_TEXT if color == ATTENTION_BACKGROUND else CARD_TEXT
             style = "1;" + foreground if emphasized else foreground
             if colors:
                 style += ";48;2;" + ";".join(map(str, color))
@@ -231,7 +233,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
             else:
                 body.append(StyledRow(indent + [(row, row.color)]))
         else:
-            color_code = "33" if row.startswith("!") else None
+            color_code = CARD_WARNING_TEXT if row.startswith("!") else CARD_TEXT
             body.append(StyledRow([(" " * inset, None), (row, color_code)]))
     children = [replace(block.shifted(content_offset), column=block.column + inset)
                 for block in blocks]

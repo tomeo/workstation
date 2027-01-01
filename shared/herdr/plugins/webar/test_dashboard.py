@@ -10,7 +10,8 @@ import dashboard
 import fit
 from badges import CELL_HEIGHT, POWERLINE_TRIANGLE, badge_cells
 from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CONTENT_PADDING, COUNT_BACKGROUND,
-                   TITLE_BACKGROUND, TITLE_PADDING, TITLE_ROW, RoundedCard, TitleIcons)
+                   INNER_BACKGROUND, TITLE_BACKGROUND, TITLE_PADDING, TITLE_ROW, RoundedCard,
+                   TitleIcons)
 
 
 class DashboardTests(unittest.TestCase):
@@ -39,9 +40,9 @@ class DashboardTests(unittest.TestCase):
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
         header = next(block for block in blocks if isinstance(block, RoundedCard) and block.column == 1)
         repo, number, username = [label.strip() for label, _ in header.title.parts]
-        self.assertEqual((repo, number), ("workstation", "5"))
+        self.assertEqual((repo, number), ("workstation", "5!"))
         self.assertEqual(header.title.parts[1][1], ATTENTION_BACKGROUND)
-        self.assertTrue(username.startswith("example-long-"))
+        self.assertTrue(username.startswith("example-long"))
         self.assertTrue(username.endswith("…"))
         self.assertLessEqual(fit.cells(header.title.row()), header.width)
         self.assertNotIn("#", header.title.row())
@@ -204,8 +205,9 @@ class DashboardTests(unittest.TestCase):
         view = dashboard.Dashboard()
         view.email.value = ((3, 0, 1, 0, 0), {"First Person": 3})
         view.pulse.error = dashboard.pulse.ARENA_SIGN_IN_NEEDED
-        rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
-        mail, today, totals, title_icons = blocks[:4]
+        settings = {"inbox_red_senders": ["First Person"]}
+        rows, blocks = view.rows(datetime.now(timezone.utc), 34, settings, True)
+        mail, today, totals, _, title_icons = blocks[:5]
         self.assertEqual(mail.position, 2)
         self.assertEqual(mail.column, 0)
         self.assertEqual(today.column, 2)
@@ -214,7 +216,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(title_icons.column, mail.column)
         self.assertLess(mail.layer, today.layer)
         self.assertIn("Arena sign-in needed", rows[0])
-        self.assertTrue(any("3 FP" in line for line in rows[1:mail.height + 1]))
+        tag_row = next(line for line in rows[1:mail.height + 1] if "3 FP*" in line)
+        self.assertIn((" 3 FP* ", "1;38;2;255;255;255;48;2;148;50;59"), tag_row.spans)
         self.assertTrue(all("PRs" not in line for line in rows[1:mail.height + 1]))
         self.assertTrue(totals.render(32).startswith(f"\033[{today.position + TITLE_ROW};4H"))
 
@@ -229,8 +232,9 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(fit.cells(mail.title.row()), mail.width)
         self.assertEqual(mail.title.parts[1][1], dashboard.MAIL_INBOX_BACKGROUND)
         self.assertEqual(" ".join(rows[today.position - 1 + TITLE_ROW].split()), "Today ⬇️11 ⬆️5 ✅8")
-        self.assertEqual(blocks[3].title.cell_size, (16, 34))
-        self.assertTrue(blocks[3].render(31))
+        icon_layer = next(block for block in blocks if isinstance(block, TitleIcons) and block.column == 0)
+        self.assertEqual(icon_layer.title.cell_size, (16, 34))
+        self.assertTrue(icon_layer.render(31))
 
         view.email.value = ((12345, 2345, 1111, 5123, 9999), {})
         with patch.object(view.archive, "label", return_value="6789"):
@@ -256,7 +260,7 @@ class DashboardTests(unittest.TestCase):
                 today_start = (today.position - 1) * CELL_HEIGHT + today.top
                 self.assertGreaterEqual(today_start - mail.title.end, CONTENT_PADDING)
                 self.assertEqual(mail.height * CELL_HEIGHT - mail.bottom - (tags[-1] + 1) * CELL_HEIGHT,
-                                 CONTENT_PADDING)
+                                 2 * CONTENT_PADDING)
 
     def test_card_title_fills_rounded_header_in_two_colors(self):
         title = dashboard.card_title("PRs", 20, [("7", (36, 98, 133))])
@@ -286,7 +290,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(rgba[surface.top * stride + 3], 0)
         self.assertEqual(rgba[surface.top * stride + stride // 2 + 3], 255)
         middle = (CELL_HEIGHT + CELL_HEIGHT // 2) * stride
-        self.assertEqual(rgba[middle:middle + 4], bytes((70, 97, 106, 255)))
+        self.assertEqual(rgba[middle:middle + 4], bytes((*CARD_BACKGROUND, 255)))
         visible = surface.visible(1, 1)
         self.assertEqual((visible.position, visible.first_row, visible.visible_rows), (1, 1, 1))
 
@@ -327,8 +331,8 @@ class DashboardTests(unittest.TestCase):
             outside, first, second = blocks[index:index + 3]
             self.assertEqual(outside.column, 0)
             self.assertEqual((first.column, second.column), (1, 1))
-            self.assertEqual(outside.color, (70, 97, 106))
-            self.assertEqual(first.color, (52, 73, 82))
+            self.assertEqual(outside.color, CARD_BACKGROUND)
+            self.assertEqual(first.color, INNER_BACKGROUND)
             self.assertLess(outside.layer, first.layer)
             self.assertEqual(first.position + first.height - 1, second.position)
             self.assertLessEqual(second.position + second.height, outside.position + outside.height)
@@ -337,7 +341,7 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(outer_bottom - last_inner_bottom, CONTENT_PADDING)
             self.assertGreaterEqual((first.position - outside.position) * CELL_HEIGHT + first.top
                                     - outside.title.end, CONTENT_PADDING)
-            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 10)
+            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 12)
         first_staff = blocks[7]
         staff_title = first_staff.position - 1 + TITLE_ROW
         self.assertEqual(rows[staff_title + 1], "")
@@ -346,21 +350,22 @@ class DashboardTests(unittest.TestCase):
         tag_index = next(index for index, row in enumerate(rows) if "\ue0b6 Arena " in row)
         tag_row = rows[tag_index]
         self.assertTrue(tag_row.startswith("   \ue0b6"))
-        self.assertIn((" Arena ", "1;38;2;255;255;255;48;2;56;86;101"), tag_row.spans)
+        self.assertIn((" Arena ", "1;38;2;255;255;255;48;2;48;84;115"), tag_row.spans)
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
-        self.assertEqual(tag_start - first_project.title.end, 16)
+        self.assertEqual(tag_start - first_project.title.end, CELL_HEIGHT - TITLE_PADDING)
         self.assertEqual(first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT, 6)
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)
 
-        view.email.value = ((1, 0, 1, 0, 0), {})
-        _, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, True)
-        outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
-        self.assertEqual(len(outer), 4)
-        gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
-                for left, right in zip(outer, outer[1:])]
-        self.assertEqual(gaps, [2, 4, 4])
+        for counts in ({}, {"First Person": 1}):
+            view.email.value = ((1, 0, 1, 0, 0), counts)
+            _, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, True)
+            outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
+            self.assertEqual(len(outer), 4)
+            gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
+                    for left, right in zip(outer, outer[1:])]
+            self.assertEqual(gaps, [6, 6, 6])
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]
