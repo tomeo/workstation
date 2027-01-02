@@ -142,9 +142,11 @@ class DashboardTests(unittest.TestCase):
         flat = [row for group in rows for row in group if row]
         self.assertEqual([len(group) for group in rows], [5, 3])
         self.assertEqual(len(flat), 3)
-        self.assertEqual(flat[0].split(), ["Data", "Arena"])
+        self.assertEqual(flat[0].split(), ["!", "Data", "Arena"])
         self.assertTrue(flat[1].startswith("   Long reporting"))
-        self.assertEqual(flat[2].split(), ["Libellus", "Pulse"])
+        self.assertEqual(flat[2].split(), ["!", "Libellus", "Pulse"])
+        self.assertEqual(flat[0].fills[0][2], (244, 199, 107))
+        self.assertNotEqual(flat[0].fills[1][2], flat[0].fills[0][2])
         self.assertNotIn(POWERLINE_TRIANGLE, "".join(flat))
         self.assertTrue(all(badge_cells(row.spans) <= 34 for row in flat if row))
 

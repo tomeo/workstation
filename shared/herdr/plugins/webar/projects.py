@@ -83,8 +83,8 @@ def read_categories(path):
 
 
 def grouped(categories, *, include_empty=False):
-    """[(category, [(name, priority)])]: priority projects first, then by name."""
-    return [(category, sorted(names, key=lambda n: (not n[1], n[0].lower())))
+    """Keep priority projects in file order and sort the rest by name."""
+    return [(category, sorted(names, key=lambda named: (not named[1], "" if named[1] else named[0].casefold())))
             for category, names in categories if names or include_empty]
 
 

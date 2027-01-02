@@ -65,6 +65,8 @@ Text.
 ## WSG
 - wesports-data
 - 🔥 Merx
+- 🔥 AGR
+- Arena
 
 ## VTX
 - Vartex
@@ -73,9 +75,9 @@ Text.
 """)
         self.assertEqual(categories[1], ("VTX", [("Vartex", False), ("Outlook / Vartex", True), ("Empty", False)]))
         lines = projects.lines_for([(2, "Acta")], None, 40, categories)
-        self.assertEqual(lines, ["WSG", "🔥 Merx", "📁 wesports-data", "",
+        self.assertEqual(lines, ["WSG", "🔥 Merx", "🔥 AGR", "📁 Arena", "📁 wesports-data", "",
                                  "VTX", "🔥 Outlook / Vartex", "📁 Empty", "📁 Vartex"])
-        self.assertEqual(lines[2].color, "90")
+        self.assertEqual(lines[3].color, "90")
         self.assertEqual(lines[1].color, "1;33")
         self.assertEqual(lines[0].color, "1")
 

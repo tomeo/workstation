@@ -27,6 +27,7 @@ MAIL_TITLE_BACKGROUND = (230, 165, 190)
 PROJECT_WSG = ("WSG", (146, 205, 194), (36, 69, 117), "154;195;239")
 PROJECT_VARTEX = ("Vartex", (211, 175, 224), (78, 42, 99), "220;186;233")
 PROJECT_GROUP_STYLES = {"wsg": PROJECT_WSG, "vtx": PROJECT_VARTEX, "vartex": PROJECT_VARTEX}
+PROJECT_PRIORITY_TAG = "244;199;107"
 STAFF_COLORS = {"on": (22, 68, 75), "off": (76, 44, 102)}
 STAFF_DATE_BACKGROUND = (228, 198, 143)
 MAIL_INBOX_BACKGROUND = (126, 32, 79)
@@ -129,7 +130,8 @@ def project_groups(data, error, width, header_width):
         name = panel.clean(category)
         label, heading_color, count_color, tag_color = PROJECT_GROUP_STYLES.get(
             name.casefold(), (name, (183, 194, 202), COUNT_BACKGROUND, "183;194;202"))
-        tags = ((panel.clean(project), tag_color) for project, _ in entries)
+        tags = ((f"! {panel.clean(project)}", PROJECT_PRIORITY_TAG) if priority else (panel.clean(project), tag_color)
+                for project, priority in entries)
         rows.append(tag_cloud(tags, width, foreground=TAG_FOREGROUND, padded=True) or ["No projects"])
         title = card_title(label, header_width, [(str(len(entries)), count_color)], right=1,
                            background=heading_color) if label else None
