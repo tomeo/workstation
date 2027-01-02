@@ -44,7 +44,8 @@ class InboxTests(unittest.TestCase):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
         with patch.object(inbox.subprocess, "run", return_value=credentials), \
                 patch.object(inbox, "configured_account", return_value="test@example.com"), \
-                patch.object(inbox, "mailbox_counts", return_value=(42, 3, 11, 5, 7)), \
+                patch.object(inbox, "folder_thread_counts", return_value={"in progress": 3, "waiting": 7}), \
+                patch.object(inbox, "daily_counts", return_value=(11, 5)), \
                 patch.object(inbox, "read_json", side_effect=responses) as read:
             summary, counts = inbox.fetch_inbox(senders, now)
         self.assertIn("/me/mailFolders/inbox/messages?", read.call_args_list[1].args[0])
@@ -52,11 +53,12 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(options["$orderby"], ["receivedDateTime desc"])
         self.assertNotIn("$filter", options)
         self.assertEqual(read.call_args_list[2].args[0], next_page)
+        self.assertEqual(summary, (3, 3, 11, 5, 7))
         self.assertEqual(counts, {"First Person": 2, "Second Person": 0})
         lines = inbox.lines_for(summary, counts, None, 36)
-        self.assertEqual(lines, ["  ✉️ 42 \ue0b0 🚧 3   ", "  ⬇️ 11 \ue0b0 ⬆️ 5   ", "", "\ue0b6 2 FP \ue0b4"])
+        self.assertEqual(lines, ["  ✉️ 3  \ue0b0 🚧 3   ", "  ⬇️ 11 \ue0b0 ⬆️ 5   ", "", "\ue0b6 2 FP \ue0b4"])
         self.assertEqual(inbox.render_line(lines[0], 0, 36),
-                         "\033[1;38;2;255;255;255;48;2;160;45;98m  ✉️ 42 \033[0m"
+                         "\033[1;38;2;255;255;255;48;2;160;45;98m  ✉️ 3  \033[0m"
                          "\033[38;2;160;45;98;48;2;133;40;79m\ue0b0\033[0m"
                          "\033[1;38;2;255;255;255;48;2;133;40;79m 🚧 3   \033[0m")
         self.assertEqual(inbox.render_line(lines[-1], 3, 36),
@@ -100,26 +102,39 @@ class InboxTests(unittest.TestCase):
                                secondary_senders={"Second Person"})
         self.assertEqual(rows, ["\ue0b6 2 SP \ue0b4"])
 
-    def test_mailbox_totals_exclude_sent_copies_and_use_local_day_bounds(self):
+    def test_folder_counts_deduplicate_threads_across_pages_per_folder(self):
+        responses = [
+            {"value": [{"displayName": "In Progress", "id": "progress/folder"},
+                       {"displayName": "Waiting", "id": "waiting-folder"}]},
+            {"value": [{"id": "one", "conversationId": "shared"}], "@odata.nextLink": inbox.GRAPH + "/next"},
+            {"value": [{"id": "two", "conversationId": "shared"}, {"id": "standalone"}]},
+            {"value": [{"id": "three", "conversationId": "shared"},
+                       {"id": "four", "conversationId": "shared"}]},
+        ]
+        with patch.object(inbox, "read_json", side_effect=responses) as read:
+            self.assertEqual(inbox.folder_thread_counts("token", 20), {"in progress": 2, "waiting": 1})
+        urls = [urlsplit(call.args[0]) for call in read.call_args_list]
+        self.assertIn("displayName eq 'Waiting'", parse_qs(urls[0].query)["$filter"][0])
+        self.assertEqual(urls[1].path, "/v1.0/me/mailFolders/progress%2Ffolder/messages")
+        self.assertEqual(parse_qs(urls[1].query)["$select"], ["id,conversationId"])
+
+    def test_daily_counts_exclude_sent_copies_and_use_local_day_bounds(self):
         now = datetime(2026, 12, 30, 10, tzinfo=timezone.utc)
         responses = [
-            {"totalItemCount": 42}, {"value": [{"displayName": "In Progress", "totalItemCount": 3},
-                                             {"displayName": "Waiting", "totalItemCount": 0}]},
             {"id": "sent-folder"},
             {"value": [{"id": "received"}], "@odata.nextLink": inbox.GRAPH + "/next"},
             {"value": [{"id": "another"}]}, {"value": [{"id": "sent"}]},
         ]
         with patch.object(inbox, "read_json", side_effect=responses) as read:
-            self.assertEqual(inbox.mailbox_counts(now, "token", 20), (42, 3, 2, 1, 0))
+            self.assertEqual(inbox.daily_counts(now, "token", 20), (2, 1))
         requests = [urlsplit(call.args[0]) for call in read.call_args_list]
-        self.assertIn("displayName eq 'Waiting'", parse_qs(requests[1].query)["$filter"][0])
-        self.assertEqual(requests[3].path, "/v1.0/me/messages")
-        received = parse_qs(requests[3].query)["$filter"][0]
+        self.assertEqual(requests[1].path, "/v1.0/me/messages")
+        received = parse_qs(requests[1].query)["$filter"][0]
         self.assertIn("receivedDateTime ge ", received)
         self.assertIn("receivedDateTime lt ", received)
         self.assertIn("parentFolderId ne 'sent-folder'", received)
-        self.assertEqual(requests[5].path, "/v1.0/me/mailFolders/sentitems/messages")
-        self.assertIn("sentDateTime ge ", parse_qs(requests[5].query)["$filter"][0])
+        self.assertEqual(requests[3].path, "/v1.0/me/mailFolders/sentitems/messages")
+        self.assertIn("sentDateTime ge ", parse_qs(requests[3].query)["$filter"][0])
 
     def test_summary_keeps_all_numbers_in_a_narrow_pane(self):
         lines = inbox.lines_for((42, None, 0, 9), {}, None, 14)

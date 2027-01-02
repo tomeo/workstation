@@ -79,17 +79,27 @@ def messages(path, filters, fields, token, deadline, *, orderby=None):
     raise FetchError("Mailbox count incomplete")
 
 
-def mailbox_counts(now, token, deadline):
-    inbox = query("/me/mailFolders/inbox", {"$select": "totalItemCount"}, token, deadline)
+def folder_thread_counts(token, deadline):
     folders = query("/me/mailFolders", {
         "$filter": "displayName eq 'In Progress' or displayName eq 'Waiting'",
-        "$select": "displayName,totalItemCount", "$top": 4,
+        "$select": "displayName,id", "$top": 4,
     }, token, deadline)
+    if folders.get("@odata.nextLink"):
+        return {}
+    folder_ids = {}
+    for folder in folders["value"]:
+        name = folder["displayName"].casefold()
+        folder_ids[name] = None if name in folder_ids else folder["id"]
     counts = {}
-    if not folders.get("@odata.nextLink"):
-        for folder in folders["value"]:
-            name = folder["displayName"].casefold()
-            counts[name] = None if name in counts else folder["totalItemCount"]
+    for name, folder_id in folder_ids.items():
+        if folder_id:
+            path = f"/me/mailFolders/{urllib.parse.quote(folder_id, safe='')}/messages"
+            items = messages(path, None, "id,conversationId", token, deadline)
+            counts[name] = sum(1 for _ in distinct_threads(items))
+    return counts
+
+
+def daily_counts(now, token, deadline):
     sent_folder = query("/me/mailFolders/sentitems", {"$select": "id"}, token, deadline)
     start, end = [bound.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                   for bound in day_bounds(now)]
@@ -100,32 +110,37 @@ def mailbox_counts(now, token, deadline):
     sent_filter = f"sentDateTime ge {start} and sentDateTime lt {end} and isDraft eq false"
     received = sum(1 for _ in messages("/me/messages", received_filter, "id", token, deadline))
     sent = sum(1 for _ in messages("/me/mailFolders/sentitems/messages", sent_filter, "id", token, deadline))
-    return inbox["totalItemCount"], counts.get("in progress"), received, sent, counts.get("waiting")
+    return received, sent
 
 
-def sender_counts(senders, token, deadline):
+def distinct_threads(items):
+    seen = set()
+    for message in items:
+        thread = message.get("conversationId")
+        key = ("thread", thread) if thread else ("message", message["id"])
+        if key not in seen:
+            seen.add(key)
+            yield message
+
+
+def inbox_thread_counts(senders, token, deadline):
     counts = dict.fromkeys(senders, 0)
-    if not counts:
-        return counts
     names_by_address = {}
     for name, address in senders.items():
         names_by_address.setdefault(address, name)
-    seen = set()
     # Read all Inbox messages newest first. A sender outside the configured
     # list can still own the latest message and supersede an earlier sender.
-    for message in messages("/me/mailFolders/inbox/messages", None,
-                            "id,conversationId,from,receivedDateTime", token, deadline,
-                            orderby="receivedDateTime desc"):
-        thread = message.get("conversationId")
-        key = ("thread", thread) if thread else ("message", message["id"])
-        if key in seen:
-            continue
-        seen.add(key)
+    fields = "id,conversationId,from,receivedDateTime" if senders else "id,conversationId"
+    order = "receivedDateTime desc" if senders else None
+    items = messages("/me/mailFolders/inbox/messages", None, fields, token, deadline, orderby=order)
+    total = 0
+    for message in distinct_threads(items):
+        total += 1
         email = (message.get("from") or {}).get("emailAddress") or {}
         name = names_by_address.get((email.get("address") or "").casefold())
         if name is not None:
             counts[name] += 1
-    return counts
+    return total, counts
 
 
 def fetch_inbox(senders, now):
@@ -142,8 +157,11 @@ def fetch_inbox(senders, now):
         if configured_account() not in {str(profile.get(key) or "").lower()
                                         for key in ("mail", "userPrincipalName")}:
             raise FetchError("Wrong inbox account")
-        summary = mailbox_counts(now, token, deadline)
-        return summary, sender_counts(senders, token, deadline)
+        total, senders_by_thread = inbox_thread_counts(senders, token, deadline)
+        folders = folder_thread_counts(token, deadline)
+        received, sent = daily_counts(now, token, deadline)
+        summary = total, folders.get("in progress"), received, sent, folders.get("waiting")
+        return summary, senders_by_thread
     except FetchError:
         raise
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
