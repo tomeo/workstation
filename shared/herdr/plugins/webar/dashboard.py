@@ -193,9 +193,10 @@ def pr_groups(source, width, header_width):
 def today_rows(received, sent, archived, width, cell_size):
     labels = (f"⬇️{received}", f"⬆️{sent}", f"✅{archived}")
     parts = [(label, MAIL_METRICS_BACKGROUND) for label in labels]
-    row = card_title("Today", width, parts, right=3, inset=2 * CARD_INSET, background=TODAY_BACKGROUND)
+    row = card_title("Today", width, parts, icons=True, cell_size=cell_size, right=3,
+                     inset=2 * CARD_INSET, background=TODAY_BACKGROUND)
     inline = len(row.parts) > 1
-    strip = TitleStrip(row.parts, icons=inline, cell_size=cell_size, right_start=row.right_start)
+    strip = TitleStrip.from_title(row)
     rows, blocks = strip.layout(width)
     if not inline:
         rows.extend(tag_cloud(((label, "48;69;82") for label in labels), width))
@@ -308,8 +309,8 @@ class Dashboard:
             sections.append(mail_section(summary, counts, self.email.error, archived,
                                          width, red_senders, cell_size))
         sections.append((meeting_lines(self.meetings, now, width), []))
-        item_width = max(1, width - 4 * CARD_INSET) if width >= 8 else width
-        header_width = max(4, width - 2 * CARD_INSET)
+        item_width = max(1, width - 2 * CARD_INSET)
+        header_width = width
         pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), COUNT_BACKGROUND)] if self.pulls.value is not None else []
         pr_rows, pr_titles = pr_groups(self.pulls, item_width, header_width)
         pr_title = card_title("PRs", width, pr_status, right=1, background=SECTION_TITLE_BACKGROUNDS["PRs"])

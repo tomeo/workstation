@@ -139,7 +139,7 @@ def card_title(title, width, parts=(), *, icons=False, cell_size=None, right=0,
             padded_segments = tuple((value, color) for value, (_, color) in zip(values, segments))
             return CardTitle(((label, background), *padded_segments), icons, cell_size, left + 1)
         return CardTitle(((label, background), *segments), icons, cell_size)
-    return CardTitle(((label, background),), icons, cell_size)
+    return CardTitle(((label, background),), cell_size=cell_size)
 
 
 @dataclass(frozen=True)
@@ -291,6 +291,10 @@ class TitleStrip(CardTitle):
 
     vertical_padding: ClassVar[int] = 4
 
+    @classmethod
+    def from_title(cls, title):
+        return cls(title.parts, icons=title.icons, cell_size=title.cell_size, right_start=title.right_start)
+
     def layout(self, width):
         rows = ["", self.row(), ""]
         if width < 4:
@@ -373,22 +377,22 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     return body, [surface, *children]
 
 
-def card_stack(groups, width, *, title=None, item_titles=None):
-    """Compose a common surface and one smaller rounded card per group."""
-    rows, blocks = [], []
+def card_stack(groups, width, *, title, item_titles):
+    """Stack independent cards below a standalone section heading."""
+    rows, blocks = TitleStrip.from_title(title).layout(width)
     for index, group in enumerate(groups):
         if not group:
             continue
         item_title = item_titles[index] if item_titles else None
-        if width < 8:
+        if width < 4:
             if item_title:
                 rows.append(item_title.row())
             rows.extend(group)
             continue
-        body, surfaces = card_section(group, [], width - 2 * CARD_INSET,
+        body, surfaces = card_section(group, [], width,
                                       color=INNER_BACKGROUND, inner=True, title=item_title)
         append_card(rows, blocks, body, surfaces)
-    return card_section(rows, blocks, width, title=title)
+    return rows, blocks
 
 
 def append_card(rows, blocks, body, surfaces, *, gap=None):

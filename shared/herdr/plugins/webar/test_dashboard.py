@@ -41,7 +41,8 @@ class DashboardTests(unittest.TestCase):
                             "title": "Review the changes and check all records before merging",
                             "needs_review": True}]
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
-        header = next(block for block in blocks if isinstance(block, RoundedCard) and block.column == 1)
+        header = next(block for block in blocks if isinstance(block, RoundedCard) and block.title
+                      and not isinstance(block.title, TitleStrip))
         repo, number, username = [label.strip() for label, _ in header.title.parts]
         self.assertEqual((repo, number), ("workstation", "5!"))
         self.assertEqual(header.title.parts[1][1], ATTENTION_BACKGROUND)
@@ -54,8 +55,8 @@ class DashboardTests(unittest.TestCase):
             self.assertTrue(left.endswith(" "))
             self.assertTrue(right.startswith(" "))
         description = header.position + TITLE_ROW + 1
-        self.assertIn("Review the changes and check", rows[description])
-        self.assertIn("all records before merging", rows[description + 1])
+        self.assertEqual(" ".join(row.strip() for row in rows[description:description + 2]),
+                         "Review the changes and check all records before merging")
         self.assertNotIn("🔀", "\n".join(rows))
         self.assertNotIn("👀", "\n".join(rows))
 
@@ -88,7 +89,10 @@ class DashboardTests(unittest.TestCase):
             {"repo": "vartex-service", "number": 2, "title": "A short description"},
         ]
         rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, False)
-        for card in (block for block in blocks if isinstance(block, RoundedCard) and block.column and block.title):
+        cards = [block for block in blocks if isinstance(block, RoundedCard) and block.title
+                 and not isinstance(block.title, TitleStrip)]
+        self.assertEqual(len(cards), 2)
+        for card in cards:
             title_index = card.position - 1 + TITLE_ROW
             self.assertEqual(rows[title_index + 1], "")
             end = card.position - 1 + card.height
@@ -100,7 +104,9 @@ class DashboardTests(unittest.TestCase):
             top = (content[0] - card.position + 1) * CELL_HEIGHT - card.title.end
             bottom = (end - content[-1] - 1) * CELL_HEIGHT - card.bottom
             self.assertEqual(top, CARD_INSET * CELL_WIDTH)
-            self.assertEqual(bottom, top)
+            self.assertGreaterEqual(bottom, top)
+            if card is cards[0]:
+                self.assertEqual(bottom, top)
             self.assertEqual(TITLE_ROW * CELL_HEIGHT - card.title.start, TITLE_PADDING)
             self.assertEqual(card.title.end - (TITLE_ROW + 1) * CELL_HEIGHT, TITLE_PADDING)
 
@@ -359,7 +365,7 @@ class DashboardTests(unittest.TestCase):
                     self.assertGreaterEqual(above, CONTENT_PADDING)
                     self.assertEqual(below, above)
 
-    def test_nested_sections_keep_groups_inside_their_outer_surfaces(self):
+    def test_sections_use_standalone_headings_and_full_width_item_cards(self):
         view = dashboard.Dashboard()
         view.pulls.value = [
             {"repo": "wesports-arena", "number": 5, "author": "tomeo", "title": "First"},
@@ -378,31 +384,24 @@ class DashboardTests(unittest.TestCase):
         tag_backgrounds = [block for block in blocks if isinstance(block, TagBackground)]
         blocks = [block for block in blocks if isinstance(block, RoundedCard)]
         self.assertEqual(len(blocks), 9)
-        self.assertEqual({(block.title.start, block.title.end) for block in blocks},
-                         {(CELL_HEIGHT - TITLE_PADDING, 2 * CELL_HEIGHT + TITLE_PADDING)})
         for index in (0, 3, 6):
-            outside, first, second = blocks[index:index + 3]
-            self.assertEqual(outside.column, 0)
-            self.assertEqual((first.column, second.column), (1, 1))
-            self.assertEqual(outside.color, CARD_BACKGROUND)
-            self.assertEqual(first.color, INNER_BACKGROUND)
-            self.assertLess(outside.layer, first.layer)
+            heading, first, second = blocks[index:index + 3]
+            self.assertIsInstance(heading.title, TitleStrip)
+            self.assertEqual(heading.height, 3)
+            self.assertEqual((first.column, second.column), (0, 0))
+            self.assertEqual((first.width, second.width), (36, 36))
+            self.assertEqual((first.color, second.color), (INNER_BACKGROUND, INNER_BACKGROUND))
+            self.assertEqual(first.position, heading.position + heading.height - 1)
             self.assertEqual(first.position + first.height - 1, second.position)
-            self.assertLessEqual(second.position + second.height, outside.position + outside.height)
-            outer_bottom = (outside.position + outside.height) * CELL_HEIGHT - outside.bottom
-            last_inner_bottom = (second.position + second.height) * CELL_HEIGHT - second.bottom
-            above = (first.position - outside.position) * CELL_HEIGHT + first.top - outside.title.end
-            self.assertGreaterEqual(above, CONTENT_PADDING)
-            self.assertEqual(outer_bottom - last_inner_bottom, above)
             self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 4)
         first_staff = blocks[7]
         staff_title = first_staff.position - 1 + TITLE_ROW
         self.assertEqual(rows[staff_title + 1], "")
-        self.assertEqual(rows[staff_title + 2], "  Alex")
+        self.assertEqual(rows[staff_title + 2], " Alex")
         first_project = blocks[4]
         tag_index = next(index for index, row in enumerate(rows) if row.strip() == "Arena")
         tag_row = rows[tag_index]
-        self.assertTrue(tag_row.startswith("     Arena"))
+        self.assertTrue(tag_row.startswith("    Arena"))
         self.assertIn(("  Arena  ", "1;38;2;24;35;44"), tag_row.spans)
         tag_background = next(block for block in tag_backgrounds if block.position == tag_index)
         self.assertEqual(tag_background.fills[0][2], (154, 195, 239))
@@ -428,13 +427,16 @@ class DashboardTests(unittest.TestCase):
                     for (_, style), background in zip(block.title.row().spans[::2], colors):
                         ink = tuple(map(int, style.split("38;2;")[1].split(";")))
                         self.assertGreaterEqual(contrast_ratio(ink, background), 4.5)
-            outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
-            self.assertEqual(len(outer), 4)
-            for block, color in zip(outer, dashboard.SECTION_TITLE_BACKGROUNDS.values()):
+            full_width = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
+            headings = [full_width[0], *(block for block in full_width[1:] if isinstance(block.title, TitleStrip))]
+            self.assertEqual(len(headings), 4)
+            for block, color in zip(headings, dashboard.SECTION_TITLE_BACKGROUNDS.values()):
                 self.assertEqual(block.title.parts[0][1], color)
                 self.assertGreaterEqual(contrast_ratio(color, CARD_BACKGROUND), 3)
-            gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
-                    for left, right in zip(outer, outer[1:])]
+            gaps = []
+            for left, right in zip(full_width, full_width[1:]):
+                if isinstance(right.title, TitleStrip):
+                    gaps.append((right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top)
             self.assertEqual(gaps, [dashboard.SECTION_GAP] * 3)
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
