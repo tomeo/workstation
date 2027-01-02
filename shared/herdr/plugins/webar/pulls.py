@@ -17,7 +17,7 @@ import textwrap
 import time
 
 import fit
-from cards import ATTENTION_BACKGROUND, CARD_INSET, COUNT_BACKGROUND, TITLE_BACKGROUND, pad_powerline
+from cards import ATTENTION_BACKGROUND, CARD_INSET, COUNT_BACKGROUND, pad_powerline
 from badges import StyledRow, badge_cells, badge_color, badge_strip, capsule, powerline, render_line
 from panel import clean, draw
 
@@ -41,6 +41,7 @@ FIELDS = ('if .incomplete_results or (.total_count > 1000) then error("partial P
 OPEN_BLUE = "28;103;153"
 REVIEW_BLUE = "17;70;115"
 AUTHOR_GRAY = "88;88;88"
+PR_DETAIL_BACKGROUND = (174, 162, 226)
 
 
 class FetchError(Exception):
@@ -151,9 +152,8 @@ def card_parts(pull, width):
     number_label = str(number) if isinstance(number, int) else "—"
     username = clean(pull.get("author") or "?")
     username = AUTHOR_SHORT.get(username.lower(), username)
-    repo_rgb = TITLE_BACKGROUND
     if width < 5:
-        return ((label_with_ellipsis(repo_name, width), repo_rgb),)
+        return ((label_with_ellipsis(repo_name, width), PR_DETAIL_BACKGROUND),)
 
     repo_padding = " " * CARD_INSET if width >= 10 else ""
     space = width - 2 - len(repo_padding)
@@ -167,9 +167,9 @@ def card_parts(pull, width):
     repo_name = label_with_ellipsis(repo_name, available - minimum_username)
     username = label_with_ellipsis(username, available - fit.cells(repo_name))
     return pad_powerline((
-        (repo_padding + repo_name, repo_rgb),
+        (repo_padding + repo_name, PR_DETAIL_BACKGROUND),
         (number_label, ATTENTION_BACKGROUND if review else COUNT_BACKGROUND),
-        (username, TITLE_BACKGROUND),
+        (username, PR_DETAIL_BACKGROUND),
     ), width)
 
 

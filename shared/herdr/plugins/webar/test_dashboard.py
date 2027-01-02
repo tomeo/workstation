@@ -10,7 +10,7 @@ import dashboard
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
 from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND,
-                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TAG_VERTICAL_PADDING, TITLE_BACKGROUND,
+                   INNER_BACKGROUND, TAG_VERTICAL_PADDING, TITLE_BACKGROUND,
                    TITLE_PADDING, TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip,
                    contrast_ratio)
 
@@ -248,7 +248,7 @@ class DashboardTests(unittest.TestCase):
         payload = today.render(31).split(";", 2)[2].split("\033\\", 1)[0]
         pixels = zlib.decompress(base64.b64decode(payload))
         offset = ((CELL_HEIGHT + CELL_HEIGHT // 2) * today.width * CELL_WIDTH + CELL_WIDTH * 2) * 4
-        self.assertEqual(pixels[offset:offset + 4], bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(pixels[offset:offset + 4], bytes((*dashboard.TODAY_BACKGROUND, 255)))
         self.assertEqual(len(pixels), today.width * CELL_WIDTH * CELL_HEIGHT * today.height * 4)
         self.assertEqual(today.top, today.bottom)
         tag_payload = tag_background.render(33).split(";", 2)[2].split("\033\\", 1)[0]
@@ -405,7 +405,7 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(tag_row.startswith("     Arena"))
         self.assertIn(("  Arena  ", "1;38;2;24;35;44"), tag_row.spans)
         tag_background = next(block for block in tag_backgrounds if block.position == tag_index)
-        self.assertEqual(tag_background.fills[0][2], (168, 196, 219))
+        self.assertEqual(tag_background.fills[0][2], (154, 195, 239))
         self.assertEqual(tag_background.height * CELL_HEIGHT - 2 * tag_background.vertical_inset,
                          CELL_HEIGHT + 2 * TAG_VERTICAL_PADDING)
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
@@ -430,7 +430,9 @@ class DashboardTests(unittest.TestCase):
                         self.assertGreaterEqual(contrast_ratio(ink, background), 4.5)
             outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
             self.assertEqual(len(outer), 4)
-            self.assertTrue(all(block.title.parts[0][1] == OUTER_TITLE_BACKGROUND for block in outer))
+            for block, color in zip(outer, dashboard.SECTION_TITLE_BACKGROUNDS.values()):
+                self.assertEqual(block.title.parts[0][1], color)
+                self.assertGreaterEqual(contrast_ratio(color, CARD_BACKGROUND), 3)
             gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
                     for left, right in zip(outer, outer[1:])]
             self.assertEqual(gaps, [dashboard.SECTION_GAP] * 3)
