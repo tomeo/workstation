@@ -370,15 +370,29 @@ def card_stack(groups, width, *, title=None, item_titles=None):
     return card_section(rows, blocks, width, title=title)
 
 
-def append_card(rows, blocks, body, surfaces):
-    """Stack a rendered card, sharing the empty terminal row at the seam."""
+def append_card(rows, blocks, body, surfaces, *, gap=None):
+    """Stack cards and optionally align the gap between their painted edges."""
+    previous_index = next((index for index in range(len(blocks) - 1, -1, -1)
+                           if isinstance(blocks[index], RoundedCard) and blocks[index].column == 0), None)
+    previous = blocks[previous_index] if previous_index is not None else None
+    first = surfaces[0] if surfaces else None
     shared_gap = 0
-    if rows and body and not rows[-1] and not body[0] and surfaces:
-        previous = next((block for block in reversed(blocks) if isinstance(block, RoundedCard)
-                         and block.column == 0 and block.position + block.height - 1 == len(rows)), None)
-        first = surfaces[0]
-        if previous and isinstance(first, RoundedCard) and previous.bottom + first.top >= CELL_HEIGHT:
-            shared_gap = 1
+    if (previous and isinstance(first, RoundedCard) and rows and body
+            and not rows[-1] and not body[0]
+            and previous.position + previous.height - 1 == len(rows)
+            and previous.bottom + first.top >= CELL_HEIGHT):
+        shared_gap = 1
     offset = len(rows) - shared_gap
+    if gap is not None and previous and isinstance(first, RoundedCard):
+        origin = (previous.position - 1) * CELL_HEIGHT
+        edge = origin + previous.height * CELL_HEIGHT - previous.bottom
+        next_edge = (offset + first.position - 1) * CELL_HEIGHT + first.top
+        extra_rows = max(0, ceil((gap + edge - next_edge) / CELL_HEIGHT))
+        rows.extend([""] * extra_rows)
+        offset += extra_rows
+        # Extend the preceding background into any part of the spacer row left over.
+        bottom_edge = next_edge + extra_rows * CELL_HEIGHT - gap - origin
+        height = ceil(bottom_edge / CELL_HEIGHT)
+        blocks[previous_index] = replace(previous, height=height, bottom=height * CELL_HEIGHT - bottom_edge)
     rows.extend(body[shared_gap:])
     blocks.extend(block.shifted(offset) for block in surfaces)

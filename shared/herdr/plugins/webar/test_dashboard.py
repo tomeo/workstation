@@ -292,10 +292,8 @@ class DashboardTests(unittest.TestCase):
     def test_mail_pads_today_and_sender_tags(self):
         for count in (1, 9):
             with self.subTest(senders=count):
-                view = dashboard.Dashboard()
                 senders = {f"{letter} Example": 1 for letter in "ABCDEFGHI"[:count]}
-                view.email.value = ((3, 0, 1, 0, None), senders)
-                rows, blocks = view.rows(datetime.now(timezone.utc), 34, {}, True)
+                rows, blocks = dashboard.mail_section((3, 0, 1, 0, None), senders, None, None, 34, (), None)
                 mail, today = blocks[:2]
                 tags = [block for block in blocks if isinstance(block, TagBackground)
                         and block.position <= mail.height]
@@ -411,15 +409,15 @@ class DashboardTests(unittest.TestCase):
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)
 
-        for counts in ({}, {"First Person": 1}):
-            view.email.value = ((1, 0, 1, 0, 0), counts)
+        for email in (None, ((1, 0, 1, 0, 0), {}), ((1, 0, 1, 0, 0), {"First Person": 1})):
+            view.email.value = email
             _, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, True)
             outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
             self.assertEqual(len(outer), 4)
             self.assertTrue(all(block.title.parts[0][1] == OUTER_TITLE_BACKGROUND for block in outer))
             gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
                     for left, right in zip(outer, outer[1:])]
-            self.assertEqual(gaps, [2 if counts else 4, 16, 16])
+            self.assertEqual(gaps, [dashboard.SECTION_GAP] * 3)
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):
         rows = [str(i) for i in range(15)]

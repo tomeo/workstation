@@ -32,6 +32,7 @@ MAIL_INBOX_BACKGROUND = (141, 48, 87)
 MAIL_METRICS_BACKGROUND = (48, 69, 82)
 MAIL_SENDER_COLORS = ("236;153;157", "180;194;201")
 MAIL_SENDER_FOREGROUND = "24;35;44"
+SECTION_GAP = 16
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 SCROLL_KEYS = re.compile(r"\x1b\[(?:([ABHF])|([56])~|<(64|65);\d+;\d+M)|([jk])")
@@ -329,7 +330,7 @@ class Dashboard:
             if rows and rows[-1] and section[0] and not has_card:
                 rows.append("")
             if previous_title and has_title:
-                append_card(rows, graphics, section, blocks)
+                append_card(rows, graphics, section, blocks, gap=SECTION_GAP)
             else:
                 graphics.extend(block.shifted(len(rows)) for block in blocks)
                 rows.extend(section)
