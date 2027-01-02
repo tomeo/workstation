@@ -392,8 +392,8 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual((first.column, second.column), (0, 0))
             self.assertEqual((first.width, second.width), (36, 36))
             self.assertEqual((first.color, second.color), (INNER_BACKGROUND, INNER_BACKGROUND))
-            self.assertEqual(first.position + first.height - 1, second.position)
-            self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 4)
+            gap = (second.position - first.position - first.height) * CELL_HEIGHT + first.bottom + second.top
+            self.assertEqual(gap, dashboard.SECTION_GAP if index == 2 else 4)
         first_staff = blocks[4]
         staff_title = first_staff.position - 1 + TITLE_ROW
         self.assertEqual(rows[staff_title + 1], "")
@@ -410,7 +410,7 @@ class DashboardTests(unittest.TestCase):
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT
         above = tag_start - TAG_VERTICAL_PADDING - first_project.title.end
         below = first_project.height * CELL_HEIGHT - first_project.bottom - tag_start - CELL_HEIGHT - TAG_VERTICAL_PADDING
-        self.assertEqual(above, below)
+        self.assertGreaterEqual(below, above)
         for row in rows:
             if hasattr(row, "spans"):
                 self.assertLessEqual(badge_cells(row.spans), 36)

@@ -303,7 +303,7 @@ class Dashboard:
         sections.append(card_stack(pr_rows, width, item_titles=pr_titles))
         project_rows, project_titles = project_groups(self.projects.value, self.projects.error,
                                                       item_width, width)
-        sections.append(card_stack(project_rows, width, item_titles=project_titles))
+        sections.append(card_stack(project_rows, width, item_titles=project_titles, gap=SECTION_GAP))
         staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error,
                                                 item_width, width, now.date())
         sections.append(card_stack(staff_rows, width, item_titles=staff_titles))

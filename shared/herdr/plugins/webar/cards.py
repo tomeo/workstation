@@ -377,7 +377,7 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     return body, [surface, *children]
 
 
-def card_stack(groups, width, *, item_titles):
+def card_stack(groups, width, *, item_titles, gap=None):
     """Stack independent full-width cards."""
     rows, blocks = [], []
     for index, group in enumerate(groups):
@@ -391,7 +391,7 @@ def card_stack(groups, width, *, item_titles):
             continue
         body, surfaces = card_section(group, [], width,
                                       color=INNER_BACKGROUND, inner=True, title=item_title)
-        append_card(rows, blocks, body, surfaces)
+        append_card(rows, blocks, body, surfaces, gap=gap)
     return rows, blocks
 
 
