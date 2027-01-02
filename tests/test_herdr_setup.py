@@ -64,7 +64,10 @@ class HerdrSetupTests(unittest.TestCase):
     def test_apply_and_repeat_merge_config_and_preserve_local_settings(self):
         config = self.home / '.config/herdr/config.toml'
         config.parent.mkdir(parents=True)
-        original = '# Personal config\n[terminal]\ndefault_shell = "zsh"\n[ui]\ncustom_value = 7\ntab_bar_right = [{type="text", text="keep"}]\n'
+        original = ('# Personal config\n[terminal]\ndefault_shell = "zsh"\n[ui]\ncustom_value = 7\n'
+                    'tab_bar_right = [{type="text", text="keep"}, '
+                    '{type="command", command="python /legacy/bin/status-entry inkorgen"}, '
+                    '{type="command", command="/legacy/bin/inkorgen"}]\n')
         config.write_text(original)
         self.assertEqual(self.apply(), 0)
         data = tomllib.loads(config.read_text())
@@ -72,9 +75,10 @@ class HerdrSetupTests(unittest.TestCase):
         self.assertEqual(data['ui']['custom_value'], 7)
         self.assertEqual(data['theme']['name'], 'solarized')
         entries = data['ui']['tab_bar_right']
-        self.assertEqual(len(entries), 4)
+        self.assertEqual(len(entries), 3)
         self.assertEqual(entries[-1]['text'], 'keep')
-        self.assertTrue(all(str(self.python) in row['command'] for row in entries[:3]))
+        self.assertTrue(all(str(self.python) in row['command'] for row in entries[:2]))
+        self.assertNotIn('inkorgen', config.read_text())
         self.assertNotIn('gritten', config.read_text())
         self.assertEqual(next(config.parent.glob('config.toml.workstation-backup-*')).read_text(), original)
         before, calls = self.snapshot(), len(self.native.calls)

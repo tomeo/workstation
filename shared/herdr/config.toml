@@ -11,12 +11,12 @@ delivery = "herdr"
 status_indicators = "symbols"
 agent_panel_sort = "priority"
 
-# Top-right status row: active agents, machine pressure and the inbox. Site
-# Watch and meetings are shown in webar. Commands run on the Herdr server.
+# Top-right status row: active agents and machine pressure. Mail, Site Watch,
+# and meetings are shown in webar. Commands run on the Herdr server.
 # Setup renders absolute interpreter/provider paths for the current platform.
 #
 # The row is right-aligned: entries with changing widths belong on the left.
-# Keep agents first, followed by machine pressure, then the steadier entries.
+# Keep agents first, followed by machine pressure.
 # Agent counts use only the local server socket. Both local metrics refresh
 # every 30 seconds. status-entry reports provider failures and timeouts.
 # Its 12-second deadline leaves headroom before Herdr stops the command.

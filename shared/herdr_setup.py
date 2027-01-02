@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'shared/herdr'
 OWNER = 'tomeo/workstation-herdr'
 PLUGIN = 'tomeo.webar'
-PROVIDERS = ('agenterna', 'trycket', 'inkorgen')
+PROVIDERS = ('agenterna', 'trycket')
 spec = importlib.util.spec_from_file_location('workstation_cli_files', ROOT / 'shared/cli_tools.py')
 files = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(files)
@@ -140,7 +140,7 @@ def render_config(existing, python, root, platform):
     merge(document, desired)
     document['ui']['tab_bar_right'] = [
         dict(type='command', command=command([str(python), str(root / 'bin/status-entry'), name], platform),
-             interval_seconds=60 if name == 'inkorgen' else 30, timeout_seconds=20)
+             interval_seconds=30, timeout_seconds=20)
         for name in PROVIDERS] + unrelated
     rendered = tomlkit.dumps(document)
     tomllib.loads(rendered)
