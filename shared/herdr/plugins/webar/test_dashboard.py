@@ -9,7 +9,7 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
-from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND,
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND, DIVIDER_COLOR,
                    INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TAG_VERTICAL_PADDING, TITLE_BACKGROUND, TITLE_PADDING,
                    TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip)
 
@@ -322,7 +322,11 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(pixel(24, block.top), bytes((*TITLE_BACKGROUND, 255)))
         self.assertEqual(pixel(20 * 16 - 24, block.top), bytes((36, 98, 133, 255)))
         self.assertEqual(pixel(24, title.end - 1), bytes((*TITLE_BACKGROUND, 255)))
-        self.assertEqual(pixel(24, title.end), bytes((*CARD_BACKGROUND, 255)))
+        mid = (title.start + title.end) // 2
+        arrow_tip = (fit.cells(title.parts[0][0]) + 1) * CELL_WIDTH - 1
+        self.assertEqual(pixel(arrow_tip, mid), bytes((*DIVIDER_COLOR, 255)))
+        self.assertEqual(pixel(24, title.end), bytes((*DIVIDER_COLOR, 255)))
+        self.assertEqual(pixel(24, title.end + 1), bytes((*CARD_BACKGROUND, 255)))
         self.assertEqual(TITLE_ROW * CELL_HEIGHT - title.start,
                          title.end - (TITLE_ROW + 1) * CELL_HEIGHT)
 
@@ -397,8 +401,9 @@ class DashboardTests(unittest.TestCase):
         tag_index = next(index for index, row in enumerate(rows) if row.strip() == "Arena")
         tag_row = rows[tag_index]
         self.assertTrue(tag_row.startswith("     Arena"))
-        self.assertIn(("  Arena  ", "1;38;2;255;255;255"), tag_row.spans)
+        self.assertIn(("  Arena  ", "1;38;2;24;35;44"), tag_row.spans)
         tag_background = next(block for block in tag_backgrounds if block.position == tag_index)
+        self.assertEqual(tag_background.fills[0][2], (168, 196, 219))
         self.assertEqual(tag_background.height * CELL_HEIGHT - 2 * tag_background.vertical_inset,
                          CELL_HEIGHT + 2 * TAG_VERTICAL_PADDING)
         tag_start = (tag_index - first_project.position + 1) * CELL_HEIGHT

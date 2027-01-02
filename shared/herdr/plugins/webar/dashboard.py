@@ -23,15 +23,15 @@ from terminal_cells import CellGeometry, read_keys, terminal_input
 from badges import (ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
                     tag_cloud)
 
-PROJECT_WSG = ("WSG", (48, 84, 115), "48;84;115")
-PROJECT_VARTEX = ("Vartex", (87, 67, 103), "87;67;103")
+PROJECT_WSG = ("WSG", (48, 84, 115), "168;196;219")
+PROJECT_VARTEX = ("Vartex", (87, 67, 103), "206;179;221")
 PROJECT_GROUP_STYLES = {"wsg": PROJECT_WSG, "vtx": PROJECT_VARTEX, "vartex": PROJECT_VARTEX}
 STAFF_COLORS = {"on": (42, 84, 102), "off": (87, 67, 103)}
 STAFF_DATE_BACKGROUND = (75, 100, 116)
 MAIL_INBOX_BACKGROUND = (141, 48, 87)
 MAIL_METRICS_BACKGROUND = (48, 69, 82)
 MAIL_SENDER_COLORS = ("236;153;157", "180;194;201")
-MAIL_SENDER_FOREGROUND = "24;35;44"
+TAG_FOREGROUND = "24;35;44"
 SECTION_GAP = 16
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
@@ -124,9 +124,9 @@ def project_groups(data, error, width, header_width):
     rows, titles = ([notices], [None]) if notices else ([], [])
     for category, entries in groups:
         name = panel.clean(category)
-        label, color, tag_color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, COUNT_BACKGROUND, "57;82;99"))
+        label, color, tag_color = PROJECT_GROUP_STYLES.get(name.casefold(), (name, COUNT_BACKGROUND, "183;194;202"))
         tags = ((panel.clean(project), tag_color) for project, _ in entries)
-        rows.append(tag_cloud(tags, width, padded=True) or ["No projects"])
+        rows.append(tag_cloud(tags, width, foreground=TAG_FOREGROUND, padded=True) or ["No projects"])
         titles.append(card_title(label, header_width, [(str(len(entries)), color)], right=1) if label else None)
     return rows, titles
 
@@ -194,7 +194,7 @@ def today_rows(received, sent, archived, width, cell_size):
 def mail_section(summary, counts, error, archived, width, red_senders, cell_size):
     body_width = max(1, width - 2 * CARD_INSET)
     tags = inbox.lines_for(None, counts, error, body_width, red_senders, use_tag_cloud=True,
-                           sender_colors=MAIL_SENDER_COLORS, sender_foreground=MAIL_SENDER_FOREGROUND,
+                           sender_colors=MAIL_SENDER_COLORS, sender_foreground=TAG_FOREGROUND,
                            priority_mark="*", padded_tags=True)
     parts, stats, blocks = [], [], []
     if summary is not None:

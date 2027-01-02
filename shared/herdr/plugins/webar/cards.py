@@ -14,11 +14,12 @@ CARD_BACKGROUND = (61, 83, 94)
 # ANSI cell backgrounds so that colored badge segments stay in front.
 BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
-INNER_BACKGROUND = (44, 62, 72)
+INNER_BACKGROUND = (31, 46, 57)
 TITLE_BACKGROUND = (29, 47, 57)
 OUTER_TITLE_BACKGROUND = (77, 103, 119)
 COUNT_BACKGROUND = (57, 82, 99)
 ATTENTION_BACKGROUND = (105, 76, 38)
+DIVIDER_COLOR = (174, 193, 202)
 CARD_TEXT = "38;2;236;245;247"
 CARD_WARNING_TEXT = "38;2;255;224;168"
 TITLE_PADDING = 8
@@ -62,6 +63,7 @@ class CardTitle:
     def paint(self, pixels, width, first_row):
         bands = []
         boundary = 0
+        divider = bytes(DIVIDER_COLOR)
         for part, (label, color) in enumerate(self.parts):
             if part:
                 bands.append((boundary, bytes(color), part == self.right_start))
@@ -78,6 +80,10 @@ class CardTitle:
                 for x in range(start, end):
                     offset = ((y - first_pixel) * width + x) * 4
                     pixels[offset:offset + 3] = current
+                if current != next_color:
+                    for x in range(max(start, end - 2), end):
+                        offset = ((y - first_pixel) * width + x) * 4
+                        pixels[offset:offset + 3] = divider
                 start, current = end, next_color
             for x in range(start, width):
                 offset = ((y - first_pixel) * width + x) * 4
@@ -191,12 +197,13 @@ class RoundedCard:
         radius = min(self.radius, (bottom - top) // 2)
         rows = self.visible_rows or self.height
         pixels = bytearray()
-        rgb = bytes(self.color)
-        opaque = rgb + b"\xff"
+        body, divider = bytes(self.color), bytes(DIVIDER_COLOR)
         for y in range(self.first_row * CELL_HEIGHT, (self.first_row + rows) * CELL_HEIGHT):
             if not top <= y < bottom:
                 pixels.extend(bytes(width * 4))
                 continue
+            rgb = divider if self.title and y == self.title.end else body
+            opaque = rgb + b"\xff"
             dy = max(0, radius - min(y - top, bottom - 1 - y))
             if dy == 0:
                 pixels.extend(opaque * width)
