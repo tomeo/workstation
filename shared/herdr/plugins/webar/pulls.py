@@ -41,7 +41,8 @@ FIELDS = ('if .incomplete_results or (.total_count > 1000) then error("partial P
 OPEN_BLUE = "28;103;153"
 REVIEW_BLUE = "17;70;115"
 AUTHOR_GRAY = "88;88;88"
-PR_DETAIL_BACKGROUND = (174, 162, 226)
+PR_DETAIL_BACKGROUND = (180, 167, 231)
+PR_AUTHOR_BACKGROUND = (155, 181, 212)
 
 
 class FetchError(Exception):
@@ -169,7 +170,7 @@ def card_parts(pull, width):
     return pad_powerline((
         (repo_padding + repo_name, PR_DETAIL_BACKGROUND),
         (number_label, ATTENTION_BACKGROUND if review else COUNT_BACKGROUND),
-        (username, PR_DETAIL_BACKGROUND),
+        (username, PR_AUTHOR_BACKGROUND),
     ), width)
 
 

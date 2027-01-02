@@ -46,6 +46,7 @@ class DashboardTests(unittest.TestCase):
         repo, number, username = [label.strip() for label, _ in header.title.parts]
         self.assertEqual((repo, number), ("workstation", "5!"))
         self.assertEqual(header.title.parts[1][1], ATTENTION_BACKGROUND)
+        self.assertEqual(header.title.parts[2][1], dashboard.pulls.PR_AUTHOR_BACKGROUND)
         self.assertTrue(username.startswith("example-"))
         self.assertTrue(username.endswith("…"))
         self.assertLessEqual(fit.cells(header.title.row()), header.width)
@@ -137,6 +138,7 @@ class DashboardTests(unittest.TestCase):
         ]), None, 34, 36)
         self.assertEqual(len(rows), 2)
         self.assertEqual([" ".join(title.row().split()) for title in titles], ["WSG 3", "Vartex 2"])
+        self.assertEqual([title.parts[0][1] for title in titles], [(146, 205, 194), (211, 175, 224)])
         flat = [row for group in rows for row in group if row]
         self.assertEqual([len(group) for group in rows], [5, 3])
         self.assertEqual(len(flat), 3)
