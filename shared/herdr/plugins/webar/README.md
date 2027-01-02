@@ -93,13 +93,11 @@ counts for Inbox, In Progress, and Waiting in its title bar. A conversation
 can count once in each folder where it has messages. The Today title strip
 inside Mail shows received, sent, and archived counts above the sender tags.
 An asterisk marks configured priority senders. PRs, Projects, and Staff
-use standalone section headings above individual cards for each PR,
-project group, or person. Each PR has a single-line Powerline header with the repository, number,
+appear as individual cards for each PR, project group, or person.
+Each PR has a single-line Powerline header with the repository, number,
 and GitHub username, followed by up to two description lines. If the header
 is too narrow, the username is shortened first and the PR number is kept.
-Full-width Powerline titles right-align open PRs, total
-projects, and separate onboarding and offboarding counts. An exclamation
-mark identifies PRs that request your review. Amber reinforces that marker
+An exclamation mark identifies PRs that request your review. Amber reinforces that marker
 and the Today label for Staff events. Each Staff card
 shows an arrow, On or Off, the date, and a right-aligned segment for calendar
 days until or since the event. Project tags share their group's blue or plum

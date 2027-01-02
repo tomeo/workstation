@@ -365,7 +365,7 @@ class DashboardTests(unittest.TestCase):
                     self.assertGreaterEqual(above, CONTENT_PADDING)
                     self.assertEqual(below, above)
 
-    def test_sections_use_standalone_headings_and_full_width_item_cards(self):
+    def test_sections_show_only_full_width_item_cards(self):
         view = dashboard.Dashboard()
         view.pulls.value = [
             {"repo": "wesports-arena", "number": 5, "author": "tomeo", "title": "First"},
@@ -375,30 +375,28 @@ class DashboardTests(unittest.TestCase):
         view.boarding.value = [("on", date(2027, 1, 4), "Alex"), ("off", date(2027, 1, 8), "Sam")]
         rows, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, False)
         headers = [" ".join(row.split()) for row in rows]
-        self.assertIn("PRs 2", headers)
-        self.assertIn("Projects 2", headers)
-        self.assertIn("Staff ↗ 1 ↘ 1", headers)
+        self.assertFalse(any(line.startswith(("PRs ", "Projects ", "Staff ")) for line in headers))
+        self.assertIn("ws-arena 5 ti", headers)
+        self.assertIn("WSG 1", headers)
         self.assertIn("↗ On Jan 04 2027 5d", headers)
         self.assertIn("↘ Off Jan 08 2027 9d", headers)
         self.assertFalse(any(isinstance(block, TitleIcons) for block in blocks))
         tag_backgrounds = [block for block in blocks if isinstance(block, TagBackground)]
         blocks = [block for block in blocks if isinstance(block, RoundedCard)]
-        self.assertEqual(len(blocks), 9)
-        for index in (0, 3, 6):
-            heading, first, second = blocks[index:index + 3]
-            self.assertIsInstance(heading.title, TitleStrip)
-            self.assertEqual(heading.height, 3)
+        self.assertEqual(len(blocks), 6)
+        self.assertFalse(any(isinstance(block.title, TitleStrip) for block in blocks))
+        for index in (0, 2, 4):
+            first, second = blocks[index:index + 2]
             self.assertEqual((first.column, second.column), (0, 0))
             self.assertEqual((first.width, second.width), (36, 36))
             self.assertEqual((first.color, second.color), (INNER_BACKGROUND, INNER_BACKGROUND))
-            self.assertEqual(first.position, heading.position + heading.height - 1)
             self.assertEqual(first.position + first.height - 1, second.position)
             self.assertEqual(first.bottom + second.top - CELL_HEIGHT, 4)
-        first_staff = blocks[7]
+        first_staff = blocks[4]
         staff_title = first_staff.position - 1 + TITLE_ROW
         self.assertEqual(rows[staff_title + 1], "")
         self.assertEqual(rows[staff_title + 2], " Alex")
-        first_project = blocks[4]
+        first_project = blocks[2]
         tag_index = next(index for index, row in enumerate(rows) if row.strip() == "Arena")
         tag_row = rows[tag_index]
         self.assertTrue(tag_row.startswith("    Arena"))
@@ -428,15 +426,10 @@ class DashboardTests(unittest.TestCase):
                         ink = tuple(map(int, style.split("38;2;")[1].split(";")))
                         self.assertGreaterEqual(contrast_ratio(ink, background), 4.5)
             full_width = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
-            headings = [full_width[0], *(block for block in full_width[1:] if isinstance(block.title, TitleStrip))]
-            self.assertEqual(len(headings), 4)
-            for block, color in zip(headings, dashboard.SECTION_TITLE_BACKGROUNDS.values()):
-                self.assertEqual(block.title.parts[0][1], color)
-                self.assertGreaterEqual(contrast_ratio(color, CARD_BACKGROUND), 3)
-            gaps = []
-            for left, right in zip(full_width, full_width[1:]):
-                if isinstance(right.title, TitleStrip):
-                    gaps.append((right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top)
+            self.assertEqual(len(full_width), 7)
+            self.assertEqual(full_width[0].title.parts[0][1], dashboard.MAIL_TITLE_BACKGROUND)
+            gaps = [(right.position - left.position - left.height) * CELL_HEIGHT + left.bottom + right.top
+                    for left, right in zip(full_width[::2], full_width[1::2])]
             self.assertEqual(gaps, [dashboard.SECTION_GAP] * 3)
 
     def test_scrolling_clamps_to_the_document_even_after_resize(self):

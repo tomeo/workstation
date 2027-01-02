@@ -23,17 +23,12 @@ from terminal_cells import CellGeometry, read_keys, terminal_input
 from badges import (DARK_TEXT, ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
                     tag_cloud)
 
-SECTION_TITLE_BACKGROUNDS = {
-    "Mail": (230, 165, 190),
-    "PRs": (190, 176, 232),
-    "Projects": (146, 205, 194),
-    "Staff": (232, 198, 127),
-}
+MAIL_TITLE_BACKGROUND = (230, 165, 190)
+PROJECT_TITLE_BACKGROUND = (146, 205, 194)
 PROJECT_WSG = ("WSG", (36, 69, 117), "154;195;239")
 PROJECT_VARTEX = ("Vartex", (78, 42, 99), "210;171;230")
 PROJECT_GROUP_STYLES = {"wsg": PROJECT_WSG, "vtx": PROJECT_VARTEX, "vartex": PROJECT_VARTEX}
 STAFF_COLORS = {"on": (28, 70, 82), "off": (65, 46, 85)}
-STAFF_OFF_COUNT_BACKGROUND = (194, 166, 225)
 STAFF_DATE_BACKGROUND = (219, 191, 146)
 MAIL_INBOX_BACKGROUND = (126, 32, 79)
 MAIL_PROGRESS_BACKGROUND = (174, 179, 235)
@@ -137,7 +132,7 @@ def project_groups(data, error, width, header_width):
         tags = ((panel.clean(project), tag_color) for project, _ in entries)
         rows.append(tag_cloud(tags, width, foreground=TAG_FOREGROUND, padded=True) or ["No projects"])
         title = card_title(label, header_width, [(str(len(entries)), color)], right=1,
-                           background=SECTION_TITLE_BACKGROUNDS["Projects"]) if label else None
+                           background=PROJECT_TITLE_BACKGROUND) if label else None
         titles.append(title)
     return rows, titles
 
@@ -217,7 +212,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
                  (f"🚧{progress}", MAIL_PROGRESS_BACKGROUND), (f"⏳{waiting}", MAIL_METRICS_BACKGROUND)]
         stats, blocks = today_rows(received, sent, archived or "—", body_width, cell_size)
     mail = card_title("Mail", width, parts, icons=bool(parts), cell_size=cell_size, right=len(parts),
-                      background=SECTION_TITLE_BACKGROUNDS["Mail"])
+                      background=MAIL_TITLE_BACKGROUND)
     if parts and len(mail.parts) == 1:
         overflow = tag_cloud(((label, ";".join(map(str, color))) for label, color in parts), body_width)
         stats = overflow + stats
@@ -228,12 +223,6 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         # The two graphic edges use opposite sides of this blank terminal row.
         tags = tags[1:]
     return card_section(stats + tags, blocks, width, title=mail)
-
-
-def project_total(data):
-    active, categories = data
-    groups = projects.grouped(categories, include_empty=True)
-    return sum(len(entries) for _, entries in groups) if groups else len(active)
 
 
 class Dashboard:
@@ -310,44 +299,28 @@ class Dashboard:
                                          width, red_senders, cell_size))
         sections.append((meeting_lines(self.meetings, now, width), []))
         item_width = max(1, width - 2 * CARD_INSET)
-        header_width = width
-        pr_status = [(str(sum(not pr.get("draft") for pr in self.pulls.value)), COUNT_BACKGROUND)] if self.pulls.value is not None else []
-        pr_rows, pr_titles = pr_groups(self.pulls, item_width, header_width)
-        pr_title = card_title("PRs", width, pr_status, right=1, background=SECTION_TITLE_BACKGROUNDS["PRs"])
-        sections.append(card_stack(pr_rows, width, title=pr_title,
-                                   item_titles=pr_titles))
-        project_status = [(str(project_total(self.projects.value)), COUNT_BACKGROUND)] if self.projects.value is not None else []
+        pr_rows, pr_titles = pr_groups(self.pulls, item_width, width)
+        sections.append(card_stack(pr_rows, width, item_titles=pr_titles))
         project_rows, project_titles = project_groups(self.projects.value, self.projects.error,
-                                                      item_width, header_width)
-        project_title = card_title("Projects", width, project_status, right=1,
-                                   background=SECTION_TITLE_BACKGROUNDS["Projects"])
-        sections.append(card_stack(project_rows, width, title=project_title,
-                                   item_titles=project_titles))
-        staff_status = []
-        if self.boarding.value is not None:
-            incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)
-            outgoing = len(self.boarding.value) - incoming
-            staff_status = [(f"↗ {incoming}", STAFF_COLORS["on"]), (f"↘ {outgoing}", STAFF_OFF_COUNT_BACKGROUND)]
+                                                      item_width, width)
+        sections.append(card_stack(project_rows, width, item_titles=project_titles))
         staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error,
-                                                item_width, header_width, now.date())
-        staff_title = card_title("Staff", width, staff_status, right=2, background=SECTION_TITLE_BACKGROUNDS["Staff"])
-        sections.append(card_stack(staff_rows, width, title=staff_title,
-                                   item_titles=staff_titles))
+                                                item_width, width, now.date())
+        sections.append(card_stack(staff_rows, width, item_titles=staff_titles))
         rows, graphics = prefix.copy(), []
-        previous_title = False
+        previous_card = False
         for section, blocks in sections:
             if not section:
                 continue
             has_card = blocks and isinstance(blocks[0], RoundedCard)
-            has_title = bool(has_card and blocks[0].title)
             if rows and rows[-1] and section[0] and not has_card:
                 rows.append("")
-            if previous_title and has_title:
+            if previous_card and has_card:
                 append_card(rows, graphics, section, blocks, gap=SECTION_GAP)
             else:
                 graphics.extend(block.shifted(len(rows)) for block in blocks)
                 rows.extend(section)
-            previous_title = has_title
+            previous_card = has_card
         return rows, graphics
 
 

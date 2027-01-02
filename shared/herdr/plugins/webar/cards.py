@@ -377,9 +377,9 @@ def card_section(rows, blocks, width, *, color=CARD_BACKGROUND, inner=False, tit
     return body, [surface, *children]
 
 
-def card_stack(groups, width, *, title, item_titles):
-    """Stack independent cards below a standalone section heading."""
-    rows, blocks = TitleStrip.from_title(title).layout(width)
+def card_stack(groups, width, *, item_titles):
+    """Stack independent full-width cards."""
+    rows, blocks = [], []
     for index, group in enumerate(groups):
         if not group:
             continue
