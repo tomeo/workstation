@@ -151,7 +151,7 @@ def card_parts(pull, width):
     number_label = str(number) if isinstance(number, int) else "—"
     username = clean(pull.get("author") or "?")
     username = AUTHOR_SHORT.get(username.lower(), username)
-    repo_rgb = (54, 85, 102)
+    repo_rgb = TITLE_BACKGROUND
     if width < 5:
         return ((label_with_ellipsis(repo_name, width), repo_rgb),)
 

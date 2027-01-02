@@ -20,18 +20,20 @@ import pulse
 import site_watch
 from archive import ArchiveCounter
 from terminal_cells import CellGeometry, read_keys, terminal_input
-from badges import (ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
+from badges import (DARK_TEXT, ISSUE_RED, OK_GREEN, StyledRow, capsule, render_line,
                     tag_cloud)
 
-PROJECT_WSG = ("WSG", (48, 84, 115), "168;196;219")
+PROJECT_WSG = ("WSG", (40, 75, 102), "168;196;219")
 PROJECT_VARTEX = ("Vartex", (87, 67, 103), "206;179;221")
 PROJECT_GROUP_STYLES = {"wsg": PROJECT_WSG, "vtx": PROJECT_VARTEX, "vartex": PROJECT_VARTEX}
-STAFF_COLORS = {"on": (42, 84, 102), "off": (87, 67, 103)}
-STAFF_DATE_BACKGROUND = (75, 100, 116)
-MAIL_INBOX_BACKGROUND = (141, 48, 87)
-MAIL_METRICS_BACKGROUND = (48, 69, 82)
+STAFF_COLORS = {"on": (28, 70, 82), "off": (65, 46, 85)}
+STAFF_OFF_COUNT_BACKGROUND = (191, 166, 207)
+STAFF_DATE_BACKGROUND = (143, 172, 191)
+MAIL_INBOX_BACKGROUND = (115, 35, 68)
+MAIL_PROGRESS_BACKGROUND = (144, 180, 195)
+MAIL_METRICS_BACKGROUND = (39, 66, 83)
 MAIL_SENDER_COLORS = ("236;153;157", "180;194;201")
-TAG_FOREGROUND = "24;35;44"
+TAG_FOREGROUND = ";".join(map(str, DARK_TEXT))
 SECTION_GAP = 16
 MUTED_COLOR = "38;2;165;182;190"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
@@ -202,7 +204,7 @@ def mail_section(summary, counts, error, archived, width, red_senders, cell_size
         progress = progress if progress is not None else "—"
         waiting = waiting if waiting is not None else "—"
         parts = [(f"✉️{opened}", MAIL_INBOX_BACKGROUND),
-                 (f"🚧{progress}", COUNT_BACKGROUND), (f"⏳{waiting}", MAIL_METRICS_BACKGROUND)]
+                 (f"🚧{progress}", MAIL_PROGRESS_BACKGROUND), (f"⏳{waiting}", MAIL_METRICS_BACKGROUND)]
         stats, blocks = today_rows(received, sent, archived or "—", body_width, cell_size)
     mail = card_title("Mail", width, parts, icons=bool(parts), cell_size=cell_size, right=len(parts),
                       background=OUTER_TITLE_BACKGROUND)
@@ -314,7 +316,7 @@ class Dashboard:
         if self.boarding.value is not None:
             incoming = sum(direction == "on" for direction, _, _ in self.boarding.value)
             outgoing = len(self.boarding.value) - incoming
-            staff_status = [(f"↗ {incoming}", STAFF_COLORS["on"]), (f"↘ {outgoing}", STAFF_COLORS["off"])]
+            staff_status = [(f"↗ {incoming}", STAFF_COLORS["on"]), (f"↘ {outgoing}", STAFF_OFF_COUNT_BACKGROUND)]
         staff_rows, staff_titles = staff_groups(self.boarding.value, self.boarding.error,
                                                 item_width, header_width, now.date())
         staff_title = card_title("Staff", width, staff_status, right=2, background=OUTER_TITLE_BACKGROUND)

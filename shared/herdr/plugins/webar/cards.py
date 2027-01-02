@@ -1,11 +1,12 @@
 """Reusable rounded surfaces behind content rendered on the terminal grid."""
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from math import ceil
 from typing import ClassVar
 
 import fit
-from badges import CELL_HEIGHT, CELL_WIDTH, StyledRow, TagRow, capsule, draw_rgba
+from badges import CELL_HEIGHT, CELL_WIDTH, DARK_TEXT, StyledRow, TagRow, capsule, draw_rgba
 from panel import ColoredLine
 from tabler_icons import paint_email_icons
 
@@ -15,12 +16,12 @@ CARD_BACKGROUND = (61, 83, 94)
 BEHIND_CELL_BACKGROUNDS = -1_073_741_825
 CARD_INSET = 1
 INNER_BACKGROUND = (31, 46, 57)
-TITLE_BACKGROUND = (29, 47, 57)
-OUTER_TITLE_BACKGROUND = (77, 103, 119)
-COUNT_BACKGROUND = (57, 82, 99)
-ATTENTION_BACKGROUND = (105, 76, 38)
-DIVIDER_COLOR = (174, 193, 202)
-CARD_TEXT = "38;2;236;245;247"
+TITLE_BACKGROUND = (131, 158, 177)
+OUTER_TITLE_BACKGROUND = (144, 171, 189)
+COUNT_BACKGROUND = (37, 61, 77)
+ATTENTION_BACKGROUND = (104, 67, 26)
+LIGHT_CARD_TEXT = (236, 245, 247)
+CARD_TEXT = "38;2;" + ";".join(map(str, LIGHT_CARD_TEXT))
 CARD_WARNING_TEXT = "38;2;255;224;168"
 TITLE_PADDING = 8
 TITLE_EDGE_INSET = 4
@@ -28,6 +29,26 @@ CONTENT_PADDING = 12
 PADDING_TOLERANCE = 2
 TAG_VERTICAL_PADDING = 6
 TITLE_ROW = 1
+
+
+@lru_cache(maxsize=64)
+def luminance(color):
+    channels = [component / 255 for component in color]
+    linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+              for value in channels]
+    return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+
+def contrast_ratio(a, b):
+    dark, light = sorted((luminance(a), luminance(b)))
+    return (light + 0.05) / (dark + 0.05)
+
+
+def title_foreground(background):
+    if background == ATTENTION_BACKGROUND:
+        return CARD_WARNING_TEXT
+    ink = max((DARK_TEXT, LIGHT_CARD_TEXT), key=lambda color: contrast_ratio(color, background))
+    return "38;2;" + ";".join(map(str, ink))
 
 
 @dataclass(frozen=True)
@@ -53,7 +74,7 @@ class CardTitle:
             if part:
                 spans.append((" ", None))
             emphasized = part == 0 or (self.right_start is not None and part >= self.right_start)
-            foreground = CARD_WARNING_TEXT if color == ATTENTION_BACKGROUND else CARD_TEXT
+            foreground = title_foreground(color)
             style = "1;" + foreground if emphasized else foreground
             if colors:
                 style += ";48;2;" + ";".join(map(str, color))
@@ -63,7 +84,6 @@ class CardTitle:
     def paint(self, pixels, width, first_row):
         bands = []
         boundary = 0
-        divider = bytes(DIVIDER_COLOR)
         for part, (label, color) in enumerate(self.parts):
             if part:
                 bands.append((boundary, bytes(color), part == self.right_start))
@@ -80,10 +100,6 @@ class CardTitle:
                 for x in range(start, end):
                     offset = ((y - first_pixel) * width + x) * 4
                     pixels[offset:offset + 3] = current
-                if current != next_color:
-                    for x in range(max(start, end - 2), end):
-                        offset = ((y - first_pixel) * width + x) * 4
-                        pixels[offset:offset + 3] = divider
                 start, current = end, next_color
             for x in range(start, width):
                 offset = ((y - first_pixel) * width + x) * 4
@@ -197,13 +213,12 @@ class RoundedCard:
         radius = min(self.radius, (bottom - top) // 2)
         rows = self.visible_rows or self.height
         pixels = bytearray()
-        body, divider = bytes(self.color), bytes(DIVIDER_COLOR)
+        rgb = bytes(self.color)
+        opaque = rgb + b"\xff"
         for y in range(self.first_row * CELL_HEIGHT, (self.first_row + rows) * CELL_HEIGHT):
             if not top <= y < bottom:
                 pixels.extend(bytes(width * 4))
                 continue
-            rgb = divider if self.title and y == self.title.end else body
-            opaque = rgb + b"\xff"
             dy = max(0, radius - min(y - top, bottom - 1 - y))
             if dy == 0:
                 pixels.extend(opaque * width)

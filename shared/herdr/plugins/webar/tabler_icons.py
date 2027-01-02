@@ -5,6 +5,7 @@ from functools import lru_cache
 import zlib
 
 import fit
+from badges import DARK_TEXT
 
 ICON_SIZE = 18
 FOREGROUND = (255, 247, 251)
@@ -102,6 +103,9 @@ def paint_email_icons(pixels, pixel_width, rows, cell_width, cell_height, *, cel
                 start = (column + fit.cells(before)) * cell_width
                 width = fit.cells(glyph) * cell_width
                 background = tuple(map(int, style.rsplit(";48;2;", 1)[1].split(";")))
+                text_color = tuple(map(int, style.split("38;2;", 1)[1].split(";", 3)[:3]))
+                if text_color == DARK_TEXT:
+                    foreground = DARK_TEXT
                 icon_width, icon_height = icon_dimensions(cell_width, cell_height, width, cell_size)
                 mask = resize_mask(icon, icon_width, icon_height)
                 left = (width - icon_width) // 2

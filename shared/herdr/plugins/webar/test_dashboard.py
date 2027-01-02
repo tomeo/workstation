@@ -9,9 +9,10 @@ from unittest.mock import patch
 import dashboard
 import fit
 from badges import CELL_HEIGHT, CELL_WIDTH, POWERLINE_TRIANGLE, badge_cells
-from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND, DIVIDER_COLOR,
-                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TAG_VERTICAL_PADDING, TITLE_BACKGROUND, TITLE_PADDING,
-                   TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip)
+from cards import (ATTENTION_BACKGROUND, CARD_BACKGROUND, CARD_INSET, CONTENT_PADDING, COUNT_BACKGROUND,
+                   INNER_BACKGROUND, OUTER_TITLE_BACKGROUND, TAG_VERTICAL_PADDING, TITLE_BACKGROUND,
+                   TITLE_PADDING, TITLE_ROW, RoundedCard, TagBackground, TitleIcons, TitleStrip,
+                   contrast_ratio)
 
 
 class DashboardTests(unittest.TestCase):
@@ -324,8 +325,9 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(pixel(24, title.end - 1), bytes((*TITLE_BACKGROUND, 255)))
         mid = (title.start + title.end) // 2
         arrow_tip = (fit.cells(title.parts[0][0]) + 1) * CELL_WIDTH - 1
-        self.assertEqual(pixel(arrow_tip, mid), bytes((*DIVIDER_COLOR, 255)))
-        self.assertEqual(pixel(24, title.end), bytes((*DIVIDER_COLOR, 255)))
+        self.assertEqual(pixel(arrow_tip, mid), bytes((*TITLE_BACKGROUND, 255)))
+        self.assertEqual(pixel(arrow_tip + 1, mid), bytes((36, 98, 133, 255)))
+        self.assertEqual(pixel(24, title.end), bytes((*CARD_BACKGROUND, 255)))
         self.assertEqual(pixel(24, title.end + 1), bytes((*CARD_BACKGROUND, 255)))
         self.assertEqual(TITLE_ROW * CELL_HEIGHT - title.start,
                          title.end - (TITLE_ROW + 1) * CELL_HEIGHT)
@@ -417,6 +419,15 @@ class DashboardTests(unittest.TestCase):
         for email in (None, ((1, 0, 1, 0, 0), {}), ((1, 0, 1, 0, 0), {"First Person": 1})):
             view.email.value = email
             _, blocks = view.rows(datetime(2026, 12, 30, tzinfo=timezone.utc), 36, {}, True)
+            for block in blocks:
+                if isinstance(block, RoundedCard) and block.title:
+                    colors = [color for _, color in block.title.parts]
+                    for left, right in zip(colors, colors[1:]):
+                        if left != right:
+                            self.assertGreaterEqual(contrast_ratio(left, right), 3)
+                    for (_, style), background in zip(block.title.row().spans[::2], colors):
+                        ink = tuple(map(int, style.split("38;2;")[1].split(";")))
+                        self.assertGreaterEqual(contrast_ratio(ink, background), 4.5)
             outer = [block for block in blocks if isinstance(block, RoundedCard) and block.column == 0]
             self.assertEqual(len(outer), 4)
             self.assertTrue(all(block.title.parts[0][1] == OUTER_TITLE_BACKGROUND for block in outer))
